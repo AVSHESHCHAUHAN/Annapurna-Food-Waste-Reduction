@@ -1,0 +1,209 @@
+# ResQFood — backend
+
+Express + TypeScript + MongoDB. The app calls this; this calls OpenAI, Mongo
+and the SMS gateway. That one hop is the whole point: **no key that can spend
+money or read data ever goes inside the app**, because an APK can be unzipped
+and its strings read.
+
+---
+
+## Run it
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+It starts on `http://localhost:4000` with **no configuration at all** — with
+no `MONGODB_URI` it uses an in-memory store so you can see it working before
+signing up for anything. It says so loudly, and it refuses to do that in
+production.
+
+Check it:
+
+```bash
+curl http://localhost:4000/health
+```
+
+---
+
+## Point the app at it
+
+In the **app's** `.env` (not this one):
+
+```
+EXPO_PUBLIC_API_BASE_URL=http://192.168.1.5:4000
+EXPO_PUBLIC_DEMO_MODE=false
+```
+
+Use your computer's IP on the network — **not `localhost`**. A phone's
+`localhost` is the phone. Find it with `ipconfig` on Windows.
+
+---
+
+## Seed your Atlas cluster
+
+```bash
+npm run seed:generate    # writes seed/*.json
+npm run seed:import      # loads them into MONGODB_URI
+```
+
+`seed:import` also creates every index, including the `2dsphere` one on
+`listings.location` that makes "within 11 km, nearest first" a database query
+rather than loading every listing and measuring them in Node.
+
+It replaces the seeded documents by `_id` rather than dropping collections, so
+re-running it is safe and anything you added while testing survives.
+
+Prefer the Mongo tooling? The files are Extended JSON, so:
+
+```bash
+mongoimport --uri "$MONGODB_URI" --collection users --file seed/users.json --jsonArray
+```
+
+### What you get
+
+| Collection | Rows | What is in it |
+|---|---|---|
+| `users` | 6 | Three demo accounts plus three businesses that own listings |
+| `fooditems` | 12 | One household's kitchen, spread across fresh / expiring / expired |
+| `activities` | 17 | Three weeks of history, so the impact charts have something to draw |
+| `listings` | 7 | Real areas around Faridabad, with GeoJSON points |
+| `claims` | 2 | One pending, one confirmed, so the tracker shows both |
+
+Every account's password is **`demo1234`**:
+
+| Email | Role |
+|---|---|
+| `consumer@demo.com` | Household |
+| `business@demo.com` | Sharma Restaurant |
+| `ngo@demo.com` | NGO |
+
+Dates are generated relative to **the moment you run the generator**, so
+nothing arrives already expired. If the data has been sitting for a week,
+re-run `seed:generate` before importing.
+
+> **One thing that silently breaks geo queries:** `location.coordinates` is
+> `[longitude, latitude]` — the reverse of how everyone says it. Get it
+> backwards and `$geoNear` returns nothing, with no error. The seed files and
+> the API boundary both handle this in one place each; keep it that way.
+
+---
+
+## Where the AI bits live
+
+| What | Where | Why there |
+|---|---|---|
+| **The prompt** | `src/services/ai/prompt.ts` | Edit and restart — no app release needed. A prompt shipped in an APK can be read and rewritten by anyone. |
+| **The API key** | `.env` → `AI_API_KEY` | Read only in `src/services/ai/openai.ts`. Never sent to the app, never logged. |
+| **The model** | `.env` → `AI_MODEL` | Defaults to `gpt-4o-mini` — cheap and fast enough for short kitchen answers. |
+| **The route** | `src/routes/ai.ts` | `POST /v1/ai/ask`. Rate limited **per account**, not per IP, so a hostel on one wifi does not share a budget. |
+
+The app sends only `{ question, inventory: [{name, category, expiryDate}] }`.
+No prices, no notes, no photos, no account details.
+
+Recipe matching deliberately stays **on the device**: it is deterministic and
+instant there, and sending the inventory over the network to get the same
+answer back would be slower and less private for no gain.
+
+---
+
+## Where photos go — NOT in the database
+
+The picker in the app produces a `data:image/jpeg;base64,...` string. Storing
+that string on the item is the obvious move and it is a trap:
+
+| | |
+|---|---|
+| One photo as base64 | ~160 KB |
+| `GET /inventory` with 50 items | **~7.8 MB on every app open** |
+| Atlas free tier (512 MB) | full at roughly **3,000 photos** |
+| MongoDB hard limit | 16 MB per document |
+
+On Indian mobile data that is a broken app. So:
+
+1. The app posts the image to **`POST /v1/media/upload`**
+2. That uploads to Cloudinary and returns `{ url }`
+3. Only the **URL** — about a hundred bytes — is saved on the item
+
+The inventory routes **refuse** a `data:` URI in `imageUrl` with a 400 that
+names the upload route. Without that guard an older build quietly writes
+160 KB into a document and nobody notices until the bill arrives.
+
+Cloudinary also resizes on the way in and serves `f_auto,q_auto,w_800` from a
+CDN near the user — none of which an Express server streaming base64 out of
+Mongo can do.
+
+Set `CLOUDINARY_*` in `.env`. Until you do, uploads return a clear 503 rather
+than silently falling back to storing base64.
+
+> Demo mode is different on purpose: there is nowhere to upload to, so the
+> data URI stays on the phone in local storage. The whole demo lives on the
+> device.
+
+---
+
+## What is built
+
+| Route | Status |
+|---|---|
+| `POST /v1/auth/register` `login` `google` `forgot-password` | Done |
+| `GET` `PATCH /v1/auth/me` | Done |
+| `GET` `POST /v1/inventory`, `GET` `PATCH` `DELETE /v1/inventory/:id` | Done |
+| `GET /v1/inventory/activity` | Done |
+| `POST /v1/ai/ask` | Done |
+| `POST /v1/media/upload` | Done |
+| `/v1/listings`, `/v1/claims` | Next — models and indexes exist |
+| `/v1/scan/receipt`, `/v1/scan/photo` | Next — needs a vision provider |
+| Phone OTP | Next |
+
+---
+
+## Tests
+
+```bash
+npm test
+```
+
+30 tests over the real routes, against the in-memory store: auth, ownership,
+the activity log, status codes, error bodies, and that the rate limiter fires.
+
+**What they do not prove:** that the Mongoose adapter behaves identically.
+That needs a real MongoDB. The in-memory store clones everything in and out
+precisely so a test cannot pass by mutating a shared object in a way Mongo
+would never allow — but the first run against Atlas is still the real check.
+
+---
+
+## Architecture
+
+```
+src/
+  config/env.ts        typed config; missing secrets fail at boot, not at 2am
+  app.ts               builds the Express app around a set of repositories
+  index.ts             picks Mongo or memory, starts, shuts down cleanly
+
+  db/
+    repositories.ts    what the services need from storage, and nothing more
+    mongo/models.ts    schemas + indexes, including 2dsphere
+    mongo/index.ts     the Mongoose implementation
+    memory/index.ts    the in-memory one — zero-setup dev, and testable
+
+  middleware/
+    auth.ts            verifies the token, re-reads the user every request
+    errorHandler.ts    turns anything thrown into {message, field}
+
+  routes/              auth, inventory, ai, media
+  services/            auth, google, ai, media
+```
+
+Two rules this codebase keeps:
+
+1. **Every read is scoped to the signed-in user inside the repository**, not
+   in a route. There is no path where guessing an id returns someone else's
+   food — the tests check this from both directions.
+
+2. **An unexpected error never reaches the client.** Driver and database
+   errors quote connection strings and document contents; they are logged in
+   full and replaced with something generic on the way out.

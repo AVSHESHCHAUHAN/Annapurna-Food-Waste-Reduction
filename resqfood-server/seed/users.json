@@ -1,0 +1,82 @@
+[
+  {
+    "_id": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "name": "Rohit",
+    "email": "consumer@demo.com",
+    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "phone": "9876543210",
+    "accountType": "consumer",
+    "createdAt": {
+      "$date": "2026-08-11T09:42:03.766Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "65a1000000000000000000b1"
+    },
+    "name": "Anil Sharma",
+    "email": "business@demo.com",
+    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "phone": "9876543211",
+    "accountType": "business",
+    "businessName": "Sharma Restaurant",
+    "createdAt": {
+      "$date": "2026-08-13T09:42:03.766Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "65a1000000000000000000e1"
+    },
+    "name": "Meena Kapoor",
+    "email": "ngo@demo.com",
+    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "phone": "9876543212",
+    "accountType": "ngo",
+    "registrationId": "NGO-DEMO-001",
+    "createdAt": {
+      "$date": "2026-08-16T09:42:03.766Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "65a1000000000000000000b2"
+    },
+    "name": "Harpreet Singh",
+    "email": "tandoor@demo.com",
+    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "accountType": "business",
+    "businessName": "Punjabi Tandoor",
+    "createdAt": {
+      "$date": "2026-08-21T09:42:03.766Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "65a1000000000000000000b3"
+    },
+    "name": "Vikas Gupta",
+    "email": "mandi@demo.com",
+    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "accountType": "business",
+    "businessName": "Fresh Greens Mandi",
+    "createdAt": {
+      "$date": "2026-08-23T09:42:03.766Z"
+    }
+  },
+  {
+    "_id": {
+      "$oid": "65a1000000000000000000b4"
+    },
+    "name": "Priya Nair",
+    "email": "hotel@demo.com",
+    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "accountType": "business",
+    "businessName": "Hotel Grand Regency",
+    "createdAt": {
+      "$date": "2026-08-26T09:42:03.766Z"
+    }
+  }
+]

@@ -1,0 +1,274 @@
+[
+  {
+    "_id": {
+      "$oid": "65a300000000000000000000"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_0",
+    "name": "Onions",
+    "category": "vegetables",
+    "quantity": 1,
+    "unit": "kg",
+    "price": 45,
+    "kind": "consumed",
+    "at": "2026-09-19T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000001"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_1",
+    "name": "Eggs",
+    "category": "other",
+    "quantity": 12,
+    "unit": "pcs",
+    "price": 96,
+    "kind": "consumed",
+    "at": "2026-09-18T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000002"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_2",
+    "name": "Coriander",
+    "category": "vegetables",
+    "quantity": 100,
+    "unit": "g",
+    "price": 20,
+    "kind": "discarded",
+    "at": "2026-09-17T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000003"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_3",
+    "name": "Chapati flour",
+    "category": "grains",
+    "quantity": 5,
+    "unit": "kg",
+    "price": 250,
+    "kind": "consumed",
+    "at": "2026-09-16T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000004"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_4",
+    "name": "Tomatoes",
+    "category": "vegetables",
+    "quantity": 500,
+    "unit": "g",
+    "price": 30,
+    "kind": "consumed",
+    "at": "2026-09-15T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000005"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_5",
+    "name": "Curd",
+    "category": "dairy",
+    "quantity": 200,
+    "unit": "g",
+    "price": 25,
+    "kind": "discarded",
+    "at": "2026-09-14T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000006"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_6",
+    "name": "Milk",
+    "category": "dairy",
+    "quantity": 1,
+    "unit": "L",
+    "price": 68,
+    "kind": "consumed",
+    "at": "2026-09-12T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000007"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_7",
+    "name": "Apples",
+    "category": "fruits",
+    "quantity": 4,
+    "unit": "pcs",
+    "price": 160,
+    "kind": "consumed",
+    "at": "2026-09-11T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000008"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_8",
+    "name": "Spinach",
+    "category": "vegetables",
+    "quantity": 250,
+    "unit": "g",
+    "price": 40,
+    "kind": "discarded",
+    "at": "2026-09-10T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000009"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_9",
+    "name": "Bread",
+    "category": "grains",
+    "quantity": 1,
+    "unit": "loaf",
+    "price": 55,
+    "kind": "consumed",
+    "at": "2026-09-09T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000010"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_10",
+    "name": "Paneer",
+    "category": "dairy",
+    "quantity": 200,
+    "unit": "g",
+    "price": 90,
+    "kind": "consumed",
+    "at": "2026-09-07T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000011"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_11",
+    "name": "Bananas",
+    "category": "fruits",
+    "quantity": 3,
+    "unit": "pcs",
+    "price": 25,
+    "kind": "discarded",
+    "at": "2026-09-06T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000012"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_12",
+    "name": "Rice",
+    "category": "grains",
+    "quantity": 2,
+    "unit": "kg",
+    "price": 180,
+    "kind": "consumed",
+    "at": "2026-09-05T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000013"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_13",
+    "name": "Curd",
+    "category": "dairy",
+    "quantity": 400,
+    "unit": "g",
+    "price": 45,
+    "kind": "consumed",
+    "at": "2026-09-03T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000014"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_14",
+    "name": "Capsicum",
+    "category": "vegetables",
+    "quantity": 200,
+    "unit": "g",
+    "price": 35,
+    "kind": "discarded",
+    "at": "2026-09-02T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000015"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_15",
+    "name": "Orange juice",
+    "category": "beverages",
+    "quantity": 1,
+    "unit": "L",
+    "price": 130,
+    "kind": "consumed",
+    "at": "2026-08-31T09:42:03.766Z"
+  },
+  {
+    "_id": {
+      "$oid": "65a300000000000000000016"
+    },
+    "userId": {
+      "$oid": "65a1000000000000000000c1"
+    },
+    "itemId": "seed_16",
+    "name": "Frozen peas",
+    "category": "frozen",
+    "quantity": 500,
+    "unit": "g",
+    "price": 110,
+    "kind": "consumed",
+    "at": "2026-08-30T09:42:03.766Z"
+  }
+]
