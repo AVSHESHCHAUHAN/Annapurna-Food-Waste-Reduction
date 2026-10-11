@@ -7,6 +7,7 @@ import type {
   ListingKind,
   ListingStatus,
   StorageLocation,
+  VerificationStatus,
 } from '../../types/index.js';
 
 /**
@@ -43,6 +44,7 @@ const ACTIVITY_KINDS: ActivityKind[] = ['added', 'consumed', 'discarded', 'remov
 const LISTING_KINDS: ListingKind[] = ['donation', 'sale'];
 const FULFILMENTS: Fulfilment[] = ['pickup', 'delivery', 'both'];
 const LISTING_STATUSES: ListingStatus[] = ['active', 'reserved', 'collected', 'expired'];
+const VERIFICATION: VerificationStatus[] = ['unverified', 'pending', 'verified', 'rejected'];
 
 /* -------------------------------- Users -------------------------------- */
 
@@ -58,9 +60,22 @@ const userSchema = new Schema(
     avatarUrl: String,
     businessName: { type: String, trim: true },
     registrationId: { type: String, trim: true },
+
+    // Trust layer. Set by the server only — no route lets a user write these
+    // about themselves.
+    verificationStatus: { type: String, enum: VERIFICATION, required: true },
+    fssaiNumber: { type: String, trim: true, match: /^\d{14}$/ },
+    verificationNote: String,
+    verifiedAt: String,
+    verificationDocUrl: String,
+    isAdmin: { type: Boolean, default: false },
+    pushTokens: { type: [String], default: [] },
   },
   { timestamps: { createdAt: true, updatedAt: false }, toJSON }
 );
+
+// The admin verification queue asks for exactly this.
+userSchema.index({ verificationStatus: 1, accountType: 1 });
 
 /* ------------------------------ Food items ------------------------------ */
 
@@ -123,6 +138,10 @@ const listingSchema = new Schema(
     description: String,
     category: { type: String, enum: CATEGORIES, required: true },
     quantity: { type: Number, required: true, min: 0 },
+    // Separate from `quantity` on purpose: `quantity` is what was listed,
+    // this is what is left. Only ever changed by an atomic conditional $inc
+    // — see `reserve` in index.ts. Never read-modify-write it.
+    remainingQuantity: { type: Number, required: true, min: 0 },
     unit: { type: String, required: true },
     kind: { type: String, enum: LISTING_KINDS, required: true },
     price: { type: Number, required: true, min: 0 },
@@ -165,6 +184,7 @@ const listingSchema = new Schema(
 // This is what makes "within 11 km, nearest first" a database query instead
 // of loading every listing in the country and measuring them in Node.
 listingSchema.index({ location: '2dsphere' });
+listingSchema.index({ status: 1, availableUntil: 1 });
 
 /* -------------------------------- Claims -------------------------------- */
 
@@ -189,9 +209,38 @@ const claimSchema = new Schema(
       index: true,
     },
     availableUntil: { type: String, required: true },
+    expiresAt: { type: String, required: true },
+
+    /**
+     * True while the claim is pending or accepted. Exists only for the
+     * partial unique index below, and is written in the SAME update that
+     * changes `status`, so the two cannot disagree. It is a boolean rather
+     * than `status: { $in: [...] }` in the index filter because older
+     * MongoDB and Cosmos only promise equality there.
+     */
+    open: { type: Boolean, required: true, default: true },
+
+    // Copied in on acceptance, never before. Plain {lat, lng}, not GeoJSON:
+    // nothing queries by it, so it does not need the [lng, lat] trap.
+    claimantPhone: String,
+    ownerPhone: String,
+    pickupLocation: { _id: false, lat: Number, lng: Number },
+    pickupAddress: String,
+    pickupCode: { type: String, match: /^\d{4}$/ },
+    collectedAt: String,
   },
   { timestamps: true, toJSON }
 );
+
+// Second line of defence after the UI: one open claim per person per
+// listing, enforced by the database, so two taps cannot make two claims.
+claimSchema.index(
+  { listingId: 1, claimantId: 1 },
+  { unique: true, partialFilterExpression: { open: true }, name: 'one_open_claim_per_listing' }
+);
+claimSchema.index({ ownerId: 1, status: 1 });
+// The sweeper's query: pending claims past their hold.
+claimSchema.index({ status: 1, expiresAt: 1 });
 
 /**
  * Reuse the compiled model if there is one.

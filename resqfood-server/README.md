@@ -49,9 +49,13 @@ npm run seed:generate    # writes seed/*.json
 npm run seed:import      # loads them into MONGODB_URI
 ```
 
-`seed:import` also creates every index, including the `2dsphere` one on
-`listings.location` that makes "within 11 km, nearest first" a database query
-rather than loading every listing and measuring them in Node.
+`seed:import` creates every index **before** it imports any data (Cosmos only
+allows a unique index on an empty collection). The index list is read from
+the schemas in `models.ts`, so it cannot drift. That includes the `2dsphere`
+one on `listings.location` that makes "within 11 km, nearest first" a
+database query rather than loading every listing and measuring them in Node,
+and the partial unique index that allows one open claim per person per
+listing.
 
 It replaces the seeded documents by `_id` rather than dropping collections, so
 re-running it is safe and anything you added while testing survives.
@@ -154,7 +158,7 @@ than silently falling back to storing base64.
 | `GET /v1/inventory/activity` | Done |
 | `POST /v1/ai/ask` | Done |
 | `POST /v1/media/upload` | Done |
-| `/v1/listings`, `/v1/claims` | Next — models and indexes exist |
+| `/v1/listings`, `/v1/claims` | Next — models, indexes and repositories (atomic booking, release-once) exist; routes do not |
 | `/v1/scan/receipt`, `/v1/scan/photo` | Next — needs a vision provider |
 | Phone OTP | Next |
 
@@ -166,8 +170,18 @@ than silently falling back to storing base64.
 npm test
 ```
 
-30 tests over the real routes, against the in-memory store: auth, ownership,
-the activity log, status codes, error bodies, and that the rate limiter fires.
+61 tests, all against the in-memory store:
+
+- `api.test.ts`: the real routes. Auth, ownership, the activity log, status
+  codes, error bodies, that the rate limiter fires, and that nobody can
+  verify themselves or make themselves admin.
+- `repositories.test.ts`: the listing and claim rules at the storage seam.
+  Exactly one winner when people race for the last plates, stock given back
+  once however many times cancel is tapped, one open claim per person, scoped
+  reads, and a radius that excludes rather than re-sorts.
+- `seed.test.ts`: every seed document validated against the real Mongoose
+  schemas (no database needed), plus the `[lng, lat]` order and stock
+  arithmetic.
 
 **What they do not prove:** that the Mongoose adapter behaves identically.
 That needs a real MongoDB. The in-memory store clones everything in and out

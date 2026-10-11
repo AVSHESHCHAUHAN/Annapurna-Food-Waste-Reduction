@@ -5,11 +5,13 @@
     },
     "name": "Rohit",
     "email": "consumer@demo.com",
-    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "passwordHash": "$2a$12$keQD9BDifk.3hKIo9Lcz4uKfJoqGLh/yLaN0nhni/Yohc7FAuRfxC",
     "phone": "9876543210",
     "accountType": "consumer",
+    "verificationStatus": "verified",
+    "pushTokens": [],
     "createdAt": {
-      "$date": "2026-08-11T09:42:03.766Z"
+      "$date": "2026-09-01T10:09:53.989Z"
     }
   },
   {
@@ -18,12 +20,16 @@
     },
     "name": "Anil Sharma",
     "email": "business@demo.com",
-    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "passwordHash": "$2a$12$keQD9BDifk.3hKIo9Lcz4uKfJoqGLh/yLaN0nhni/Yohc7FAuRfxC",
     "phone": "9876543211",
     "accountType": "business",
     "businessName": "Sharma Restaurant",
+    "verificationStatus": "verified",
+    "fssaiNumber": "10000000000001",
+    "verifiedAt": "2026-09-05T10:09:53.989Z",
+    "pushTokens": [],
     "createdAt": {
-      "$date": "2026-08-13T09:42:03.766Z"
+      "$date": "2026-09-03T10:09:53.989Z"
     }
   },
   {
@@ -32,12 +38,15 @@
     },
     "name": "Meena Kapoor",
     "email": "ngo@demo.com",
-    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "passwordHash": "$2a$12$keQD9BDifk.3hKIo9Lcz4uKfJoqGLh/yLaN0nhni/Yohc7FAuRfxC",
     "phone": "9876543212",
     "accountType": "ngo",
     "registrationId": "NGO-DEMO-001",
+    "verificationStatus": "verified",
+    "verifiedAt": "2026-09-08T10:09:53.989Z",
+    "pushTokens": [],
     "createdAt": {
-      "$date": "2026-08-16T09:42:03.766Z"
+      "$date": "2026-09-06T10:09:53.989Z"
     }
   },
   {
@@ -46,11 +55,16 @@
     },
     "name": "Harpreet Singh",
     "email": "tandoor@demo.com",
-    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "passwordHash": "$2a$12$keQD9BDifk.3hKIo9Lcz4uKfJoqGLh/yLaN0nhni/Yohc7FAuRfxC",
+    "phone": "9876543213",
     "accountType": "business",
     "businessName": "Punjabi Tandoor",
+    "verificationStatus": "verified",
+    "fssaiNumber": "10000000000002",
+    "verifiedAt": "2026-09-13T10:09:53.989Z",
+    "pushTokens": [],
     "createdAt": {
-      "$date": "2026-08-21T09:42:03.766Z"
+      "$date": "2026-09-11T10:09:53.989Z"
     }
   },
   {
@@ -59,11 +73,16 @@
     },
     "name": "Vikas Gupta",
     "email": "mandi@demo.com",
-    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "passwordHash": "$2a$12$keQD9BDifk.3hKIo9Lcz4uKfJoqGLh/yLaN0nhni/Yohc7FAuRfxC",
+    "phone": "9876543214",
     "accountType": "business",
     "businessName": "Fresh Greens Mandi",
+    "verificationStatus": "verified",
+    "fssaiNumber": "10000000000003",
+    "verifiedAt": "2026-09-15T10:09:53.989Z",
+    "pushTokens": [],
     "createdAt": {
-      "$date": "2026-08-23T09:42:03.766Z"
+      "$date": "2026-09-13T10:09:53.989Z"
     }
   },
   {
@@ -72,11 +91,16 @@
     },
     "name": "Priya Nair",
     "email": "hotel@demo.com",
-    "passwordHash": "$2a$12$Dxe9PWpjbL2C1DaA4LJMhuqpOO6/NlT8infH6zrO.nbLIJ4lsPhHy",
+    "passwordHash": "$2a$12$keQD9BDifk.3hKIo9Lcz4uKfJoqGLh/yLaN0nhni/Yohc7FAuRfxC",
+    "phone": "9876543215",
     "accountType": "business",
     "businessName": "Hotel Grand Regency",
+    "verificationStatus": "verified",
+    "fssaiNumber": "10000000000004",
+    "verifiedAt": "2026-09-18T10:09:53.989Z",
+    "pushTokens": [],
     "createdAt": {
-      "$date": "2026-08-26T09:42:03.766Z"
+      "$date": "2026-09-16T10:09:53.989Z"
     }
   }
 ]

@@ -1,14 +1,19 @@
 import { randomUUID } from 'node:crypto';
-import type { ActivityEvent, FoodItem, StoredUser } from '../../types/index.js';
-import type {
-  ActivityRepository,
-  FoodItemPatch,
-  FoodRepository,
-  NewFoodItem,
-  NewUser,
-  Repositories,
-  UserPatch,
-  UserRepository,
+import type { ActivityEvent, Claim, ClaimStatus, FoodItem, Listing, StoredUser } from '../../types/index.js';
+import { ApiError } from '../../utils/errors.js';
+import { haversineKm } from '../../utils/geo.js';
+import {
+  DUPLICATE_OPEN_CLAIM,
+  type ActivityRepository,
+  type ClaimRepository,
+  type ListingRepository,
+  type FoodItemPatch,
+  type FoodRepository,
+  type NewFoodItem,
+  type NewUser,
+  type Repositories,
+  type UserPatch,
+  type UserRepository,
 } from '../repositories.js';
 
 /**
@@ -25,6 +30,9 @@ import type {
  * only because of that difference is worse than no test.
  */
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+/** Mirrors the `open` flag the Mongo partial unique index is built on. */
+const OPEN: ClaimStatus[] = ['pending', 'accepted'];
 
 export function createMemoryRepositories(): Repositories {
   const users = new Map<string, StoredUser>();
@@ -144,5 +152,137 @@ export function createMemoryRepositories(): Repositories {
     },
   };
 
-  return { users: userRepo, food: foodRepo, activity: activityRepo, kind: 'memory' };
+  /*
+   * Listings and claims.
+   *
+   * Every method below does its check and its write in one synchronous block
+   * with no `await` in between. That is what makes it atomic here — the same
+   * guarantee a single-document conditional update gives in Mongo. Adding an
+   * `await` between the check and the write would reintroduce the
+   * lost-update bug, in tests only, and hide it.
+   */
+  const listings = new Map<string, Listing>();
+  const claims = new Map<string, Claim>();
+
+  const listingRepo: ListingRepository = {
+    async nearby(viewer, radiusKm, nowIso, limit = 100) {
+      return [...listings.values()]
+        .filter((l) => l.status === 'active' && l.availableUntil > nowIso && l.remainingQuantity > 0)
+        .map((l) => ({ ...clone(l), distanceKm: haversineKm(viewer, l.location) }))
+        .filter((l) => l.distanceKm <= radiusKm)
+        .sort((a, b) => a.distanceKm - b.distanceKm)
+        .slice(0, limit);
+    },
+
+    async findById(id) {
+      const found = listings.get(id);
+      return found ? clone(found) : null;
+    },
+
+    async listByOwner(ownerId) {
+      return [...listings.values()]
+        .filter((l) => l.ownerId === ownerId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map(clone);
+    },
+
+    async create(owner, input) {
+      const listing: Listing = {
+        ...clone(input),
+        id: randomUUID(),
+        ownerId: owner.id,
+        ownerName: owner.name,
+        ownerType: owner.accountType,
+        remainingQuantity: input.quantity,
+        status: 'active',
+        createdAt: new Date().toISOString(),
+      };
+      listings.set(listing.id, listing);
+      return clone(listing);
+    },
+
+    async removeForOwner(ownerId, id) {
+      const existing = listings.get(id);
+      if (!existing || existing.ownerId !== ownerId) return null;
+      listings.delete(id);
+      return clone(existing);
+    },
+
+    async reserve(id, quantity, nowIso) {
+      const l = listings.get(id);
+      if (!l || l.status !== 'active' || l.availableUntil <= nowIso || l.remainingQuantity < quantity) {
+        return null;
+      }
+      l.remainingQuantity -= quantity;
+      if (l.remainingQuantity <= 0) l.status = 'reserved';
+      return clone(l);
+    },
+
+    async release(id, quantity) {
+      const l = listings.get(id);
+      if (!l) return;
+      l.remainingQuantity += quantity;
+      if (l.status === 'reserved' && l.remainingQuantity > 0) l.status = 'active';
+    },
+  };
+
+  const claimRepo: ClaimRepository = {
+    async create(input) {
+      const duplicate = [...claims.values()].some(
+        (c) => c.listingId === input.listingId && c.claimantId === input.claimantId && OPEN.includes(c.status)
+      );
+      if (duplicate) throw ApiError.conflict(DUPLICATE_OPEN_CLAIM);
+
+      const at = new Date().toISOString();
+      const claim: Claim = { ...clone(input), id: randomUUID(), status: 'pending', createdAt: at, updatedAt: at };
+      claims.set(claim.id, claim);
+      return clone(claim);
+    },
+
+    async findFor(userId, id) {
+      const c = claims.get(id);
+      return c && (c.claimantId === userId || c.ownerId === userId) ? clone(c) : null;
+    },
+
+    async listFor(userId) {
+      return [...claims.values()]
+        .filter((c) => c.claimantId === userId || c.ownerId === userId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .map(clone);
+    },
+
+    async transition(id, guard, patch) {
+      const c = claims.get(id);
+      if (
+        !c ||
+        !guard.from.includes(c.status) ||
+        (guard.ownerId !== undefined && c.ownerId !== guard.ownerId) ||
+        (guard.claimantId !== undefined && c.claimantId !== guard.claimantId) ||
+        (guard.pickupCode !== undefined && c.pickupCode !== guard.pickupCode)
+      ) {
+        return null;
+      }
+      for (const [key, value] of Object.entries(patch)) {
+        if (value !== undefined) (c as Record<string, unknown>)[key] = clone(value);
+      }
+      c.updatedAt = new Date().toISOString();
+      return clone(c);
+    },
+
+    async expiredPending(nowIso, limit = 100) {
+      return [...claims.values()]
+        .filter((c) => c.status === 'pending' && c.expiresAt <= nowIso)
+        .slice(0, limit)
+        .map(clone);
+    },
+  };
+
+  return {
+    users: userRepo,
+    food: foodRepo,
+    activity: activityRepo,
+    listings: listingRepo,
+    claims: claimRepo,
+    kind: 'memory',
+  };
 }

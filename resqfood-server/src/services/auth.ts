@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { ApiError } from '../utils/errors.js';
+import { defaultVerificationStatus } from '../utils/accounts.js';
 import type { Repositories } from '../db/repositories.js';
 import type { AccountType, AuthSession, StoredUser, User } from '../types/index.js';
 
@@ -14,10 +15,12 @@ import type { AccountType, AuthSession, StoredUser, User } from '../types/index.
  */
 const BCRYPT_ROUNDS = 12;
 
-/** Strips the hash. Nothing that leaves this module carries it. */
+/** Strips the hash and the push tokens. Nothing that leaves this module
+ *  carries either. */
 export function publicUser(stored: StoredUser): User {
-  const { passwordHash, ...user } = stored;
+  const { passwordHash, pushTokens, ...user } = stored;
   void passwordHash;
+  void pushTokens;
   return user;
 }
 
@@ -71,6 +74,8 @@ export async function register(
     accountType: input.accountType,
     businessName: input.businessName?.trim() || undefined,
     registrationId: input.registrationId?.trim() || undefined,
+    verificationStatus: defaultVerificationStatus(input.accountType),
+    pushTokens: [],
   });
 
   return sessionFor(stored);
@@ -122,6 +127,8 @@ export async function upsertGoogleUser(
     passwordHash: null,
     accountType,
     avatarUrl: profile.avatarUrl,
+    verificationStatus: defaultVerificationStatus(accountType),
+    pushTokens: [],
   });
 
   return sessionFor(stored);

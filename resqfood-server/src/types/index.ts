@@ -12,6 +12,14 @@
 
 export type AccountType = 'consumer' | 'business' | 'ngo';
 
+/**
+ * Whether we have checked that a business or NGO is who it says it is.
+ *
+ * A household has nothing to verify, so it starts `verified`. A business or
+ * NGO starts `unverified` and cannot list food until an admin approves it.
+ */
+export type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
+
 export type User = {
   id: string;
   name: string;
@@ -21,6 +29,14 @@ export type User = {
   avatarUrl?: string;
   businessName?: string;
   registrationId?: string;
+  verificationStatus: VerificationStatus;
+  /** 14 digits — every Indian food business needs one. */
+  fssaiNumber?: string;
+  /** Why an application was rejected, shown to the applicant. */
+  verificationNote?: string;
+  verifiedAt?: string;
+  verificationDocUrl?: string;
+  isAdmin?: boolean;
   createdAt: string;
 };
 
@@ -88,7 +104,10 @@ export type Listing = {
   title: string;
   description?: string;
   category: FoodCategory;
+  /** How much was listed. Never changes after creation. */
   quantity: number;
+  /** How much is still bookable. Only ever changed by an atomic $inc. */
+  remainingQuantity: number;
   unit: string;
   kind: ListingKind;
   price: number;
@@ -101,6 +120,9 @@ export type Listing = {
   status: ListingStatus;
   createdAt: string;
 };
+
+/** Distance belongs to the viewer, not the listing — added per request. */
+export type NearbyListing = Listing & { distanceKm: number };
 
 export type ClaimStatus = 'pending' | 'accepted' | 'collected' | 'cancelled' | 'rejected';
 
@@ -120,9 +142,23 @@ export type Claim = {
   total: number;
   status: ClaimStatus;
   availableUntil: string;
+  /** A pending claim stops holding stock after this. The sweeper cancels it. */
+  expiresAt: string;
+  /** Contact and exact location are copied in ONLY on acceptance. */
+  claimantPhone?: string;
+  ownerPhone?: string;
+  pickupLocation?: Coordinates;
+  pickupAddress?: string;
+  /** Four digits, generated on acceptance. The claimant shows it at pickup. */
+  pickupCode?: string;
+  collectedAt?: string;
   createdAt: string;
   updatedAt: string;
 };
 
-/** A user record as stored — the only place the password hash exists. */
-export type StoredUser = User & { passwordHash: string | null };
+/**
+ * A user record as stored — the only place the password hash exists.
+ * Push tokens live here too: they are device addresses, not profile data,
+ * and nothing sends them back to the app.
+ */
+export type StoredUser = User & { passwordHash: string | null; pushTokens: string[] };

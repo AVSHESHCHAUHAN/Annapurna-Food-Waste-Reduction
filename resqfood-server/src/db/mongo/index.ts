@@ -1,13 +1,28 @@
 import mongoose from 'mongoose';
 import { env } from '../../config/env.js';
-import { ActivityModel, FoodModel, UserModel } from './models.js';
-import type {
-  ActivityRepository,
-  FoodRepository,
-  Repositories,
-  UserRepository,
+import { ActivityModel, ClaimModel, FoodModel, ListingModel, UserModel } from './models.js';
+import {
+  DUPLICATE_OPEN_CLAIM,
+  type ActivityRepository,
+  type ClaimRepository,
+  type FoodRepository,
+  type ListingRepository,
+  type Repositories,
+  type UserRepository,
 } from '../repositories.js';
-import type { ActivityEvent, FoodItem, StoredUser } from '../../types/index.js';
+import type {
+  AccountType,
+  ActivityEvent,
+  Claim,
+  ClaimStatus,
+  Coordinates,
+  FoodItem,
+  Listing,
+  NearbyListing,
+  StoredUser,
+} from '../../types/index.js';
+import { ApiError } from '../../utils/errors.js';
+import { defaultVerificationStatus } from '../../utils/accounts.js';
 
 /**
  * The Mongoose implementation.
@@ -57,6 +72,15 @@ function toUser(doc: Lean): StoredUser {
     avatarUrl: doc.avatarUrl,
     businessName: doc.businessName,
     registrationId: doc.registrationId,
+    // A record from before the trust layer has no status; read it as where a
+    // new account of that type would start, never as verified-by-omission.
+    verificationStatus: doc.verificationStatus ?? defaultVerificationStatus(doc.accountType as AccountType),
+    fssaiNumber: doc.fssaiNumber,
+    verificationNote: doc.verificationNote,
+    verifiedAt: doc.verifiedAt,
+    verificationDocUrl: doc.verificationDocUrl,
+    isAdmin: doc.isAdmin === true ? true : undefined,
+    pushTokens: Array.isArray(doc.pushTokens) ? (doc.pushTokens as unknown[]).map(String) : [],
     createdAt: new Date(doc.createdAt as string).toISOString(),
     // Explicitly kept as null rather than dropped: a Google account has no
     // password, and the difference between "no password" and "field missing"
@@ -99,6 +123,81 @@ function toActivity(doc: Lean): ActivityEvent {
     at: doc.at,
   } as unknown as ActivityEvent);
 }
+
+/*
+ * THE ONLY place at runtime where {lat, lng} and GeoJSON meet.
+ * GeoJSON is [longitude, latitude] — the reverse of how it is said out loud.
+ * Get it backwards and $geoNear returns nothing, with no error. The seed
+ * generator is the only other place that builds a point. Keep it that way.
+ */
+const toGeoPoint = (c: Coordinates) => ({
+  type: 'Point' as const,
+  coordinates: [c.lng, c.lat] as [number, number],
+});
+function fromGeoPoint(value: unknown): Coordinates {
+  const coords = (value as { coordinates?: unknown[] } | undefined)?.coordinates ?? [];
+  return { lat: Number(coords[1]), lng: Number(coords[0]) };
+}
+
+function toListing(doc: Lean): Listing {
+  return compact({
+    id: id(doc._id),
+    ownerId: id(doc.ownerId),
+    ownerName: doc.ownerName,
+    ownerType: doc.ownerType,
+    title: doc.title,
+    description: doc.description,
+    category: doc.category,
+    quantity: doc.quantity,
+    remainingQuantity: doc.remainingQuantity,
+    unit: doc.unit,
+    kind: doc.kind,
+    price: doc.price,
+    originalPrice: doc.originalPrice,
+    location: fromGeoPoint(doc.location),
+    area: doc.area,
+    fulfilment: doc.fulfilment,
+    availableUntil: doc.availableUntil,
+    imageUrl: doc.imageUrl,
+    status: doc.status,
+    createdAt: new Date(doc.createdAt as string).toISOString(),
+  } as unknown as Listing);
+}
+
+function toClaim(doc: Lean): Claim {
+  const pickup = doc.pickupLocation as Partial<Coordinates> | undefined;
+  return compact({
+    id: id(doc._id),
+    listingId: id(doc.listingId),
+    listingTitle: doc.listingTitle,
+    listingKind: doc.listingKind,
+    claimantId: id(doc.claimantId),
+    claimantName: doc.claimantName,
+    ownerId: id(doc.ownerId),
+    ownerName: doc.ownerName,
+    area: doc.area,
+    fulfilment: doc.fulfilment,
+    quantity: doc.quantity,
+    unit: doc.unit,
+    total: doc.total,
+    status: doc.status,
+    availableUntil: doc.availableUntil,
+    expiresAt: doc.expiresAt,
+    claimantPhone: doc.claimantPhone,
+    ownerPhone: doc.ownerPhone,
+    pickupLocation:
+      typeof pickup?.lat === 'number' && typeof pickup?.lng === 'number'
+        ? { lat: pickup.lat, lng: pickup.lng }
+        : undefined,
+    pickupAddress: doc.pickupAddress,
+    pickupCode: doc.pickupCode,
+    collectedAt: doc.collectedAt,
+    createdAt: new Date(doc.createdAt as string).toISOString(),
+    updatedAt: new Date(doc.updatedAt as string).toISOString(),
+  } as unknown as Claim);
+}
+
+const OPEN_STATUSES: ClaimStatus[] = ['pending', 'accepted'];
 
 /** Mongo throws on a malformed id; the app should get a 404 instead. */
 function isObjectId(value: string): boolean {
@@ -192,5 +291,163 @@ export function createMongoRepositories(): Repositories {
     },
   };
 
-  return { users, food, activity, kind: 'mongo' };
+  /*
+   * Listings and claims. No transactions anywhere below, on purpose: Cosmos
+   * limits them to one unsharded collection with a 5-second timeout. Every
+   * guarantee here comes from single-document conditional updates, which
+   * are atomic on both real MongoDB and Cosmos.
+   */
+  const listings: ListingRepository = {
+    async nearby(viewer, radiusKm, nowIso, limit = 100) {
+      const docs = await ListingModel.aggregate<Lean & { distanceM: number }>([
+        {
+          $geoNear: {
+            near: toGeoPoint(viewer),
+            // Required on Cosmos vCore, which does not infer the index the
+            // way MongoDB does. Without it the query errors there.
+            key: 'location',
+            distanceField: 'distanceM',
+            maxDistance: radiusKm * 1000,
+            spherical: true,
+            query: { status: 'active', availableUntil: { $gt: nowIso }, remainingQuantity: { $gt: 0 } },
+          },
+        },
+        { $limit: limit },
+      ]);
+      return docs.map((d): NearbyListing => ({ ...toListing(d), distanceKm: d.distanceM / 1000 }));
+    },
+
+    async findById(listingId) {
+      if (!isObjectId(listingId)) return null;
+      const doc = await ListingModel.findById(listingId).lean<Lean>();
+      return doc ? toListing(doc) : null;
+    },
+
+    async listByOwner(ownerId) {
+      if (!isObjectId(ownerId)) return [];
+      const docs = await ListingModel.find({ ownerId }).sort({ createdAt: -1 }).lean<Lean[]>();
+      return docs.map(toListing);
+    },
+
+    async create(owner, input) {
+      const created = await ListingModel.create({
+        ...input,
+        location: toGeoPoint(input.location),
+        ownerId: owner.id,
+        ownerName: owner.name,
+        ownerType: owner.accountType,
+        remainingQuantity: input.quantity,
+        status: 'active',
+      });
+      return toListing(created.toObject() as Lean);
+    },
+
+    async removeForOwner(ownerId, listingId) {
+      if (!isObjectId(listingId)) return null;
+      const doc = await ListingModel.findOneAndDelete({ _id: listingId, ownerId }).lean<Lean>();
+      return doc ? toListing(doc) : null;
+    },
+
+    async reserve(listingId, quantity, nowIso) {
+      if (!isObjectId(listingId)) return null;
+      // Filter and $inc are applied under one document lock: of two callers
+      // racing for the last plates, exactly one matches. NEVER replace this
+      // with findById + check + save — that is the lost-update bug.
+      const won = await ListingModel.findOneAndUpdate(
+        {
+          _id: listingId,
+          status: 'active',
+          remainingQuantity: { $gte: quantity },
+          availableUntil: { $gt: nowIso },
+        },
+        { $inc: { remainingQuantity: -quantity } },
+        { new: true }
+      ).lean<Lean>();
+      if (!won) return null;
+
+      if ((won.remainingQuantity as number) <= 0) {
+        // Conditional too: if stock came back in between, it stays active.
+        await ListingModel.updateOne(
+          { _id: listingId, status: 'active', remainingQuantity: { $lte: 0 } },
+          { $set: { status: 'reserved' } }
+        );
+        won.status = 'reserved';
+      }
+      return toListing(won);
+    },
+
+    async release(listingId, quantity) {
+      if (!isObjectId(listingId)) return;
+      await ListingModel.updateOne({ _id: listingId }, { $inc: { remainingQuantity: quantity } });
+      // Only a `reserved` listing reopens. Setting `active` unconditionally
+      // would revive a listing the owner had already closed or that expired.
+      await ListingModel.updateOne(
+        { _id: listingId, status: 'reserved', remainingQuantity: { $gt: 0 } },
+        { $set: { status: 'active' } }
+      );
+    },
+  };
+
+  const claims: ClaimRepository = {
+    async create(input) {
+      try {
+        const created = await ClaimModel.create({ ...input, status: 'pending', open: true });
+        return toClaim(created.toObject() as Lean);
+      } catch (err) {
+        // The partial unique index fired: this person already has an open
+        // claim on this listing. Expected, not a fault.
+        if ((err as { code?: number }).code === 11000) throw ApiError.conflict(DUPLICATE_OPEN_CLAIM);
+        throw err;
+      }
+    },
+
+    async findFor(userId, claimId) {
+      if (!isObjectId(claimId) || !isObjectId(userId)) return null;
+      const doc = await ClaimModel.findOne({
+        _id: claimId,
+        $or: [{ claimantId: userId }, { ownerId: userId }],
+      }).lean<Lean>();
+      return doc ? toClaim(doc) : null;
+    },
+
+    async listFor(userId) {
+      if (!isObjectId(userId)) return [];
+      const docs = await ClaimModel.find({ $or: [{ claimantId: userId }, { ownerId: userId }] })
+        .sort({ createdAt: -1 })
+        .lean<Lean[]>();
+      return docs.map(toClaim);
+    },
+
+    async transition(claimId, guard, patch) {
+      if (!isObjectId(claimId)) return null;
+      const filter: Record<string, unknown> = { _id: claimId, status: { $in: guard.from } };
+      if (guard.ownerId !== undefined) {
+        if (!isObjectId(guard.ownerId)) return null;
+        filter.ownerId = guard.ownerId;
+      }
+      if (guard.claimantId !== undefined) {
+        if (!isObjectId(guard.claimantId)) return null;
+        filter.claimantId = guard.claimantId;
+      }
+      if (guard.pickupCode !== undefined) filter.pickupCode = guard.pickupCode;
+
+      const doc = await ClaimModel.findOneAndUpdate(
+        filter,
+        // `open` is derived from the new status in the same write, so the
+        // unique index can never disagree with what the claim says.
+        { $set: { ...compact(patch as Record<string, unknown>), open: OPEN_STATUSES.includes(patch.status) } },
+        { new: true }
+      ).lean<Lean>();
+      return doc ? toClaim(doc) : null;
+    },
+
+    async expiredPending(nowIso, limit = 100) {
+      const docs = await ClaimModel.find({ status: 'pending', expiresAt: { $lte: nowIso } })
+        .limit(limit)
+        .lean<Lean[]>();
+      return docs.map(toClaim);
+    },
+  };
+
+  return { users, food, activity, listings, claims, kind: 'mongo' };
 }

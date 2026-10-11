@@ -3,6 +3,13 @@ import { join } from 'node:path';
 import mongoose from 'mongoose';
 import { EJSON } from 'bson';
 import { env } from '../src/config/env.js';
+import {
+  ActivityModel,
+  ClaimModel,
+  FoodModel,
+  ListingModel,
+  UserModel,
+} from '../src/db/mongo/models.js';
 
 /**
  * Loads the seed files into whichever cluster MONGODB_URI points at.
@@ -43,6 +50,25 @@ async function main() {
 
   console.log(`Connected to "${db.databaseName}"\n`);
 
+  /*
+   * Indexes FIRST, data second.
+   *
+   * On Cosmos (RU-based API) a unique index can only be created on an empty
+   * collection, so indexing after the import fails there. On every flavour,
+   * creating the partial unique claim index first means the seed itself is
+   * checked against it.
+   *
+   * The index list is read from the schemas in models.ts — one source of
+   * truth — rather than repeated here by hand and allowed to drift.
+   */
+  console.log('Indexes…');
+  for (const Model of [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel]) {
+    await Model.createCollection().catch(() => {}); // already exists: fine
+    await Model.createIndexes();
+    console.log(`  ${Model.collection.collectionName.padEnd(12)} ok`);
+  }
+  console.log('');
+
   for (const name of COLLECTIONS) {
     const raw = readFileSync(join(dir, `${name}.json`), 'utf8');
     // EJSON, not JSON.parse: it is what turns {"$oid": "..."} into a real
@@ -61,20 +87,6 @@ async function main() {
         (removed.deletedCount ? `  (${removed.deletedCount} replaced)` : '')
     );
   }
-
-  // Creating the indexes here too, so a freshly imported cluster is ready
-  // rather than working-but-slow until the server happens to start.
-  console.log('\nIndexes…');
-  await db.collection('users').createIndex({ email: 1 }, { unique: true });
-  await db.collection('fooditems').createIndex({ userId: 1, expiryDate: 1 });
-  await db.collection('activities').createIndex({ userId: 1, at: -1 });
-  // The one that makes "within 11 km, nearest first" a query rather than a
-  // full scan measured in Node.
-  await db.collection('listings').createIndex({ location: '2dsphere' });
-  await db.collection('listings').createIndex({ status: 1, availableUntil: 1 });
-  await db.collection('claims').createIndex({ ownerId: 1, status: 1 });
-  await db.collection('claims').createIndex({ claimantId: 1 });
-  console.log('  done');
 
   console.log('\nSign in with any of these — password demo1234:');
   console.log('  consumer@demo.com   household');

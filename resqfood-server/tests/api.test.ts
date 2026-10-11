@@ -46,7 +46,12 @@ const FOOD = {
   price: 68,
 };
 
-async function signUp(a: Express, overrides: Partial<typeof ACCOUNT> = {}) {
+type SignUpOverrides = Partial<Omit<typeof ACCOUNT, 'accountType'>> & {
+  accountType?: 'consumer' | 'business' | 'ngo';
+  businessName?: string;
+};
+
+async function signUp(a: Express, overrides: SignUpOverrides = {}) {
   const res = await request(a).post('/v1/auth/register').send({ ...ACCOUNT, ...overrides });
   assert.equal(res.status, 201, `register failed: ${JSON.stringify(res.body)}`);
   return res.body as { token: string; user: { id: string; name: string } };
@@ -190,6 +195,51 @@ describe('auth', () => {
 
     const me = await request(a).get('/v1/auth/me').set(auth(token));
     assert.equal(me.body.email, ACCOUNT.email);
+  });
+
+  test('a household starts verified; a business and an NGO start unverified', async () => {
+    const a = freshApp();
+    const consumer = await signUp(a);
+    const business = await signUp(a, {
+      email: 'shop@example.com',
+      accountType: 'business',
+      businessName: 'Sharma Restaurant',
+    });
+    const ngo = await signUp(a, { email: 'ngo@example.com', accountType: 'ngo' });
+
+    const status = async (token: string) =>
+      (await request(a).get('/v1/auth/me').set(auth(token))).body.verificationStatus;
+    assert.equal(await status(consumer.token), 'verified');
+    assert.equal(await status(business.token), 'unverified');
+    assert.equal(await status(ngo.token), 'unverified');
+  });
+
+  test('push tokens never leave the server', async () => {
+    const a = freshApp();
+    const session = await signUp(a);
+    assert.equal('pushTokens' in session.user, false);
+    const me = await request(a).get('/v1/auth/me').set(auth(session.token));
+    assert.equal('pushTokens' in me.body, false);
+  });
+
+  test('nobody can verify themselves or make themselves admin', async () => {
+    const a = freshApp();
+    const sneaky = { verificationStatus: 'verified', isAdmin: true, verifiedAt: '2026-01-01T00:00:00.000Z' };
+
+    // Not at sign-up…
+    const res = await request(a)
+      .post('/v1/auth/register')
+      .send({ ...ACCOUNT, email: 'biz@example.com', accountType: 'business', businessName: 'X', ...sneaky });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.user.verificationStatus, 'unverified');
+    assert.notEqual(res.body.user.isAdmin, true);
+
+    // …and not through the profile patch.
+    await request(a).patch('/v1/auth/me').set(auth(res.body.token)).send(sneaky);
+    const me = await request(a).get('/v1/auth/me').set(auth(res.body.token));
+    assert.equal(me.body.verificationStatus, 'unverified');
+    assert.notEqual(me.body.isAdmin, true);
+    assert.equal(me.body.verifiedAt, undefined);
   });
 });
 

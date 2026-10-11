@@ -10,13 +10,13 @@
     "category": "dairy",
     "quantity": 1,
     "unit": "L",
-    "purchaseDate": "2026-09-16T09:42:03.766Z",
-    "expiryDate": "2026-09-21T09:42:03.766Z",
+    "purchaseDate": "2026-10-07T10:09:53.989Z",
+    "expiryDate": "2026-10-12T10:09:53.989Z",
     "storageLocation": "fridge",
     "price": 68,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-16T09:42:03.766Z"
+      "$date": "2026-10-07T10:09:53.989Z"
     }
   },
   {
@@ -30,13 +30,13 @@
     "category": "vegetables",
     "quantity": 250,
     "unit": "g",
-    "purchaseDate": "2026-09-17T09:42:03.766Z",
-    "expiryDate": "2026-09-20T09:42:03.766Z",
+    "purchaseDate": "2026-10-08T10:09:53.989Z",
+    "expiryDate": "2026-10-11T10:09:53.989Z",
     "storageLocation": "fridge",
     "price": 40,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-17T09:42:03.766Z"
+      "$date": "2026-10-08T10:09:53.989Z"
     }
   },
   {
@@ -50,13 +50,13 @@
     "category": "grains",
     "quantity": 1,
     "unit": "loaf",
-    "purchaseDate": "2026-09-18T09:42:03.766Z",
-    "expiryDate": "2026-09-22T09:42:03.766Z",
+    "purchaseDate": "2026-10-09T10:09:53.989Z",
+    "expiryDate": "2026-10-13T10:09:53.989Z",
     "storageLocation": "counter",
     "price": 55,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-18T09:42:03.766Z"
+      "$date": "2026-10-09T10:09:53.989Z"
     }
   },
   {
@@ -70,13 +70,13 @@
     "category": "vegetables",
     "quantity": 500,
     "unit": "g",
-    "purchaseDate": "2026-09-18T09:42:03.766Z",
-    "expiryDate": "2026-09-23T09:42:03.766Z",
+    "purchaseDate": "2026-10-09T10:09:53.989Z",
+    "expiryDate": "2026-10-14T10:09:53.989Z",
     "storageLocation": "fridge",
     "price": 30,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-18T09:42:03.766Z"
+      "$date": "2026-10-09T10:09:53.989Z"
     }
   },
   {
@@ -90,13 +90,13 @@
     "category": "dairy",
     "quantity": 200,
     "unit": "g",
-    "purchaseDate": "2026-09-19T09:42:03.766Z",
-    "expiryDate": "2026-09-24T09:42:03.766Z",
+    "purchaseDate": "2026-10-10T10:09:53.989Z",
+    "expiryDate": "2026-10-15T10:09:53.989Z",
     "storageLocation": "fridge",
     "price": 90,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-19T09:42:03.766Z"
+      "$date": "2026-10-10T10:09:53.989Z"
     }
   },
   {
@@ -110,13 +110,13 @@
     "category": "fruits",
     "quantity": 6,
     "unit": "pcs",
-    "purchaseDate": "2026-09-17T09:42:03.766Z",
-    "expiryDate": "2026-09-19T09:42:03.766Z",
+    "purchaseDate": "2026-10-08T10:09:53.989Z",
+    "expiryDate": "2026-10-10T10:09:53.989Z",
     "storageLocation": "counter",
     "price": 50,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-17T09:42:03.766Z"
+      "$date": "2026-10-08T10:09:53.989Z"
     }
   },
   {
@@ -130,13 +130,13 @@
     "category": "dairy",
     "quantity": 400,
     "unit": "g",
-    "purchaseDate": "2026-09-15T09:42:03.766Z",
-    "expiryDate": "2026-09-18T09:42:03.766Z",
+    "purchaseDate": "2026-10-06T10:09:53.989Z",
+    "expiryDate": "2026-10-09T10:09:53.989Z",
     "storageLocation": "fridge",
     "price": 45,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-15T09:42:03.766Z"
+      "$date": "2026-10-06T10:09:53.989Z"
     }
   },
   {
@@ -150,13 +150,13 @@
     "category": "grains",
     "quantity": 5,
     "unit": "kg",
-    "purchaseDate": "2026-08-31T09:42:03.766Z",
-    "expiryDate": "2027-05-18T09:42:03.766Z",
+    "purchaseDate": "2026-09-21T10:09:53.989Z",
+    "expiryDate": "2027-06-08T10:09:53.989Z",
     "storageLocation": "pantry",
     "price": 620,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-08-31T09:42:03.766Z"
+      "$date": "2026-09-21T10:09:53.989Z"
     }
   },
   {
@@ -170,13 +170,13 @@
     "category": "frozen",
     "quantity": 500,
     "unit": "g",
-    "purchaseDate": "2026-09-08T09:42:03.766Z",
-    "expiryDate": "2027-01-18T09:42:03.766Z",
+    "purchaseDate": "2026-09-29T10:09:53.989Z",
+    "expiryDate": "2027-02-08T10:09:53.989Z",
     "storageLocation": "freezer",
     "price": 110,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-08T09:42:03.766Z"
+      "$date": "2026-09-29T10:09:53.989Z"
     }
   },
   {
@@ -190,13 +190,13 @@
     "category": "beverages",
     "quantity": 1,
     "unit": "L",
-    "purchaseDate": "2026-09-18T09:42:03.766Z",
-    "expiryDate": "2026-09-26T09:42:03.766Z",
+    "purchaseDate": "2026-10-09T10:09:53.989Z",
+    "expiryDate": "2026-10-17T10:09:53.989Z",
     "storageLocation": "fridge",
     "price": 130,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-18T09:42:03.766Z"
+      "$date": "2026-10-09T10:09:53.989Z"
     }
   },
   {
@@ -210,13 +210,13 @@
     "category": "fruits",
     "quantity": 4,
     "unit": "pcs",
-    "purchaseDate": "2026-09-15T09:42:03.766Z",
-    "expiryDate": "2026-09-28T09:42:03.766Z",
+    "purchaseDate": "2026-10-06T10:09:53.989Z",
+    "expiryDate": "2026-10-19T10:09:53.989Z",
     "storageLocation": "fridge",
     "price": 160,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-15T09:42:03.766Z"
+      "$date": "2026-10-06T10:09:53.989Z"
     }
   },
   {
@@ -230,13 +230,13 @@
     "category": "snacks",
     "quantity": 2,
     "unit": "packs",
-    "purchaseDate": "2026-09-12T09:42:03.766Z",
-    "expiryDate": "2026-12-19T09:42:03.766Z",
+    "purchaseDate": "2026-10-03T10:09:53.989Z",
+    "expiryDate": "2027-01-09T10:09:53.989Z",
     "storageLocation": "pantry",
     "price": 60,
     "consumed": false,
     "createdAt": {
-      "$date": "2026-09-12T09:42:03.766Z"
+      "$date": "2026-10-03T10:09:53.989Z"
     }
   }
 ]

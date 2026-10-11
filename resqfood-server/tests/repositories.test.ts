@@ -1,0 +1,245 @@
+import { test, describe, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createMemoryRepositories } from '../src/db/memory/index.js';
+import { DUPLICATE_OPEN_CLAIM, type NewListing, type Repositories } from '../src/db/repositories.js';
+import { ApiError } from '../src/utils/errors.js';
+import { claimExpiresAt } from '../src/config/marketplace.js';
+import type { Listing } from '../src/types/index.js';
+
+/**
+ * The listing and claim rules, at the repository seam.
+ *
+ * Honest limit: these run against the in-memory store, where JavaScript is
+ * single-threaded. They prove the CONTRACT (exactly one winner, stock given
+ * back once, one open claim per person) and that the memory store keeps it.
+ * They do not prove the Mongo adapter keeps it under real parallel load —
+ * that needs a real cluster.
+ */
+
+const BALLABGARH = { lat: 28.3396, lng: 77.3216 };
+const SECTOR_21C = { lat: 28.3624, lng: 77.3178 }; // ~2.5 km from Ballabgarh
+const SURAJKUND = { lat: 28.4698, lng: 77.2856 }; // ~15 km from Ballabgarh
+
+const OWNER = { id: 'owner-1', name: 'Sharma Restaurant', accountType: 'business' as const };
+const inHours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+const now = () => new Date().toISOString();
+
+function listingInput(overrides: Partial<NewListing> = {}): NewListing {
+  return {
+    title: 'Veg biryani',
+    category: 'grains',
+    quantity: 10,
+    unit: 'plates',
+    kind: 'donation',
+    price: 0,
+    location: BALLABGARH,
+    area: 'Ballabgarh',
+    fulfilment: 'pickup',
+    availableUntil: inHours(4),
+    ...overrides,
+  };
+}
+
+function claimInput(listing: Listing, claimantId: string, quantity: number) {
+  return {
+    listingId: listing.id,
+    listingTitle: listing.title,
+    listingKind: listing.kind,
+    claimantId,
+    claimantName: 'Meena',
+    ownerId: listing.ownerId,
+    ownerName: listing.ownerName,
+    area: listing.area,
+    fulfilment: listing.fulfilment,
+    quantity,
+    unit: listing.unit,
+    total: listing.price * quantity,
+    availableUntil: listing.availableUntil,
+    expiresAt: claimExpiresAt(listing.kind),
+  };
+}
+
+let repos: Repositories;
+beforeEach(() => {
+  repos = createMemoryRepositories();
+});
+
+describe('listings: stock', () => {
+  test('a new listing starts with all of its quantity remaining, and active', async () => {
+    const l = await repos.listings.create(OWNER, listingInput({ quantity: 12 }));
+    assert.equal(l.quantity, 12);
+    assert.equal(l.remainingQuantity, 12);
+    assert.equal(l.status, 'active');
+    assert.equal(l.ownerId, OWNER.id);
+  });
+
+  test('20 people racing for 10 plates: exactly 10 win, none oversold', async () => {
+    const l = await repos.listings.create(OWNER, listingInput({ quantity: 10 }));
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () => repos.listings.reserve(l.id, 1, now()))
+    );
+    assert.equal(results.filter(Boolean).length, 10);
+    const after = await repos.listings.findById(l.id);
+    assert.equal(after?.remainingQuantity, 0);
+    assert.equal(after?.status, 'reserved');
+  });
+
+  test('asking for more than is left fails and takes nothing', async () => {
+    const l = await repos.listings.create(OWNER, listingInput({ quantity: 5 }));
+    assert.equal(await repos.listings.reserve(l.id, 6, now()), null);
+    assert.equal((await repos.listings.findById(l.id))?.remainingQuantity, 5);
+  });
+
+  test('an expired listing cannot be booked', async () => {
+    const l = await repos.listings.create(OWNER, listingInput({ availableUntil: inHours(-1) }));
+    assert.equal(await repos.listings.reserve(l.id, 1, now()), null);
+  });
+
+  test('release gives stock back and reopens a reserved listing', async () => {
+    const l = await repos.listings.create(OWNER, listingInput({ quantity: 3 }));
+    await repos.listings.reserve(l.id, 3, now());
+    assert.equal((await repos.listings.findById(l.id))?.status, 'reserved');
+
+    await repos.listings.release(l.id, 2);
+    const after = await repos.listings.findById(l.id);
+    assert.equal(after?.remainingQuantity, 2);
+    assert.equal(after?.status, 'active');
+  });
+
+  test('releasing against a deleted listing is a quiet no-op', async () => {
+    const l = await repos.listings.create(OWNER, listingInput());
+    await repos.listings.removeForOwner(OWNER.id, l.id);
+    await repos.listings.release(l.id, 2); // must not throw
+    assert.equal(await repos.listings.findById(l.id), null);
+  });
+
+  test('only the owner can delete a listing', async () => {
+    const l = await repos.listings.create(OWNER, listingInput());
+    assert.equal(await repos.listings.removeForOwner('someone-else', l.id), null);
+    assert.ok(await repos.listings.findById(l.id));
+    assert.ok(await repos.listings.removeForOwner(OWNER.id, l.id));
+  });
+});
+
+describe('listings: nearby', () => {
+  test('nearest first, with distance computed for this viewer', async () => {
+    await repos.listings.create(OWNER, listingInput({ title: 'far', location: SECTOR_21C }));
+    await repos.listings.create(OWNER, listingInput({ title: 'near', location: BALLABGARH }));
+    const found = await repos.listings.nearby(BALLABGARH, 11, now());
+    assert.deepEqual(found.map((l) => l.title), ['near', 'far']);
+    const [near, far] = found.map((l) => l.distanceKm);
+    assert.ok(near !== undefined && near < 0.01);
+    assert.ok(far !== undefined && far > 2 && far < 3, `got ${far}`);
+  });
+
+  test('the radius EXCLUDES — 11 km and 25 km give different counts', async () => {
+    await repos.listings.create(OWNER, listingInput({ location: BALLABGARH }));
+    await repos.listings.create(OWNER, listingInput({ location: SURAJKUND }));
+    assert.equal((await repos.listings.nearby(BALLABGARH, 11, now())).length, 1);
+    assert.equal((await repos.listings.nearby(BALLABGARH, 25, now())).length, 2);
+  });
+
+  test('expired and fully booked listings are not shown', async () => {
+    await repos.listings.create(OWNER, listingInput({ availableUntil: inHours(-1) }));
+    const booked = await repos.listings.create(OWNER, listingInput({ quantity: 1 }));
+    await repos.listings.reserve(booked.id, 1, now());
+    assert.equal((await repos.listings.nearby(BALLABGARH, 11, now())).length, 0);
+  });
+
+  test('distance is never written back onto the listing', async () => {
+    const l = await repos.listings.create(OWNER, listingInput());
+    await repos.listings.nearby(BALLABGARH, 11, now());
+    assert.equal('distanceKm' in ((await repos.listings.findById(l.id)) ?? {}), false);
+  });
+});
+
+describe('claims', () => {
+  test('a second open claim on the same listing by the same person is a 409', async () => {
+    const l = await repos.listings.create(OWNER, listingInput());
+    await repos.claims.create(claimInput(l, 'ngo-1', 2));
+    await assert.rejects(
+      repos.claims.create(claimInput(l, 'ngo-1', 2)),
+      (err: unknown) => err instanceof ApiError && err.status === 409 && err.message === DUPLICATE_OPEN_CLAIM
+    );
+  });
+
+  test('once the first claim is closed, the same person can claim again', async () => {
+    const l = await repos.listings.create(OWNER, listingInput());
+    const first = await repos.claims.create(claimInput(l, 'ngo-1', 2));
+    await repos.claims.transition(first.id, { from: ['pending'], claimantId: 'ngo-1' }, { status: 'cancelled' });
+    const second = await repos.claims.create(claimInput(l, 'ngo-1', 2));
+    assert.equal(second.status, 'pending');
+  });
+
+  test('a double-tapped cancel closes the claim exactly once', async () => {
+    const l = await repos.listings.create(OWNER, listingInput());
+    const c = await repos.claims.create(claimInput(l, 'ngo-1', 2));
+    const [a, b] = await Promise.all([
+      repos.claims.transition(c.id, { from: ['pending', 'accepted'], claimantId: 'ngo-1' }, { status: 'cancelled' }),
+      repos.claims.transition(c.id, { from: ['pending', 'accepted'], claimantId: 'ngo-1' }, { status: 'cancelled' }),
+    ]);
+    assert.equal([a, b].filter(Boolean).length, 1);
+  });
+
+  test('the guard enforces who: a claimant cannot accept, a stranger cannot cancel', async () => {
+    const l = await repos.listings.create(OWNER, listingInput());
+    const c = await repos.claims.create(claimInput(l, 'ngo-1', 2));
+    assert.equal(await repos.claims.transition(c.id, { from: ['pending'], ownerId: 'ngo-1' }, { status: 'accepted' }), null);
+    assert.equal(await repos.claims.transition(c.id, { from: ['pending'], claimantId: 'stranger' }, { status: 'cancelled' }), null);
+    const accepted = await repos.claims.transition(
+      c.id,
+      { from: ['pending'], ownerId: OWNER.id },
+      { status: 'accepted', pickupCode: '4821', claimantPhone: '9876543212' }
+    );
+    assert.equal(accepted?.status, 'accepted');
+    assert.equal(accepted?.pickupCode, '4821');
+  });
+
+  test('collect only matches the right pickup code', async () => {
+    const l = await repos.listings.create(OWNER, listingInput());
+    const c = await repos.claims.create(claimInput(l, 'ngo-1', 2));
+    await repos.claims.transition(c.id, { from: ['pending'], ownerId: OWNER.id }, { status: 'accepted', pickupCode: '4821' });
+    const guard = (code: string) => ({ from: ['accepted' as const], ownerId: OWNER.id, pickupCode: code });
+    assert.equal(await repos.claims.transition(c.id, guard('0000'), { status: 'collected' }), null);
+    const done = await repos.claims.transition(c.id, guard('4821'), { status: 'collected', collectedAt: now() });
+    assert.equal(done?.status, 'collected');
+  });
+
+  test('reads are scoped: a stranger cannot see a claim by guessing its id', async () => {
+    const l = await repos.listings.create(OWNER, listingInput());
+    const c = await repos.claims.create(claimInput(l, 'ngo-1', 2));
+    assert.equal(await repos.claims.findFor('stranger', c.id), null);
+    assert.ok(await repos.claims.findFor('ngo-1', c.id));
+    assert.ok(await repos.claims.findFor(OWNER.id, c.id));
+    assert.equal((await repos.claims.listFor('stranger')).length, 0);
+    assert.equal((await repos.claims.listFor(OWNER.id)).length, 1);
+  });
+
+  test('expiredPending finds only pending claims past their hold', async () => {
+    const l = await repos.listings.create(OWNER, listingInput());
+    const stale = await repos.claims.create({ ...claimInput(l, 'ngo-1', 1), expiresAt: inHours(-1) });
+    const fresh = await repos.claims.create(claimInput(l, 'ngo-2', 1));
+    const acceptedStale = await repos.claims.create({ ...claimInput(l, 'ngo-3', 1), expiresAt: inHours(-1) });
+    await repos.claims.transition(acceptedStale.id, { from: ['pending'], ownerId: OWNER.id }, { status: 'accepted' });
+
+    const ids = (await repos.claims.expiredPending(now())).map((c) => c.id);
+    assert.deepEqual(ids, [stale.id]);
+    assert.ok(!ids.includes(fresh.id));
+  });
+
+  test('the full section 8 sequence: book, cancel twice, stock comes back once', async () => {
+    const l = await repos.listings.create(OWNER, listingInput({ quantity: 10 }));
+    assert.ok(await repos.listings.reserve(l.id, 4, now()));
+    const c = await repos.claims.create(claimInput(l, 'ngo-1', 4));
+
+    for (let tap = 0; tap < 2; tap++) {
+      const won = await repos.claims.transition(
+        c.id,
+        { from: ['pending', 'accepted'], claimantId: 'ngo-1' },
+        { status: 'cancelled' }
+      );
+      if (won) await repos.listings.release(l.id, won.quantity);
+    }
+    assert.equal((await repos.listings.findById(l.id))?.remainingQuantity, 10);
+  });
+});

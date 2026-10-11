@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CLAIM_HOLD_MINUTES } from '../src/config/marketplace.js';
 
 /**
  * Builds the seed files.
@@ -51,6 +52,22 @@ const daysAgo = (n: number) => new Date(now - n * DAY).toISOString();
  */
 const DEMO_PASSWORD = 'demo1234';
 
+/**
+ * Every seeded business is already approved, so the listings below are ones
+ * a real server would have allowed. The FSSAI numbers are obviously fake
+ * (10000000000001…) so nobody mistakes them for a real licence.
+ */
+const verifiedBusiness = (fssaiNumber: string, verifiedDaysAgo: number) => ({
+  verificationStatus: 'verified',
+  fssaiNumber,
+  verifiedAt: daysAgo(verifiedDaysAgo),
+  pushTokens: [],
+});
+
+const minutesAgo = (n: number) => new Date(now - n * 60_000).toISOString();
+const holdFrom = (kind: 'sale' | 'donation', createdIso: string) =>
+  new Date(new Date(createdIso).getTime() + CLAIM_HOLD_MINUTES[kind] * 60_000).toISOString();
+
 async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
 
@@ -62,6 +79,8 @@ async function main() {
       passwordHash,
       phone: '9876543210',
       accountType: 'consumer',
+      verificationStatus: 'verified',
+      pushTokens: [],
       createdAt: date(daysAgo(40)),
     },
     {
@@ -72,6 +91,7 @@ async function main() {
       phone: '9876543211',
       accountType: 'business',
       businessName: 'Sharma Restaurant',
+      ...verifiedBusiness('10000000000001', 36),
       createdAt: date(daysAgo(38)),
     },
     {
@@ -82,6 +102,9 @@ async function main() {
       phone: '9876543212',
       accountType: 'ngo',
       registrationId: 'NGO-DEMO-001',
+      verificationStatus: 'verified',
+      verifiedAt: daysAgo(33),
+      pushTokens: [],
       createdAt: date(daysAgo(35)),
     },
     {
@@ -89,8 +112,10 @@ async function main() {
       name: 'Harpreet Singh',
       email: 'tandoor@demo.com',
       passwordHash,
+      phone: '9876543213',
       accountType: 'business',
       businessName: 'Punjabi Tandoor',
+      ...verifiedBusiness('10000000000002', 28),
       createdAt: date(daysAgo(30)),
     },
     {
@@ -98,8 +123,10 @@ async function main() {
       name: 'Vikas Gupta',
       email: 'mandi@demo.com',
       passwordHash,
+      phone: '9876543214',
       accountType: 'business',
       businessName: 'Fresh Greens Mandi',
+      ...verifiedBusiness('10000000000003', 26),
       createdAt: date(daysAgo(28)),
     },
     {
@@ -107,8 +134,10 @@ async function main() {
       name: 'Priya Nair',
       email: 'hotel@demo.com',
       passwordHash,
+      phone: '9876543215',
       accountType: 'business',
       businessName: 'Hotel Grand Regency',
+      ...verifiedBusiness('10000000000004', 23),
       createdAt: date(daysAgo(25)),
     },
   ];
@@ -212,6 +241,8 @@ async function main() {
     fulfilment: string;
     hours: number;
     place: keyof typeof AREAS;
+    /** Already booked by the seeded claims below, so the numbers agree. */
+    booked?: number;
   }[] = [
     {
       owner: ID.business,
@@ -256,6 +287,7 @@ async function main() {
       fulfilment: 'pickup',
       hours: 4,
       place: 'sector21c',
+      booked: 2, // the pending claim below
     },
     {
       owner: ID.mandi,
@@ -285,6 +317,7 @@ async function main() {
       fulfilment: 'pickup',
       hours: 5,
       place: 'sector15',
+      booked: 25, // the accepted NGO claim below — all of it
     },
     {
       owner: ID.hotel,
@@ -321,6 +354,7 @@ async function main() {
 
   const listings = listingSeed.map((l, i) => {
     const spot = AREAS[l.place];
+    const remainingQuantity = l.quantity - (l.booked ?? 0);
     return {
       _id: oid(seedId('65a4', i)),
       ownerId: oid(l.owner),
@@ -330,6 +364,7 @@ async function main() {
       description: l.description,
       category: l.category,
       quantity: l.quantity,
+      remainingQuantity,
       unit: l.unit,
       kind: l.kind,
       price: l.price,
@@ -338,12 +373,14 @@ async function main() {
       area: spot.area,
       fulfilment: l.fulfilment,
       availableUntil: hoursOut(l.hours),
-      status: 'active',
+      status: remainingQuantity > 0 ? 'active' : 'reserved',
       createdAt: date(new Date(now - i * 23 * 60_000).toISOString()),
     };
   });
 
   /** One of each interesting state, so the tracker has something to show. */
+  const pendingAt = minutesAgo(5); // inside the 15-minute sale hold
+  const acceptedCreatedAt = minutesAgo(90);
   const claims = [
     {
       _id: oid('65a500000000000000000001'),
@@ -360,9 +397,11 @@ async function main() {
       unit: 'portions',
       total: 80,
       status: 'pending',
+      open: true,
       availableUntil: hoursOut(4),
-      createdAt: date(new Date(now - 20 * 60_000).toISOString()),
-      updatedAt: date(new Date(now - 20 * 60_000).toISOString()),
+      expiresAt: holdFrom('sale', pendingAt),
+      createdAt: date(pendingAt),
+      updatedAt: date(pendingAt),
     },
     {
       _id: oid('65a500000000000000000002'),
@@ -379,8 +418,16 @@ async function main() {
       unit: 'plates',
       total: 0,
       status: 'accepted',
+      open: true,
       availableUntil: hoursOut(5),
-      createdAt: date(new Date(now - 90 * 60_000).toISOString()),
+      expiresAt: holdFrom('donation', acceptedCreatedAt),
+      // Revealed because it was accepted. No pickupAddress: listings do not
+      // carry an address yet. Where it comes from is a step 3 decision.
+      claimantPhone: '9876543212',
+      ownerPhone: '9876543215',
+      pickupLocation: { lat: AREAS.sector15.lat, lng: AREAS.sector15.lng },
+      pickupCode: '4821',
+      createdAt: date(acceptedCreatedAt),
       updatedAt: date(new Date(now - 40 * 60_000).toISOString()),
     },
   ];
