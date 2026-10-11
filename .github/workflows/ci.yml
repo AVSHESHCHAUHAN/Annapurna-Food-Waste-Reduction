@@ -1,0 +1,44 @@
+# Runs on every push and pull request. `main` must stay green.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: resqfood-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: resqfood-server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: resqfood
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: resqfood/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      # Proves the app still bundles. Demo mode, so no backend is needed.
+      - run: npm run web:build
+        env:
+          EXPO_PUBLIC_DEMO_MODE: 'true'
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'

@@ -33,7 +33,11 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "web:build": "expo export --platform web",
+    "web:serve": "node scripts/serve-dist.js",
+    "web:preview": "expo export --platform web && node scripts/serve-dist.js"
   },
   "private": true
 }
