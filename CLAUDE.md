@@ -106,8 +106,10 @@ generator. Never a third.
 ## Verifying
 
 - Server: `npm run typecheck && npm test`. The Mongoose adapter is covered
-  only by schema validation of the seed (`tests/seed.test.ts`); queries need
-  a real cluster.
+  by schema validation of the seed (`tests/seed.test.ts`) and, against a
+  real cluster, by `npm run db:check` and `npm run test:mongo` (database
+  `resqfood_test`). The cloud sandbox cannot reach the database; those two
+  run on a developer machine.
 - App: `npm run web:preview`, then screenshot at 390×844 in light AND dark
   and actually look at the images.
 - Prove things: measure contrast, temporarily `throw` in a mock to see the

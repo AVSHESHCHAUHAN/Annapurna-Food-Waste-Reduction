@@ -34,9 +34,26 @@ import { defaultVerificationStatus } from '../../utils/accounts.js';
  * transform that does not run is how `_id` ends up in a response.
  */
 
-export async function connectMongo(): Promise<void> {
+/** Azure Cosmos DB / DocumentDB, which rejects retryable writes. */
+export function isCosmos(uri: string): boolean {
+  return /\.cosmos\.azure\.com|\.mongocluster\.cosmos/i.test(uri);
+}
+
+/**
+ * The one place a connection is opened — the server, the seed import, the
+ * check script and the Mongo test run all come through here, so they cannot
+ * disagree about options.
+ *
+ * - `dbName`: Azure's connection string has no database in its path, and
+ *   without this Mongoose silently uses "test".
+ * - `retryWrites: false` on Azure: its own connection string sets it, and a
+ *   string copied without it fails on the first write.
+ */
+export async function connectMongo(uri: string = env.mongodbUri, dbName: string = env.mongodbDb): Promise<void> {
   mongoose.set('strictQuery', true);
-  await mongoose.connect(env.mongodbUri, {
+  await mongoose.connect(uri, {
+    dbName,
+    ...(isCosmos(uri) ? { retryWrites: false } : {}),
     // Fail fast rather than queueing writes against a server that is not
     // there — a request that hangs for thirty seconds is worse than one that
     // returns an error the app can show.

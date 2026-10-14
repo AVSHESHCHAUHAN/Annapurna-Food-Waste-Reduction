@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "seed:generate": "tsx scripts/generate-seed.ts",
-    "seed:import": "tsx scripts/import-seed.ts"
+    "seed:import": "tsx scripts/import-seed.ts",
+    "db:check": "tsx scripts/db-check.ts",
+    "test:mongo": "tsx scripts/test-mongo.ts"
   },
   "engines": {
     "node": ">=20"

@@ -42,12 +42,20 @@ Use your computer's IP on the network — **not `localhost`**. A phone's
 
 ---
 
-## Seed your Atlas cluster
+## Connect the database (Azure DocumentDB)
+
+Put the connection string in `.env` as `MONGODB_URI` (see `.env.example`), then:
 
 ```bash
-npm run seed:generate    # writes seed/*.json
-npm run seed:import      # loads them into MONGODB_URI
+npm run seed:generate    # writes seed/*.json — listings expire 3–6 h after this
+npm run seed:import      # creates indexes, then loads the seed into MONGODB_URI
+npm run db:check         # read-only: connection, indexes, login read-back, 11 vs 25 km
+npm run test:mongo       # booking/claim tests against the real server, in "resqfood_test"
 ```
+
+`MONGODB_DB` picks the database (default `resqfood`); Azure's connection
+string has no database name in it. On Azure, retryable writes are switched off
+automatically.
 
 `seed:import` creates every index **before** it imports any data (Cosmos only
 allows a unique index on an empty collection). The index list is read from
@@ -186,7 +194,7 @@ npm test
 **What they do not prove:** that the Mongoose adapter behaves identically.
 That needs a real MongoDB. The in-memory store clones everything in and out
 precisely so a test cannot pass by mutating a shared object in a way Mongo
-would never allow — but the first run against Atlas is still the real check.
+would never allow. `npm run test:mongo` runs the storage tests against the real database.
 
 ---
 

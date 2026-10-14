@@ -17,7 +17,7 @@ async function main() {
     console.warn(
       '\n[store] MONGODB_URI is not set. Running on an in-memory store.\n' +
         '        Everything is lost when this process stops. Fine for a first look,\n' +
-        '        useless for anything else — put your Atlas URI in .env.\n'
+        '        useless for anything else — put your database URI in .env.\n'
     );
     repos = createMemoryRepositories();
   }
