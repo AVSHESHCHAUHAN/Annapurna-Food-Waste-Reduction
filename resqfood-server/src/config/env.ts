@@ -58,6 +58,8 @@ export const env = {
 
   /** Empty means "run on the in-memory store", which production forbids. */
   mongodbUri: isProduction ? required('MONGODB_URI') : optional('MONGODB_URI'),
+  /** Azure's connection string carries no database name, so it is set here. */
+  mongodbDb: optional('MONGODB_DB', 'resqfood'),
 
   jwtSecret: process.env.JWT_SECRET?.trim() || devOnlyJwtSecret(),
   jwtExpiresIn: optional('JWT_EXPIRES_IN', '30d'),
@@ -84,7 +86,7 @@ export const env = {
 } as const;
 
 export function describeStartup(): string {
-  const store = env.mongodbUri ? 'MongoDB' : 'in-memory (nothing is saved)';
+  const store = env.mongodbUri ? `MongoDB (database "${env.mongodbDb}")` : 'in-memory (nothing is saved)';
   return [
     `env      ${env.nodeEnv}`,
     `store    ${store}`,

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import mongoose from 'mongoose';
 import { EJSON } from 'bson';
 import { env } from '../src/config/env.js';
+import { connectMongo } from '../src/db/mongo/index.js';
 import {
   ActivityModel,
   ClaimModel,
@@ -31,8 +32,7 @@ async function main() {
   if (!env.mongodbUri) {
     console.error(
       '\nMONGODB_URI is not set.\n' +
-        'Put your Atlas connection string in .env first:\n\n' +
-        '  MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/resqfood\n'
+        'Put your Azure DocumentDB connection string in .env first (see .env.example).\n'
     );
     process.exit(1);
   }
@@ -44,7 +44,7 @@ async function main() {
   }
 
   console.log('Connecting…');
-  await mongoose.connect(env.mongodbUri, { serverSelectionTimeoutMS: 15_000 });
+  await connectMongo();
   const db = mongoose.connection.db;
   if (!db) throw new Error('Connected but no database selected — is a database name in the URI?');
 
