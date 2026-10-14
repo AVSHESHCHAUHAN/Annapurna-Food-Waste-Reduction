@@ -123,12 +123,15 @@ export default function LoginScreen() {
         </View>
 
         <View style={{ gap: spacing.md }}>
+          {/* Google sign-in needs its native SDK and client IDs, which are not
+              wired up yet: in live mode the button is shown disabled rather
+              than failing. Demo mode keeps its mock sign-in. */}
           <SocialButton
             provider="google"
             label="Continue with Google"
             onPress={onGoogle}
             loading={googleBusy}
-            disabled={submitting}
+            disabled={submitting || !ENV.DEMO_MODE}
           />
           <SocialButton provider="apple" label="Continue with Apple" disabled />
         </View>
