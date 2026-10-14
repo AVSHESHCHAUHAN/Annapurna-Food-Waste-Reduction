@@ -8,6 +8,7 @@ import type {
   Listing,
   NearbyListing,
   StoredUser,
+  VerificationStatus,
 } from '../types/index.js';
 
 /**
@@ -31,6 +32,9 @@ export type UserRepository = {
   findById(id: string): Promise<StoredUser | null>;
   create(input: NewUser): Promise<StoredUser>;
   update(id: string, patch: UserPatch): Promise<StoredUser | null>;
+  /** Admin-only decision on a business or NGO. Never reachable from a
+   *  user's own profile patch. `verifiedAt` is set when approved. */
+  setVerification(id: string, status: VerificationStatus, note?: string): Promise<StoredUser | null>;
 };
 
 export type NewFoodItem = Omit<FoodItem, 'id' | 'userId' | 'createdAt' | 'consumed'>;

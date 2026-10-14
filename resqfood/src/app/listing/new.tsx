@@ -68,6 +68,8 @@ export default function NewListingScreen() {
     const q = Number(quantity);
     if (!quantity.trim()) next.quantity = 'How much is there?';
     else if (!Number.isFinite(q) || q <= 0) next.quantity = 'Quantity has to be a number above zero.';
+    // People book whole units (plates, portions, kg), so the server takes whole numbers only.
+    else if (!Number.isInteger(q)) next.quantity = 'Use a whole number.';
 
     if (!isDonation) {
       const p = Number(price);

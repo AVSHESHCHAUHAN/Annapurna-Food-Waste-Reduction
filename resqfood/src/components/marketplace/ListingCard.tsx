@@ -42,7 +42,7 @@ export function ListingCard({
   const isDonation = listing.kind === 'donation';
   const discount = savingPercent(listing);
   const closed = windowClosed(listing.availableUntil);
-  const gone = closed || listing.quantity === 0 || listing.status !== 'active';
+  const gone = closed || listing.remainingQuantity === 0 || listing.status !== 'active';
 
   const accent = isDonation ? colors.primary : colors.text;
 
@@ -194,7 +194,7 @@ export function ListingCard({
           }}
         >
           <Text style={[typography.caption, { color: colors.textSecondary }]}>
-            {quantityLabel(listing.quantity, listing.unit)} left
+            {quantityLabel(listing.remainingQuantity, listing.unit)} left
           </Text>
           {onRemove && (
             <Pressable

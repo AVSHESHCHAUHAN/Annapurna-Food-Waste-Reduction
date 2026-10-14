@@ -284,7 +284,7 @@ export default function ListingDetailScreen() {
         <Row
           icon="cube-outline"
           label="Available"
-          value={quantityLabel(listing.quantity, listing.unit)}
+          value={quantityLabel(listing.remainingQuantity, listing.unit)}
         />
       </View>
 
@@ -376,11 +376,11 @@ export default function ListingDetailScreen() {
               <Stepper
                 icon="add"
                 label="One more"
-                disabled={quantity >= listing.quantity}
-                onPress={() => setQuantity((q) => Math.min(listing.quantity, q + 1))}
+                disabled={quantity >= listing.remainingQuantity}
+                onPress={() => setQuantity((q) => Math.min(listing.remainingQuantity, q + 1))}
               />
             </View>
-            {quantity === listing.quantity && listing.quantity > 1 && (
+            {quantity === listing.remainingQuantity && listing.remainingQuantity > 1 && (
               <Text style={[typography.caption, { color: colors.textSecondary }]}>
                 That is everything they have left.
               </Text>

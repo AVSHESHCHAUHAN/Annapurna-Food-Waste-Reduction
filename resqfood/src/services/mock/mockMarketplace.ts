@@ -32,7 +32,7 @@ const AREAS = {
   sector81: { area: 'Sector 81', lat: 28.3072, lng: 77.3502 },
 };
 
-type SeedListing = Omit<Listing, 'id' | 'createdAt' | 'location' | 'area'> & {
+type SeedListing = Omit<Listing, 'id' | 'createdAt' | 'location' | 'area' | 'remainingQuantity'> & {
   place: keyof typeof AREAS;
 };
 
@@ -291,6 +291,7 @@ function buildSeed(): Listing[] {
       id: `l_seed_${index + 1}`,
       area: spot.area,
       location: { lat: spot.lat, lng: spot.lng },
+      remainingQuantity: rest.quantity,
       // Staggered so "newest first" has something to sort by.
       createdAt: new Date(Date.now() - index * 23 * 60_000).toISOString(),
     };
@@ -323,7 +324,8 @@ async function hydrate(): Promise<void> {
       // Collection windows are only hours long, so stale seed data would be
       // a screen full of expired listings. Re-seed rather than show that.
       if (Array.isArray(saved.listings) && ageHours < SEED_STALE_AFTER_HOURS) {
-        listings = saved.listings;
+        // Saved by an older build, before stock was tracked separately.
+        listings = saved.listings.map((l) => ({ ...l, remainingQuantity: l.remainingQuantity ?? l.quantity }));
         claims = rawClaims ? (JSON.parse(rawClaims) as Claim[]) : [];
         return;
       }
@@ -388,12 +390,13 @@ export const mockMarketplace = {
 
   async create(
     owner: User,
-    input: Omit<Listing, 'id' | 'ownerId' | 'ownerName' | 'ownerType' | 'status' | 'createdAt'>
+    input: Omit<Listing, 'id' | 'ownerId' | 'ownerName' | 'ownerType' | 'status' | 'createdAt' | 'remainingQuantity'>
   ): Promise<Listing> {
     await hydrate();
     await delay(600);
     const listing: Listing = {
       ...input,
+      remainingQuantity: input.quantity,
       id: `l_${Date.now()}`,
       ownerId: owner.id,
       ownerName: owner.businessName || owner.name,
@@ -442,8 +445,8 @@ export const mockMarketplace = {
     if (new Date(listing.availableUntil).getTime() < Date.now()) {
       throw new HttpError('The collection window for this listing has closed.', 409);
     }
-    if (quantity < 1 || quantity > listing.quantity) {
-      throw new HttpError(`Only ${listing.quantity} ${listing.unit} are available.`, 400);
+    if (quantity < 1 || quantity > listing.remainingQuantity) {
+      throw new HttpError(`Only ${listing.remainingQuantity} ${listing.unit} are available.`, 400);
     }
 
     const claim: Claim = {
@@ -467,10 +470,10 @@ export const mockMarketplace = {
     };
 
     // Taking part of a listing leaves the rest up; taking all of it reserves it.
-    const remaining = listing.quantity - quantity;
+    const remaining = listing.remainingQuantity - quantity;
     listings = (listings ?? []).map((l) =>
       l.id === listing.id
-        ? { ...l, quantity: remaining, status: remaining === 0 ? ('reserved' as const) : l.status }
+        ? { ...l, remainingQuantity: remaining, status: remaining === 0 ? ('reserved' as const) : l.status }
         : l
     );
 
@@ -508,13 +511,18 @@ export const mockMarketplace = {
     if (status === 'rejected' || status === 'cancelled') {
       listings = (listings ?? []).map((l) =>
         l.id === claim.listingId
-          ? { ...l, quantity: l.quantity + claim.quantity, status: 'active' as const }
+          ? {
+              ...l,
+              remainingQuantity: l.remainingQuantity + claim.quantity,
+              // Only a listing that ran out reopens; a collected or expired one stays closed.
+              status: l.status === 'reserved' ? ('active' as const) : l.status,
+            }
           : l
       );
     }
     if (status === 'collected') {
       listings = (listings ?? []).map((l) =>
-        l.id === claim.listingId && l.quantity === 0 ? { ...l, status: 'collected' as const } : l
+        l.id === claim.listingId && l.remainingQuantity === 0 ? { ...l, status: 'collected' as const } : l
       );
     }
 

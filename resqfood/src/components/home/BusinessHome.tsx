@@ -298,7 +298,7 @@ export function BusinessHome() {
                   key={listing.id}
                   onPress={() => router.push(`/listing/${listing.id}`)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${listing.title}, ${quantityLabel(listing.quantity, listing.unit)} left`}
+                  accessibilityLabel={`${listing.title}, ${quantityLabel(listing.remainingQuantity, listing.unit)} left`}
                   style={({ pressed }) => ({
                     flexDirection: 'row',
                     alignItems: 'center',
@@ -326,7 +326,7 @@ export function BusinessHome() {
                       {listing.title}
                     </Text>
                     <Text style={[typography.tiny, { color: colors.textSecondary }]}>
-                      {quantityLabel(listing.quantity, listing.unit)} left ·{' '}
+                      {quantityLabel(listing.remainingQuantity, listing.unit)} left ·{' '}
                       {listing.kind === 'donation' ? 'Donation' : `₹${listing.price}`}
                     </Text>
                   </View>

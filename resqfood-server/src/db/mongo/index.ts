@@ -248,6 +248,15 @@ export function createMongoRepositories(): Repositories {
       ).lean<Lean>();
       return doc ? toUser(doc) : null;
     },
+
+    async setVerification(userId, status, note) {
+      if (!isObjectId(userId)) return null;
+      const set: Record<string, unknown> = { verificationStatus: status };
+      if (note !== undefined) set.verificationNote = note;
+      if (status === 'verified') set.verifiedAt = new Date().toISOString();
+      const doc = await UserModel.findByIdAndUpdate(userId, { $set: set }, { new: true }).lean<Lean>();
+      return doc ? toUser(doc) : null;
+    },
   };
 
   const food: FoodRepository = {

@@ -166,7 +166,10 @@ than silently falling back to storing base64.
 | `GET /v1/inventory/activity` | Done |
 | `POST /v1/ai/ask` | Done |
 | `POST /v1/media/upload` | Done |
-| `/v1/listings`, `/v1/claims` | Next — models, indexes and repositories (atomic booking, release-once) exist; routes do not |
+| `GET /v1/listings?lat&lng&radiusKm`, `GET /v1/listings/mine`, `GET /v1/listings/:id` | Done |
+| `POST /v1/listings` (verified businesses only), `DELETE /v1/listings/:id` (owner only) | Done |
+| `GET /v1/claims` (both sides; phones, location and pickup code hidden until accepted) | Done |
+| `POST`/`PATCH /v1/claims`, `POST /v1/claims/:id/collect` | Next — ordering milestone |
 | `/v1/scan/receipt`, `/v1/scan/photo` | Next — needs a vision provider |
 | Phone OTP | Next |
 
@@ -178,11 +181,13 @@ than silently falling back to storing base64.
 npm test
 ```
 
-61 tests, all against the in-memory store:
+78 tests, all against the in-memory store (`npm test` regenerates `seed/*.json` first):
 
 - `api.test.ts`: the real routes. Auth, ownership, the activity log, status
   codes, error bodies, that the rate limiter fires, and that nobody can
   verify themselves or make themselves admin.
+- `listings.test.ts`: who may list (verified businesses only), validation,
+  nearby search, owner-only delete, and what each side of an order can see.
 - `repositories.test.ts`: the listing and claim rules at the storage seam.
   Exactly one winner when people race for the last plates, stock given back
   once however many times cancel is tapped, one open claim per person, scoped

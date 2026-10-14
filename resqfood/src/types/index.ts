@@ -106,7 +106,10 @@ export type Listing = {
   title: string;
   description?: string;
   category: FoodCategory;
+  /** How much was listed. Never changes after creation. */
   quantity: number;
+  /** How much is still bookable. This is what "left" means on every screen. */
+  remainingQuantity: number;
   unit: string;
   kind: ListingKind;
   /** Per unit. Always 0 when kind is 'donation'. */

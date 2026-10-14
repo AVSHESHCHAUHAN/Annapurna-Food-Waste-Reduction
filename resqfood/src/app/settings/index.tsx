@@ -83,7 +83,7 @@ export default function SettingsScreen() {
     resetInventory();
     resetMarket();
     if (user) {
-      await Promise.all([loadInventory(user.id), loadMarket(user.id)]);
+      await Promise.all([loadInventory(user.id), loadMarket(user)]);
     }
     setResetting(false);
     router.replace('/(tabs)');

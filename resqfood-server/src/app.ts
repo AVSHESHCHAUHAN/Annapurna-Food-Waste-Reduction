@@ -7,6 +7,8 @@ import { authRoutes } from './routes/auth.js';
 import { inventoryRoutes } from './routes/inventory.js';
 import { aiRoutes } from './routes/ai.js';
 import { mediaRoutes } from './routes/media.js';
+import { listingsRoutes } from './routes/listings.js';
+import { claimsRoutes } from './routes/claims.js';
 import type { Repositories } from './db/repositories.js';
 
 /**
@@ -55,6 +57,8 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
   v1.use('/inventory', inventoryRoutes(repos));
   v1.use('/ai', aiRoutes(repos));
   v1.use('/media', mediaRoutes(repos));
+  v1.use('/listings', listingsRoutes(repos));
+  v1.use('/claims', claimsRoutes(repos));
 
   app.use('/v1', v1);
 

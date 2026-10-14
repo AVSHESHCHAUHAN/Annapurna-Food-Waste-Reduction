@@ -130,10 +130,16 @@ generator. Never a third.
 | `tsx watch` crashed on model recompile | `compile()` reuses `mongoose.models[name]` |
 | Photos saved as base64 | upload first via `mediaApi.toStorableUrl` |
 
-## Open decisions (from step 1)
+## Open decisions
 
 - `Claim.pickupAddress` has no source yet — listings carry only `area`.
-- The app reads `listing.quantity` as "what's left"; it must switch to
-  `remainingQuantity` when the live listings API lands.
-- `src/app/settings/privacy.tsx` claims phone numbers are shared only after
-  confirmation. Not true until the claims lifecycle is built.
+- "Left" always means `remainingQuantity`; `quantity` is what was listed.
+- The viewer's location and every new listing's location are still
+  `DEMO_USER_LOCATION` (Ballabgarh). Real device location needs
+  `expo-location` — a new dependency, ask first.
+- Ordering (`POST`/`PATCH /claims`) is not live: the live app says so.
+  `privacy.tsx` and the listing form ("exact address is only shared once you
+  confirm a request") describe the ordering milestone — true only after it.
+- The web build caches env values: `web:build`/`web:preview` use `--clear`.
+- `seed/*.json` is generated (`npm run seed:generate`, and before `npm test`),
+  never committed.

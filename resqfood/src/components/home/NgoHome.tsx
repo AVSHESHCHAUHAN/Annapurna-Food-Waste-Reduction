@@ -43,7 +43,7 @@ export function NgoHome() {
     [listings, location, radiusKm, user]
   );
 
-  const portions = useMemo(() => donations.reduce((sum, l) => sum + l.quantity, 0), [donations]);
+  const portions = useMemo(() => donations.reduce((sum, l) => sum + l.remainingQuantity, 0), [donations]);
 
   const mine = useMemo(() => (user ? myRequests(claims, user.id) : []), [claims, user]);
   const toCollect = useMemo(() => mine.filter((c) => c.status === 'accepted'), [mine]);
@@ -302,7 +302,7 @@ export function NgoHome() {
                       {listing.title}
                     </Text>
                     <Text style={[typography.tiny, { color: colors.textSecondary }]} numberOfLines={1}>
-                      {quantityLabel(listing.quantity, listing.unit)} ·{' '}
+                      {quantityLabel(listing.remainingQuantity, listing.unit)} ·{' '}
                       {formatDistance(listing.distanceKm)} · {listing.area}
                     </Text>
                   </View>

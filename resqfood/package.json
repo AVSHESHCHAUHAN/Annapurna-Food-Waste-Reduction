@@ -35,9 +35,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "web:build": "expo export --platform web",
+    "web:build": "expo export --platform web --clear",
     "web:serve": "node scripts/serve-dist.js",
-    "web:preview": "expo export --platform web && node scripts/serve-dist.js"
+    "web:preview": "expo export --platform web --clear && node scripts/serve-dist.js"
   },
   "private": true
 }

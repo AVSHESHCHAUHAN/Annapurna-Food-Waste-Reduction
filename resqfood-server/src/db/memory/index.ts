@@ -75,6 +75,16 @@ export function createMemoryRepositories(): Repositories {
       users.set(id, next);
       return clone(next);
     },
+
+    async setVerification(id, status, note) {
+      const existing = users.get(id);
+      if (!existing) return null;
+      const next: StoredUser = { ...existing, verificationStatus: status };
+      if (note !== undefined) next.verificationNote = note;
+      if (status === 'verified') next.verifiedAt = new Date().toISOString();
+      users.set(id, next);
+      return clone(next);
+    },
   };
 
   const foodRepo: FoodRepository = {

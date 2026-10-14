@@ -19,7 +19,7 @@ export function useMarketplace() {
   const load = useMarketplaceStore((s) => s.load);
 
   useEffect(() => {
-    if (user && loadedFor !== user.id) load(user.id);
+    if (user && loadedFor !== user.id) load(user);
   }, [user, loadedFor, load]);
 
   const ready = !!user && loadedFor === user.id;
@@ -39,6 +39,6 @@ export function useMarketplace() {
     refreshing,
     error,
     ready,
-    refresh: () => (user ? load(user.id, { refresh: true }) : Promise.resolve()),
+    refresh: () => (user ? load(user, { refresh: true }) : Promise.resolve()),
   };
 }

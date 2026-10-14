@@ -14,8 +14,10 @@ type MarketplaceState = {
   loadedFor: string | null;
   /** Where the viewer is. Comes from the device once location is wired up. */
   location: Coordinates;
+  /** Who the listings were loaded for: a business gets its own, others nearby. */
+  viewer: User | null;
 
-  load: (userId: string, opts?: { refresh?: boolean }) => Promise<void>;
+  load: (user: User, opts?: { refresh?: boolean }) => Promise<void>;
   create: (owner: User, input: NewListing) => Promise<Listing | null>;
   removeListing: (ownerId: string, id: string) => Promise<boolean>;
   claim: (user: User, listingId: string, quantity: number) => Promise<Claim | null>;
@@ -32,16 +34,18 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
   error: null,
   loadedFor: null,
   location: DEMO_USER_LOCATION,
+  viewer: null,
 
-  async load(userId, opts) {
+  async load(user, opts) {
+    const userId = user.id;
     const refresh = opts?.refresh ?? false;
     set(refresh ? { refreshing: true, error: null } : { loading: true, error: null });
     try {
       const [listings, claims] = await Promise.all([
-        marketplaceApi.list(),
+        marketplaceApi.list(user, get().location),
         marketplaceApi.claims(userId),
       ]);
-      set({ listings, claims, loading: false, refreshing: false, loadedFor: userId });
+      set({ listings, claims, loading: false, refreshing: false, loadedFor: userId, viewer: user });
     } catch (err) {
       set({
         loading: false,
@@ -79,7 +83,7 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
       const claim = await marketplaceApi.claim(user, listingId, quantity);
       // The listing changed server-side too (quantity, possibly status), so
       // take the fresh copy rather than guessing at it here.
-      const listings = await marketplaceApi.list();
+      const listings = await marketplaceApi.list(user, get().location);
       set({ claims: [claim, ...get().claims], listings, error: null });
       return claim;
     } catch (err) {
@@ -93,7 +97,8 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
     set({ claims: previous.map((c) => (c.id === claimId ? { ...c, status } : c)) });
     try {
       const updated = await marketplaceApi.updateClaim(userId, claimId, status);
-      const listings = await marketplaceApi.list();
+      const viewer = get().viewer;
+      const listings = viewer ? await marketplaceApi.list(viewer, get().location) : get().listings;
       set({ claims: get().claims.map((c) => (c.id === claimId ? updated : c)), listings });
       return true;
     } catch (err) {
@@ -103,7 +108,7 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
   },
 
   clearError: () => set({ error: null }),
-  reset: () => set({ listings: [], claims: [], loadedFor: null, error: null }),
+  reset: () => set({ listings: [], claims: [], loadedFor: null, viewer: null, error: null }),
 }));
 
 /* ---------------------------- Selectors ---------------------------- */
@@ -124,7 +129,7 @@ export function nearby(
 
 /** Still collectable: active, in date, and with something left. */
 export function isAvailable(listing: Listing): boolean {
-  return listing.status === 'active' && listing.quantity > 0 && !windowClosed(listing.availableUntil);
+  return listing.status === 'active' && listing.remainingQuantity > 0 && !windowClosed(listing.availableUntil);
 }
 
 export function savingPercent(listing: Listing): number | null {
