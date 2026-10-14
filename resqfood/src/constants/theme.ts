@@ -1,7 +1,7 @@
 import type { AccountType } from '../types';
 
 /**
- * ResQFood design tokens.
+ * Annapurna design tokens.
  *
  * Every colour, spacing step, radius and text style in the app comes from
  * here. Screens never hard-code a hex value — that is what keeps light and

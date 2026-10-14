@@ -31,13 +31,13 @@ export function PermissionGate({
     denied: {
       icon: 'camera-reverse-outline' as const,
       title: 'Camera is blocked',
-      body: 'ResQFood does not have permission to use the camera. Turn it on in your device settings, or add the item by typing it in.',
+      body: 'Annapurna does not have permission to use the camera. Turn it on in your device settings, or add the item by typing it in.',
       action: 'Try again',
     },
     unavailable: {
       icon: 'desktop-outline' as const,
       title: 'No camera here',
-      body: 'This device or browser does not give ResQFood a camera to use. You can still add food by typing it in.',
+      body: 'This device or browser does not give Annapurna a camera to use. You can still add food by typing it in.',
       action: '',
     },
   }[state];

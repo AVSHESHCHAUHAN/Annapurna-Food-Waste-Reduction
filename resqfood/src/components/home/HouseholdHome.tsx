@@ -324,7 +324,7 @@ export function HouseholdHome() {
         </View>
       </View>
 
-      {/* ResQ AI — reads the real inventory */}
+      {/* Annapurna AI — reads the real inventory */}
       <Pressable
         onPress={() =>
           router.push({
@@ -333,7 +333,7 @@ export function HouseholdHome() {
           })
         }
         accessibilityRole="button"
-        accessibilityLabel="Ask ResQ AI what to cook"
+        accessibilityLabel="Ask Annapurna AI what to cook"
         style={({ pressed }) => ({
           backgroundColor: colors.card,
           borderRadius: radius.lg,
@@ -346,7 +346,7 @@ export function HouseholdHome() {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name="sparkles" size={17} color={colors.primary} />
-          <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>ResQ AI</Text>
+          <Text style={[typography.bodyStrong, { color: colors.text, flex: 1 }]}>Annapurna AI</Text>
           <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
         </View>
         <Text style={[typography.body, { color: colors.textSecondary, lineHeight: 21 }]}>

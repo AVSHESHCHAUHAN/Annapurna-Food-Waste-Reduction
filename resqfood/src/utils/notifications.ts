@@ -79,7 +79,7 @@ export function buildNotifications({
         id: `expiry:today:${today.map((i) => i.id).join(',')}`,
         kind: 'expiry',
         title: `${names(today)} ${today.length === 1 ? 'goes' : 'go'} off today`,
-        body: 'Worth cooking tonight. ResQ AI can suggest something built around it.',
+        body: 'Worth cooking tonight. Annapurna AI can suggest something built around it.',
         icon: 'alarm-outline',
         tone: 'urgent',
         at: today[0].expiryDate,

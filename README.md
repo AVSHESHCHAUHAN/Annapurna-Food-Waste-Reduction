@@ -1,4 +1,4 @@
-# ResQFood
+# Annapurna
 
 Food-waste reduction platform for India. Households track expiry, businesses
 list surplus food cheap or donate it, NGOs claim donations — all within 11 km.

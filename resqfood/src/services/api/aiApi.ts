@@ -5,7 +5,7 @@ import { matchRecipes, type RecipeMatch } from '../../utils/recipeMatch';
 import type { FoodItem } from '../../types';
 
 /**
- * ResQ AI.
+ * Annapurna AI.
  *
  * The request goes to our own backend, which holds the model provider's key
  * and calls it server-side. The inventory is sent as context so answers are

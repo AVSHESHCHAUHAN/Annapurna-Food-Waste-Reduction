@@ -1,4 +1,4 @@
-# CLAUDE.md — ResQFood (Annapurna)
+# CLAUDE.md — Annapurna
 
 Food-waste reduction platform for India. **Mobile app first** (Android, then
 iOS); the same Expo code also exports a web build, used as a demo link and
@@ -12,6 +12,13 @@ later for business/admin desk work. The web build is not the product.
 
 Listings are visible within 11 km, nearest first. The goal is a real app, not
 a demo: a button that shows fake data is worse than no button.
+
+## Name
+
+The product is **Annapurna** everywhere a person can see it. The code folders,
+package names, Expo slug/scheme, bundle id, storage keys and the database name
+still say `resqfood` — renaming those would log users out, orphan demo data
+and break deep links, so they stay until there is a reason to migrate.
 
 ## Layout
 

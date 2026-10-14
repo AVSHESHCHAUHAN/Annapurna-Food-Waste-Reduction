@@ -22,7 +22,7 @@ import { ENV } from '../../config/env';
 
 type Message = { id: string; role: 'user' | 'assistant'; text: string; reply?: AIReply };
 
-export default function ResQAIScreen() {
+export default function AnnapurnaAIScreen() {
   const { colors, spacing, typography, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ q?: string }>();
@@ -105,7 +105,7 @@ export default function ResQAIScreen() {
             <Ionicons name="sparkles" size={16} color={colors.textOnPrimary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[typography.h3, { color: colors.text }]}>ResQ AI</Text>
+            <Text style={[typography.h3, { color: colors.text }]}>Annapurna AI</Text>
             <Text style={[typography.tiny, { color: colors.textSecondary }]}>
               {inventoryLoading
               ? 'Reading your inventory…'
@@ -143,7 +143,7 @@ export default function ResQAIScreen() {
               <Text
                 style={[typography.h2, { color: colors.text, textAlign: 'center', maxWidth: 300 }]}
               >
-                Hi, I'm ResQ AI
+                Hi, I'm Annapurna AI
               </Text>
               <Text
                 style={[
@@ -251,7 +251,7 @@ export default function ResQAIScreen() {
               onChangeText={setInput}
               placeholder="Ask about your food…"
               placeholderTextColor={colors.textSecondary}
-              accessibilityLabel="Ask ResQ AI"
+              accessibilityLabel="Ask Annapurna AI"
               multiline
               onSubmitEditing={() => send(input)}
               style={{ fontSize: 15, color: colors.text, paddingVertical: 12, outlineStyle: 'none' } as never}

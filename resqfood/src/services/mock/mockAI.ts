@@ -4,7 +4,7 @@ import { CATEGORIES } from '../../constants/categories';
 import type { FoodItem } from '../../types';
 
 /**
- * Demo-mode ResQ AI.
+ * Demo-mode Annapurna AI.
  *
  * This is a rule-based assistant, not a language model — but every answer
  * is computed from the user's real inventory, so it says true things about

@@ -4,9 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeProvider';
 
 /**
- * The ResQFood mark: a leaf inside a rounded badge, wrapped by a broken
- * ring. The gap in the ring is the "rescue" idea — a cycle that was about
- * to break, closed again.
+ * The Annapurna mark: a leaf inside a rounded badge, wrapped by a broken
+ * ring. The gap in the ring is food that was about to be wasted — a cycle
+ * that was about to break, closed again.
  */
 export function LogoMark({ size = 88 }: { size?: number }) {
   const { colors } = useTheme();
@@ -58,13 +58,13 @@ export function LogoMark({ size = 88 }: { size?: number }) {
   );
 }
 
-/** Wordmark: "ResQ" in brand green, "Food" in ink. */
+/** Wordmark: "Anna" (food) in brand green, "purna" (complete) in ink. */
 export function Wordmark({ size = 34 }: { size?: number }) {
   const { colors } = useTheme();
   return (
     <View style={styles.row}>
-      <Text style={{ fontSize: size, fontWeight: '800', color: colors.primary, letterSpacing: -0.5 }}>ResQ</Text>
-      <Text style={{ fontSize: size, fontWeight: '800', color: colors.text, letterSpacing: -0.5 }}>Food</Text>
+      <Text style={{ fontSize: size, fontWeight: '800', color: colors.primary, letterSpacing: -0.5 }}>Anna</Text>
+      <Text style={{ fontSize: size, fontWeight: '800', color: colors.text, letterSpacing: -0.5 }}>purna</Text>
     </View>
   );
 }

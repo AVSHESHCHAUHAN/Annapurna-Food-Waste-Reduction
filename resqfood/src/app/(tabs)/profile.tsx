@@ -55,10 +55,10 @@ export default function ProfileTab() {
   function confirmLogout() {
     // Alert.alert has no web implementation, so fall back to confirm().
     if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined' && window.confirm('Sign out of ResQFood?')) doLogout();
+      if (typeof window !== 'undefined' && window.confirm('Sign out of Annapurna?')) doLogout();
       return;
     }
-    Alert.alert('Sign out', 'Sign out of ResQFood?', [
+    Alert.alert('Sign out', 'Sign out of Annapurna?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: doLogout },
     ]);
@@ -336,7 +336,7 @@ export default function ProfileTab() {
           { color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xl, marginBottom: spacing.xl },
         ]}
       >
-        ResQFood{ENV.DEMO_MODE ? ' · demo mode' : ''}
+        Annapurna{ENV.DEMO_MODE ? ' · demo mode' : ''}
       </Text>
     </Screen>
   );

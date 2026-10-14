@@ -30,11 +30,11 @@ const SECTIONS: {
   {
     icon: 'camera-outline',
     title: 'Photos you scan',
-    body: 'A barcode, receipt or photo is sent to ResQFood’s own backend, which asks the recognition service on your behalf. The image never goes to a third party straight from your phone, and no provider key is inside the app.',
+    body: 'A barcode, receipt or photo is sent to Annapurna’s own backend, which asks the recognition service on your behalf. The image never goes to a third party straight from your phone, and no provider key is inside the app.',
   },
   {
     icon: 'sparkles-outline',
-    title: 'What you ask ResQ AI',
+    title: 'What you ask Annapurna AI',
     body: 'In demo mode the answers are worked out on your device and nothing is sent anywhere. With a real model connected, your question and a trimmed list of what is in your kitchen are sent to answer it — your name, email and location are not.',
   },
   {

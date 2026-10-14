@@ -106,7 +106,7 @@ export function TypingIndicator() {
 
   return (
     <View
-      accessibilityLabel="ResQ AI is thinking"
+      accessibilityLabel="Annapurna AI is thinking"
       style={{ flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm }}
     >
       <View

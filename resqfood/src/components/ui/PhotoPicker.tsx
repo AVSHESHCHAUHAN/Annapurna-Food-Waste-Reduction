@@ -42,7 +42,7 @@ export function PhotoPicker({
 
       if (!permission.granted) {
         const what = source === 'camera' ? 'the camera' : 'your photos';
-        const message = `ResQFood needs ${what} for this. You can turn it on in your phone's settings, or skip the photo — it is optional.`;
+        const message = `Annapurna needs ${what} for this. You can turn it on in your phone's settings, or skip the photo — it is optional.`;
         if (Platform.OS === 'web') {
           if (typeof window !== 'undefined') window.alert(message);
         } else {

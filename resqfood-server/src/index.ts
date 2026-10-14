@@ -26,7 +26,7 @@ async function main() {
 
   const server = app.listen(env.port, () => {
     console.log(
-      `\nResQFood API on http://localhost:${env.port}\n` +
+      `\nAnnapurna API on http://localhost:${env.port}\n` +
         `         ${describeStartup()}\n\n` +
         `         Point the app at this with:\n` +
         `         EXPO_PUBLIC_API_BASE_URL=http://<your-computer-ip>:${env.port}\n` +

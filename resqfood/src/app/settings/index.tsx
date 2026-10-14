@@ -288,7 +288,7 @@ export default function SettingsScreen() {
           <Text style={[typography.caption, { color: colors.textSecondary, flex: 1, lineHeight: 19 }]}>
             {ENV.DEMO_MODE
               ? 'Demo mode. Everything is worked out on your device and stored only on it — no account data leaves this phone, and no server is involved.'
-              : 'Connected to the ResQFood backend. Your data syncs to your account.'}
+              : 'Connected to the Annapurna backend. Your data syncs to your account.'}
           </Text>
         </View>
       </View>

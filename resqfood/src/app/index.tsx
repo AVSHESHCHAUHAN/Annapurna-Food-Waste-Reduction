@@ -107,7 +107,7 @@ export default function SplashScreen() {
       <Animated.View
         style={{ opacity: markOpacity, transform: [{ scale: ringScale }, { rotate: spin }] }}
         accessibilityRole="image"
-        accessibilityLabel="ResQFood"
+        accessibilityLabel="Annapurna"
       >
         <LogoMark size={104} />
       </Animated.View>

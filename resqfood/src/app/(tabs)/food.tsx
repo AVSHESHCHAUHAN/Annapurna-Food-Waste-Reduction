@@ -219,7 +219,7 @@ export default function FoodTab() {
               <EmptyState
                 icon="basket-outline"
                 title="Your fridge is waiting"
-                message="Add what you have at home and ResQFood will tell you what to use first."
+                message="Add what you have at home and Annapurna will tell you what to use first."
                 actionLabel="Add your first item"
                 onAction={() => router.push('/food/add')}
               />

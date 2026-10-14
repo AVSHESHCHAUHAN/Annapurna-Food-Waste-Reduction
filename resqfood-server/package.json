@@ -2,7 +2,7 @@
   "name": "resqfood-server",
   "version": "1.0.0",
   "private": true,
-  "description": "ResQFood backend \u2014 Express + MongoDB",
+  "description": "Annapurna backend \u2014 Express + MongoDB",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",

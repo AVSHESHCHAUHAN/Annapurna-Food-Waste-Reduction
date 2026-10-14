@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "ResQFood",
+    "name": "Annapurna",
     "slug": "resqfood",
     "version": "1.0.0",
     "scheme": "resqfood",
@@ -37,14 +37,14 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "ResQFood uses the camera to scan barcodes and receipts so you don't have to type food in by hand."
+          "cameraPermission": "Annapurna uses the camera to scan barcodes and receipts so you don't have to type food in by hand."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "ResQFood needs access to your photos so you can pick a receipt or a picture of your groceries.",
-          "cameraPermission": "ResQFood uses the camera to photograph receipts and groceries."
+          "photosPermission": "Annapurna needs access to your photos so you can pick a receipt or a picture of your groceries.",
+          "cameraPermission": "Annapurna uses the camera to photograph receipts and groceries."
         }
       ]
     ],

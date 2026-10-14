@@ -79,7 +79,7 @@ export default function BarcodeScanScreen() {
         <Header onClose={() => router.back()} title="Scan a barcode" />
         <PermissionGate
           state={Platform.OS === 'web' ? 'unavailable' : 'denied'}
-          reason="ResQFood needs the camera to read barcodes on packets."
+          reason="Annapurna needs the camera to read barcodes on packets."
           onRequest={requestPermission}
           onCancel={enterManually}
         />
@@ -110,7 +110,7 @@ export default function BarcodeScanScreen() {
         <Header onClose={() => router.back()} title="Scan a barcode" />
         <PermissionGate
           state="undetermined"
-          reason="ResQFood needs the camera to read barcodes on packets. Nothing is recorded — the camera is only used while this screen is open."
+          reason="Annapurna needs the camera to read barcodes on packets. Nothing is recorded — the camera is only used while this screen is open."
           onRequest={requestPermission}
           onCancel={enterManually}
         />

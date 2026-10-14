@@ -60,7 +60,7 @@ export default function RecipeDetailScreen() {
           icon="help-circle-outline"
           title="Recipe not found"
           message="That recipe is no longer available."
-          actionLabel="Back to ResQ AI"
+          actionLabel="Back to Annapurna AI"
           onAction={() => router.replace('/ai')}
         />
       </Screen>
@@ -245,7 +245,7 @@ export default function RecipeDetailScreen() {
       <View style={{ marginTop: spacing['2xl'], gap: spacing.md }}>
         {cooked ? (
           <Button
-            label="Back to ResQ AI"
+            label="Back to Annapurna AI"
             onPress={() => router.replace('/ai')}
             size="lg"
             fullWidth

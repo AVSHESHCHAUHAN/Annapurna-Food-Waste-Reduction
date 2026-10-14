@@ -186,7 +186,7 @@ export default function LoginScreen() {
           marginTop: spacing['2xl'],
         }}
       >
-        <Text style={[typography.body, { color: colors.textSecondary }]}>New to ResQFood?</Text>
+        <Text style={[typography.body, { color: colors.textSecondary }]}>New to Annapurna?</Text>
         <Pressable
           onPress={() => router.push('/auth/register')}
           hitSlop={8}

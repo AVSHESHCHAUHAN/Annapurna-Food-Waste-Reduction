@@ -1,4 +1,4 @@
-# ResQFood
+# Annapurna
 
 **Save Food. Save Money. Save the Future.**
 
@@ -43,7 +43,7 @@ phone showed that one shared interface served none of the three well.
 | 2 | Auth screens + bottom tab navigation | **Done** |
 | 3 | Home dashboard, inventory, food cards | **Done** |
 | 4 | Scanner + add-food flows | **Done** |
-| 5 | ResQ AI assistant + recipe generator | **Done** |
+| 5 | Annapurna AI assistant + recipe generator | **Done** |
 | 6 | Marketplace + donation system | **Done** |
 | 7 | Analytics, profile, settings | **Done** |
 | 8 | Empty/loading/error states, demo mode, polish | **Done** |
@@ -99,7 +99,7 @@ phone showed that one shared interface served none of the three well.
   plainly and offers manual entry instead
 
 **Phase 5**
-- **ResQ AI** — a chat that answers from *your* inventory, not from generic
+- **Annapurna AI** — a chat that answers from *your* inventory, not from generic
   advice. Ask what to use first, what to cook, what is expiring, what to buy
   less of, or how much you are saving
 - Recipe matching ranks by **what needs using**, not by how many ingredients
@@ -421,7 +421,7 @@ achievement. Food you threw out is not quietly counted as food you saved.
 
 ### On the AI
 
-In demo mode ResQ AI is rule-based, and the app says so on screen rather than
+In demo mode Annapurna AI is rule-based, and the app says so on screen rather than
 implying a model is answering. Every reply is still computed from your real
 inventory, so it says true things about your actual food. When a real model is
 connected, `services/api/aiApi.ts` is the only file that changes — the screens

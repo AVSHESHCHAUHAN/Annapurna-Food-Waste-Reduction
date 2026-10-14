@@ -18,7 +18,7 @@ import type { FoodCategory, ScannedProduct } from '../../types';
 const BASE = 'https://world.openfoodfacts.org/api/v2/product';
 
 /** Open Food Facts asks callers to identify themselves. */
-const USER_AGENT = 'ResQFood/1.0 (https://github.com/resqfood)';
+const USER_AGENT = 'Annapurna/1.0 (https://github.com/AVSHESHCHAUHAN/Annapurna-Food-Waste-Reduction)';
 
 const TIMEOUT_MS = 12_000;
 

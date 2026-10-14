@@ -264,7 +264,7 @@ export default function FoodDetailScreen() {
             label={
               suggestions.length > 0
                 ? `Cook with this — ${suggestions.length} ${suggestions.length === 1 ? 'idea' : 'ideas'}`
-                : 'Ask ResQ AI about this'
+                : 'Ask Annapurna AI about this'
             }
             onPress={() =>
               router.push({ pathname: '/ai', params: { q: `What can I cook with ${item.name}?` } })
