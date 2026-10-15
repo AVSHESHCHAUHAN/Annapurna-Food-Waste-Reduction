@@ -16,7 +16,17 @@ import { MAX_OUTPUT_TOKENS, SYSTEM_PROMPT, buildUserPrompt } from './prompt.js';
  * version.
  */
 
-const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
+const OPENAI_BASE_URL = 'https://api.openai.com/v1';
+
+/**
+ * Any OpenAI-compatible provider works by setting AI_BASE_URL — for example
+ * Gemini's compatibility endpoint, which has a free tier. Read per call so a
+ * test can point it at a fake server.
+ */
+function chatCompletionsUrl(): string {
+  const base = (process.env.AI_BASE_URL?.trim() || OPENAI_BASE_URL).replace(/\/+$/, '');
+  return `${base}/chat/completions`;
+}
 
 /** Cheap and fast enough for short kitchen answers. Override with AI_MODEL. */
 const DEFAULT_MODEL = 'gpt-4o-mini';
@@ -43,7 +53,7 @@ export async function askModel(
 
   let payload: OpenAiResponse;
   try {
-    const response = await fetch(OPENAI_URL, {
+    const response = await fetch(chatCompletionsUrl(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

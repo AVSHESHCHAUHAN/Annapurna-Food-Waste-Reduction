@@ -1,4 +1,3 @@
-import { ENV } from '../../config/env';
 import { request } from './client';
 import { productApi } from './productApi';
 import type { ScannedProduct, DetectedItem } from '../../types';
@@ -18,12 +17,11 @@ import type { ScannedProduct, DetectedItem } from '../../types';
  */
 export const scannerApi = {
   lookupBarcode(barcode: string): Promise<ScannedProduct> {
-    if (ENV.API_BASE_URL && !ENV.DEMO_MODE) {
-      // With a backend live, go through it: it can cache lookups and fall
-      // back to our own catalogue for the Indian products Open Food Facts
-      // does not carry.
-      return request<ScannedProduct>(`/products/${encodeURIComponent(barcode)}`);
-    }
+    // Straight to Open Food Facts in live mode too: it needs no key, so there
+    // is nothing for the backend to protect. Routing through our own
+    // `/products` route can come back when that route exists and adds
+    // something (a cache, our own catalogue of Indian products) — until then
+    // calling it only turned every live scan into "not found".
     return productApi.lookup(barcode);
   },
 

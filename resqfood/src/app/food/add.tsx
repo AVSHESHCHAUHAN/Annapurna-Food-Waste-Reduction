@@ -23,6 +23,9 @@ const EXPIRY_PRESETS = [
   { label: '1 week', days: 7 },
   { label: '2 weeks', days: 14 },
   { label: '1 month', days: 30 },
+  { label: '3 months', days: 90 },
+  { label: '6 months', days: 180 },
+  { label: '1 year', days: 365 },
 ];
 
 const PURCHASE_PRESETS = [
@@ -67,6 +70,17 @@ export default function AddFoodScreen() {
   const [expiryDate, setExpiryDate] = useState(
     daysFromNow(Number.isFinite(presetShelfLife) && presetShelfLife > 0 ? presetShelfLife : 7)
   );
+  /**
+   * A barcode carries no expiry date, so after a scan the date above is only
+   * a guess from the category. Packaged food usually lasts months, not the
+   * guess, so a scanned item cannot be saved until the user has picked or
+   * typed the date printed on the pack.
+   */
+  const [expiryConfirmed, setExpiryConfirmed] = useState(!prefilledFromScan);
+  function chooseExpiry(iso: string) {
+    setExpiryDate(iso);
+    setExpiryConfirmed(true);
+  }
   const [storageLocation, setStorageLocation] = useState<StorageLocation>(
     presetCategory === 'frozen' ? 'freezer' : 'fridge'
   );
@@ -86,8 +100,9 @@ export default function AddFoodScreen() {
         ? 'Enter a quantity above zero'
         : null,
     price: price.trim() && (Number.isNaN(Number(price)) || Number(price) < 0) ? 'Enter a valid price' : null,
-    expiry:
-      daysUntil(expiryDate) < daysUntil(purchaseDate)
+    expiry: !expiryConfirmed
+      ? 'Check the date printed on the pack, then pick or type it'
+      : daysUntil(expiryDate) < daysUntil(purchaseDate)
         ? 'The expiry date cannot be before the purchase date'
         : null,
   };
@@ -157,8 +172,8 @@ export default function AddFoodScreen() {
           >
             <Ionicons name="barcode-outline" size={20} color={colors.primaryDark} />
             <Text style={[typography.caption, { color: colors.primaryDark, flex: 1, lineHeight: 18 }]}>
-              Filled in from the scan. The expiry is an estimate — check the packet and change it if
-              needed.
+              Filled in from the scan. A barcode does not include the expiry date — pick the date
+              printed on the pack below.
             </Text>
           </View>
         ) : (
@@ -247,8 +262,9 @@ export default function AddFoodScreen() {
         <DateField
           label="Best before / expiry"
           value={expiryDate}
-          onChange={setExpiryDate}
+          onChange={chooseExpiry}
           presets={EXPIRY_PRESETS}
+          suggested={!expiryConfirmed}
           error={touched ? errors.expiry : null}
         />
 

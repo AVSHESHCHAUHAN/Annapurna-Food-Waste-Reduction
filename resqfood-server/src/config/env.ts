@@ -81,7 +81,7 @@ export const env = {
   smsSenderId: optional('SMS_SENDER_ID', 'RESQFD'),
 
   /** The model provider. This key must never reach the client. */
-  aiProvider: optional('AI_PROVIDER', 'anthropic'),
+  aiProvider: optional('AI_PROVIDER', 'openai'),
   aiApiKey: optional('AI_API_KEY'),
 } as const;
 

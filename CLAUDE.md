@@ -136,6 +136,9 @@ generator. Never a third.
 | Rate limiter tripped the test suite | `AppOptions.authRateLimit` |
 | `tsx watch` crashed on model recompile | `compile()` reuses `mongoose.models[name]` |
 | Photos saved as base64 | upload first via `mediaApi.toStorableUrl` |
+| AI error left the chat spinning + red error screen | `send()` in `app/ai/index.tsx` catches and shows the server's message |
+| Every live barcode scan said "not found" | `scannerApi` calls Open Food Facts directly; there is no `/products` route |
+| Scanned food saved with a guessed 1-week expiry | scanned items need the printed date picked before saving (`expiryConfirmed`) |
 
 ## Open decisions
 

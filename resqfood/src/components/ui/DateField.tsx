@@ -39,6 +39,7 @@ export function DateField({
   presets,
   error,
   minToday = false,
+  suggested = false,
 }: {
   label: string;
   value: string;
@@ -47,6 +48,8 @@ export function DateField({
   error?: string | null;
   /** Shows a warning when a date in the past is chosen. */
   minToday?: boolean;
+  /** The value is only a guess: no preset is shown as chosen until the user picks. */
+  suggested?: boolean;
 }) {
   const { colors, spacing, typography, radius } = useTheme();
   const [text, setText] = useState(toDisplay(value));
@@ -68,7 +71,9 @@ export function DateField({
   const inPast = minToday && parsed !== null && daysUntil(parsed) < 0;
   const borderColor = error || invalid ? colors.danger : focused ? colors.primary : colors.border;
 
-  const selectedPreset = presets?.find((p) => toDisplay(daysFromNow(p.days)) === toDisplay(value));
+  const selectedPreset = suggested
+    ? undefined
+    : presets?.find((p) => toDisplay(daysFromNow(p.days)) === toDisplay(value));
 
   return (
     <View style={{ gap: 6 }}>

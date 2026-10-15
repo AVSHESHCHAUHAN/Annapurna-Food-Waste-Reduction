@@ -17,6 +17,7 @@ import { RecipeCard } from '../../components/ai/RecipeCard';
 import { FoodCard } from '../../components/food/FoodCard';
 import { useInventory } from '../../hooks/useInventory';
 import { aiApi, type AIReply } from '../../services/api/aiApi';
+import { HttpError } from '../../services/api/client';
 import { SUGGESTED_PROMPTS } from '../../services/mock/mockAI';
 import { ENV } from '../../config/env';
 
@@ -53,10 +54,26 @@ export default function AnnapurnaAIScreen() {
     setThinking(true);
     scrollToEnd();
 
-    const reply = await aiApi.ask(text, items);
+    let answer: Message;
+    try {
+      const reply = await aiApi.ask(text, items);
+      answer = { id: `a_${Date.now()}`, role: 'assistant', text: reply.text, reply };
+    } catch (err) {
+      // The server's messages are written for people ("The assistant is not
+      // configured on this server yet."), so they can be shown as they are.
+      // Anything else is a bug or a dead connection: say so plainly.
+      answer = {
+        id: `a_${Date.now()}`,
+        role: 'assistant',
+        text:
+          err instanceof HttpError
+            ? err.message
+            : 'Something went wrong while asking. Please try again.',
+      };
+    }
 
     setThinking(false);
-    setMessages((m) => [...m, { id: `a_${Date.now()}`, role: 'assistant', text: reply.text, reply }]);
+    setMessages((m) => [...m, answer]);
     scrollToEnd();
   }
 
@@ -65,6 +82,7 @@ export default function AnnapurnaAIScreen() {
   }
 
   const empty = messages.length === 0 && !thinking;
+  const activeCount = items.filter((i) => !i.consumed).length;
 
   return (
     <KeyboardAvoidingView
@@ -109,7 +127,7 @@ export default function AnnapurnaAIScreen() {
             <Text style={[typography.tiny, { color: colors.textSecondary }]}>
               {inventoryLoading
               ? 'Reading your inventory…'
-              : `Reads your inventory · ${items.filter((i) => !i.consumed).length} items`}
+              : `Reads your inventory · ${activeCount} ${activeCount === 1 ? 'item' : 'items'}`}
             </Text>
           </View>
         </View>
