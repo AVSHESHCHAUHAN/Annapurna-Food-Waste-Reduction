@@ -18,6 +18,8 @@ export type RegisterInput = {
   phone: string;
   password: string;
   accountType: AccountType;
+  businessName?: string;
+  registrationId?: string;
 };
 
 export const authApi = {

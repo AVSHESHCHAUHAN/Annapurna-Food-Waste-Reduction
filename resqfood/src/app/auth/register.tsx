@@ -16,6 +16,7 @@ import {
   validateConfirmPassword,
   passwordStrength,
 } from '../../utils/validation';
+import { ACCOUNT_EXTRA_FIELD } from '../../constants/accountFields';
 import type { AccountType } from '../../types';
 
 const ACCOUNT_TYPES: {
@@ -54,8 +55,12 @@ export default function RegisterScreen() {
     phone: '',
     password: '',
     confirmPassword: '',
+    extra: '',
   });
   const [accountType, setAccountType] = useState<AccountType>('consumer');
+  // Business name for a business, registration number for an NGO, nothing
+  // for a household. The server refuses a business account without a name.
+  const extraField = ACCOUNT_EXTRA_FIELD[accountType];
   const [touched, setTouched] = useState(false);
 
   const set = (key: keyof typeof form) => (value: string) => {
@@ -69,6 +74,8 @@ export default function RegisterScreen() {
     phone: validatePhone(form.phone),
     password: validatePassword(form.password),
     confirmPassword: validateConfirmPassword(form.password, form.confirmPassword),
+    extra:
+      extraField?.required && !form.extra.trim() ? `Enter your ${extraField.label.toLowerCase()}` : null,
   };
   const hasErrors = Object.values(errors).some(Boolean);
   const strength = passwordStrength(form.password);
@@ -84,6 +91,7 @@ export default function RegisterScreen() {
       phone: form.phone,
       password: form.password,
       accountType,
+      ...(extraField && form.extra.trim() ? { [extraField.key]: form.extra.trim() } : {}),
     });
     if (ok) router.replace('/(tabs)');
   }
@@ -117,7 +125,12 @@ export default function RegisterScreen() {
           return (
             <Pressable
               key={type.value}
-              onPress={() => setAccountType(type.value)}
+              onPress={() => {
+                // The extra field means something different per type: never
+                // send a business name as an NGO registration number.
+                if (type.value !== accountType) setForm((f) => ({ ...f, extra: '' }));
+                setAccountType(type.value);
+              }}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
               accessibilityLabel={`${type.label}. ${type.description}`}
@@ -177,6 +190,19 @@ export default function RegisterScreen() {
           icon="person-outline"
           autoComplete="name"
         />
+
+        {extraField && (
+          <Input
+            label={extraField.label}
+            placeholder={extraField.placeholder}
+            value={form.extra}
+            onChangeText={set('extra')}
+            error={touched ? errors.extra : null}
+            invalid={errorField === extraField.key}
+            icon={extraField.key === 'businessName' ? 'storefront-outline' : 'document-text-outline'}
+            hint={extraField.hint}
+          />
+        )}
 
         <Input
           label="Email"

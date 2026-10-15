@@ -9,32 +9,7 @@ import { Button } from '../../components/ui/Button';
 import { Banner } from '../../components/ui/Banner';
 import { useAuthStore } from '../../store/authStore';
 import { validateName, validatePhone } from '../../utils/validation';
-import type { AccountType } from '../../types';
-
-/**
- * Which extra field each account type gets.
- *
- * Same principle as the marketplace: one screen, and the difference between
- * a household, a restaurant and an NGO is a table rather than three files.
- */
-const EXTRA_FIELD: Record<
-  AccountType,
-  { key: 'businessName' | 'registrationId'; label: string; placeholder: string; hint: string } | null
-> = {
-  consumer: null,
-  business: {
-    key: 'businessName',
-    label: 'Business name',
-    placeholder: 'Sharma Restaurant',
-    hint: 'This is the name shown on every listing you put up.',
-  },
-  ngo: {
-    key: 'registrationId',
-    label: 'Registration number',
-    placeholder: 'NGO-XXXX-000',
-    hint: 'Shown to businesses when you claim a donation, so they know who is collecting.',
-  },
-};
+import { ACCOUNT_EXTRA_FIELD } from '../../constants/accountFields';
 
 export default function EditProfileScreen() {
   const { colors, spacing, typography, radius } = useTheme();
@@ -45,7 +20,7 @@ export default function EditProfileScreen() {
 
   const [name, setName] = useState(user?.name ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
-  const extra = EXTRA_FIELD[user?.accountType ?? 'consumer'];
+  const extra = ACCOUNT_EXTRA_FIELD[user?.accountType ?? 'consumer'];
   const [extraValue, setExtraValue] = useState(
     (extra && user ? (user[extra.key] as string | undefined) : '') ?? ''
   );

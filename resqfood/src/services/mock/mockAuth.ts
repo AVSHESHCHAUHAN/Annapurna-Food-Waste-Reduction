@@ -101,11 +101,17 @@ export const mockAuth = {
     phone: string;
     password: string;
     accountType: AccountType;
+    businessName?: string;
+    registrationId?: string;
   }): Promise<AuthSession> {
     await delay(700);
     const exists = demoUsers.some((u) => u.email.toLowerCase() === input.email.trim().toLowerCase());
     if (exists) {
       throw new HttpError('An account with that email already exists.', 409, 'email');
+    }
+    // Same rule as the server, so demo mode cannot create what live mode refuses.
+    if (input.accountType === 'business' && !input.businessName?.trim()) {
+      throw new HttpError('A business account needs a business name.', 400, 'businessName');
     }
     const record: DemoRecord = {
       id: `u_${Date.now()}`,
@@ -114,6 +120,8 @@ export const mockAuth = {
       phone: input.phone.trim(),
       password: input.password,
       accountType: input.accountType,
+      businessName: input.businessName?.trim() || undefined,
+      registrationId: input.registrationId?.trim() || undefined,
       createdAt: new Date().toISOString(),
     };
     demoUsers.push(record);
