@@ -156,6 +156,36 @@ than silently falling back to storing base64.
 
 ---
 
+## Deploy (Azure App Service)
+
+`.github/workflows/deploy-server.yml` deploys on every push to `main` that
+touches `server/`, and from the Actions tab ("Run workflow"):
+
+1. `npm ci`, `npm run typecheck`, `npm test` — nothing that fails is deployed
+2. `npm run build` (writes `dist/index.js`), `npm prune --omit=dev`
+3. signs in to Azure with OpenID Connect (no stored password) and deploys
+   `dist/` + production `node_modules/`
+4. waits until `/health` reports `"store":"mongo"` on the live server
+
+It stays idle until the repository variable `AZURE_WEBAPP_NAME` is set.
+App Service settings (Configuration > Environment variables):
+
+| Setting | Value |
+|---|---|
+| `NODE_ENV` | `production` |
+| `MONGODB_URI` | secret — the database connection string |
+| `MONGODB_DB` | `resqfood` |
+| `JWT_SECRET` | secret — 48 random bytes |
+| `CORS_ORIGINS` | `https://app.annapurna.my.id` |
+| `EMAIL_PROVIDER` | `acs` |
+| `ACS_CONNECTION_STRING` | secret — Communication Services > Keys |
+| `EMAIL_SENDER` | `DoNotReply@annapurna.my.id` |
+| `TRUST_PROXY` | `1` |
+
+Startup command: `pm2 start dist/index.js --no-daemon` (Microsoft's
+recommendation for Node on App Service). Production refuses to start
+without the database, the JWT secret, `CORS_ORIGINS` or Azure email.
+
 ## Roles and permissions
 
 `buyer`, `business`, `ngo`; admin is the `isAdmin` flag. What each may do is
@@ -184,6 +214,8 @@ The account must exist and have verified its email.
 | `GET /v1/inventory/activity` | Done |
 | `POST /v1/ai/ask` | Done |
 | `POST /v1/media/upload` | Done |
+| Emails (codes) | Done — Azure Communication Services in production, printed to the terminal in development |
+| `GET /health` | Done — says which store is in use (`mongo` / `memory`); the deploy checks it |
 | `/v1/listings`, `/v1/claims` | Next — models, indexes and repositories (atomic booking, release-once) exist; routes do not |
 | `/v1/scan/receipt`, `/v1/scan/photo` | Next — needs a vision provider |
 | Phone OTP | Next |
@@ -196,11 +228,19 @@ The account must exist and have verified its email.
 npm test
 ```
 
-61 tests, all against the in-memory store:
+All against the in-memory store, with no network:
 
 - `api.test.ts`: the real routes. Auth, ownership, the activity log, status
   codes, error bodies, that the rate limiter fires, and that nobody can
-  verify themselves or make themselves admin.
+  verify themselves or make themselves admin. Body limits, and visitor IPs
+  behind Azure's proxy.
+- `accounts.test.ts`: codes, sessions, password reset, refresh rotation.
+- `permissions.test.ts`: every cell of the permission table.
+- `email.test.ts`, `email-azure.test.ts`: every email in every launch
+  language; the Azure sender against a fake client; which sender may run
+  where, and that the startup summary never prints a secret.
+- `scripts.test.ts`: `admin:grant`, and the production build started from
+  clean exactly as Azure starts it.
 - `repositories.test.ts`: the listing and claim rules at the storage seam.
   Exactly one winner when people race for the last plates, stock given back
   once however many times cancel is tapped, one open claim per person, scoped

@@ -46,9 +46,15 @@ code means the protocol: Azure DocumentDB speaks it, so the server uses the
 standard MongoDB driver (Mongoose). The
 database is still named `resqfood` (and `resqfood_test`): renamed with a fresh
 import when the new data model lands in phase 2, never silently.
-API hosting: Azure App Service (Linux, Node 22). Photos: Azure Blob Storage.
+API hosting: Azure App Service (Linux, Node 22, **Basic B1, Central India**,
+≈ ₹1,251/month — approved 2026-11-23) at `api.annapurna.my.id`, deployed by
+`.github/workflows/deploy-server.yml` (OIDC sign-in, no stored password; idle
+until the `AZURE_WEBAPP_NAME` variable is set). Settings: `server/README.md`.
+Photos: Azure Blob Storage.
+Domain: **annapurna.my.id** (Hostinger DNS). App: https://app.annapurna.my.id.
 Web hosting: **Azure Static Web Apps, Free plan** — `main` deploys to
-production (https://agreeable-stone-0ae9ae300.5.azurestaticapps.net), every
+production (https://app.annapurna.my.id, also
+https://agreeable-stone-0ae9ae300.5.azurestaticapps.net), every
 pull request to its own preview address (`.github/workflows/deploy-web.yml`).
 Headers, CSP and page fallback: `web/public/staticwebapp.config.json`. The
 CSP allows one inline script by hash; `tests/hosting.test.ts` fails if
@@ -190,6 +196,12 @@ generator. Never a third.
 
 | Bug | Fix |
 |---|---|
+| `npm start` ran `dist/index.js` but the build wrote `dist/src/index.js`: the server could not start in production | `tsconfig.build.json` (src only); `tests/scripts.test.ts` builds from clean and starts it |
+| Every route parsed bodies up to 6 MB | 100 KB everywhere, 6 MB only on `/v1/media` (`app.ts`) |
+| Bad JSON / oversized bodies answered 500 and were logged as crashes | body-parser errors mapped to 400 / 413 in `errorHandler.ts` |
+| Behind Azure every visitor shares one IP, so one person's wrong passwords lock out everyone | `TRUST_PROXY=1` on App Service (exactly 1: more lets anyone forge an IP) |
+| `npm audit`: zod < 4.6.6 can exhaust memory validating huge collections | Not exposed: no `z.array`/`z.set`/`z.record` in the server. **Upgrade to zod 4 before adding any** (phase 2 listings) |
+| `npm audit`: body-parser, mongoose, qs | Updated: body-parser 1.20.9, mongoose 8.24.8 (pinned; 8.24.7+ has the fix), qs 6.16.2 |
 | `npm audit`: 4 moderate in workbox-build → glob/minimatch | Build-time only, fixed file patterns. The suggested "fix" downgrades vite-plugin-pwa a major. Revisit when it updates |
 | Skeleton spun forever on failed load | `loading: (loading \|\| !ready) && !error` in `useInventory`/`useMarketplace` |
 | Primary button at 2.28:1 contrast | `green700`, not `green500` |

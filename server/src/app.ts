@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { isAllowedOrigin } from './config/origins.js';
 import { LogMailer, type Mailer } from './services/email/index.js';
+import { AzureMailer } from './services/email/azure.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/auth.js';
 import { inventoryRoutes } from './routes/inventory.js';
@@ -31,12 +32,24 @@ export type AppOptions = {
   mailer?: Mailer;
   /** The current time. Tests move it forward to expire codes and tokens. */
   clock?: () => Date;
+  /** Proxies to trust for the visitor's IP. Defaults to TRUST_PROXY. */
+  trustProxyHops?: number;
 };
+
+function defaultMailer(): Mailer {
+  return env.email.provider === 'acs'
+    ? AzureMailer.fromConnectionString(env.email.connectionString, env.email.sender)
+    : new LogMailer();
+}
 
 export function createApp(repos: Repositories, options: AppOptions = {}): Express {
   const app = express();
 
   app.disable('x-powered-by');
+  // Behind Azure's front end, req.ip must be the visitor, not the proxy:
+  // the per-IP sign-in limits depend on it (see env.trustProxyHops).
+  const hops = options.trustProxyHops ?? env.trustProxyHops;
+  if (hops > 0) app.set('trust proxy', hops);
   app.use(helmet());
 
   app.use(
@@ -49,11 +62,14 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
     })
   );
 
-  // Photos reach /media/upload as data URIs, so the default 100kb limit
-  // rejects a real one. Capped well below what would let someone fill the
-  // disk with a single request. Note this is the only route that should
-  // carry an image — everything else stores the URL it returns.
-  app.use(express.json({ limit: '6mb' }));
+  // Photos reach /media/upload as data URIs, so that one route takes up to
+  // 6 MB. Everything else takes 100 KB: a sign-up or a profile is a few
+  // hundred bytes, and every extra megabyte a route will parse is a
+  // megabyte an attacker can make the server chew on (body-parser and zod
+  // have both had denial-of-service bugs that scale with body size).
+  // The first parser that runs wins, so the media one is mounted first.
+  app.use('/v1/media', express.json({ limit: '6mb' }));
+  app.use(express.json({ limit: '100kb' }));
 
   app.get('/health', (_req, res) => {
     res.json({ ok: true, store: repos.kind, env: env.nodeEnv });
@@ -65,7 +81,7 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
     authRoutes(repos, {
       attemptLimit: options.authRateLimit,
       emailLimit: options.emailRateLimit,
-      mailer: options.mailer ?? new LogMailer(),
+      mailer: options.mailer ?? defaultMailer(),
       now: options.clock ?? (() => new Date()),
     })
   );

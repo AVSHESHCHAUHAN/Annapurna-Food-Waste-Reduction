@@ -1,0 +1,91 @@
+# Deploys server/ to Azure App Service (Linux, Node 22, Basic B1).
+#
+#   push to main that touches server/  ->  check, build, deploy, smoke test
+#   "Run workflow" button               ->  the same, on demand
+#
+# Signs in to Azure with OpenID Connect: GitHub hands Azure a short-lived
+# token per run, so no password or publish profile is stored anywhere.
+# Does nothing until the repository variable AZURE_WEBAPP_NAME is set
+# (Settings > Secrets and variables > Actions > Variables).
+name: Deploy server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - '.github/workflows/deploy-server.yml'
+  workflow_dispatch:
+
+# One deploy at a time, and never cancel one halfway through.
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+permissions:
+  id-token: write # the OIDC token azure/login exchanges with Azure
+  contents: read
+
+jobs:
+  deploy:
+    if: vars.AZURE_WEBAPP_NAME != ''
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      # Never deploy anything that fails a check. (npm test also builds the
+      # server from clean and starts it, see tests/scripts.test.ts.)
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      # Azure gets the compiled server and production packages only:
+      # Microsoft's guidance for TypeScript apps is to build in Actions and
+      # deploy the output, with no build on the server.
+      - run: npm run build
+      - run: npm prune --omit=dev
+      - name: Package
+        run: |
+          mkdir -p "$RUNNER_TEMP/server-package"
+          cp -r dist node_modules package.json package-lock.json "$RUNNER_TEMP/server-package/"
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy
+        id: deploy
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: ${{ runner.temp }}/server-package
+
+      # Prove it is up and on the real database, not just uploaded: in
+      # production the server refuses to start without one, so "mongo" here
+      # means the settings, the database and the start command all work.
+      - name: Smoke test
+        env:
+          SITE_URL: ${{ steps.deploy.outputs.webapp-url }}
+        run: |
+          for attempt in $(seq 1 30); do
+            body=$(curl -fsS "$SITE_URL/health" || true)
+            echo "attempt $attempt: $body"
+            if echo "$body" | grep -q '"store":"mongo"'; then exit 0; fi
+            sleep 10
+          done
+          echo "The server did not come up on the real database within 5 minutes." >&2
+          exit 1
+
+      - name: Sign out of Azure
+        if: always()
+        run: az logout || true
