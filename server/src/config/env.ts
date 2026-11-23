@@ -38,21 +38,39 @@ function list(value: string): string[] {
     .filter(Boolean);
 }
 
+function proxyHops(): number {
+  const raw = optional('TRUST_PROXY', '0');
+  const hops = Number(raw);
+  if (!Number.isInteger(hops) || hops < 0 || hops > 3) throw new Error(`TRUST_PROXY "${raw}" must be 0, 1, 2 or 3.`);
+  return hops;
+}
+
+export type EmailConfig =
+  | { provider: 'log' }
+  | { provider: 'acs'; connectionString: string; sender: string };
+
 /**
- * How emails are sent. Only `log` exists until phase 1 step 1.3 adds Azure
- * Communication Services. `log` prints codes to the server log, so it can
- * never run in production: anyone reading the logs could sign in as anyone.
+ * How emails are sent.
+ *  - `acs`: Azure Communication Services Email. Needs ACS_CONNECTION_STRING
+ *    (secret: from the Communication Services resource, Keys) and
+ *    EMAIL_SENDER (e.g. DoNotReply@annapurna.my.id, a MailFrom address on
+ *    the verified domain). The only provider production accepts.
+ *  - `log`: prints codes to the server log. Development only — anyone
+ *    reading production logs could sign in as anyone.
  */
-function emailProvider(): 'log' {
-  const value = optional('EMAIL_PROVIDER', 'log');
-  if (value !== 'log') throw new Error(`EMAIL_PROVIDER "${value}" is not supported yet. Use "log" in development.`);
-  if (isProduction) {
-    throw new Error(
-      'EMAIL_PROVIDER=log prints sign-in codes to the log and is refused in production. ' +
-        'A real email service arrives in phase 1 step 1.3.'
-    );
+function emailConfig(): EmailConfig {
+  const provider = optional('EMAIL_PROVIDER', isProduction ? '' : 'log');
+  if (provider === 'acs') {
+    const sender = required('EMAIL_SENDER');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(sender)) throw new Error(`EMAIL_SENDER "${sender}" is not an email address.`);
+    return { provider, connectionString: required('ACS_CONNECTION_STRING'), sender };
   }
-  return value;
+  if (provider === 'log' && !isProduction) return { provider };
+  throw new Error(
+    isProduction
+      ? 'EMAIL_PROVIDER must be "acs" in production ("log" would print sign-in codes to the logs).'
+      : `EMAIL_PROVIDER "${provider}" is not known. Use "log" (development) or "acs".`
+  );
 }
 
 /**
@@ -97,7 +115,16 @@ export const env = {
    */
   corsOrigins: list(isProduction ? required('CORS_ORIGINS') : optional('CORS_ORIGINS')),
 
-  emailProvider: emailProvider(),
+  email: emailConfig(),
+
+  /**
+   * How many proxies in front of the server to trust for the visitor's IP
+   * (X-Forwarded-For). Azure App Service puts exactly one in front, so 1
+   * there; 0 (trust nobody) anywhere else. Too high and anyone can forge an
+   * IP to dodge the sign-in limits; 0 behind Azure and every visitor looks
+   * like Azure's front end, so one person's wrong passwords lock out all.
+   */
+  trustProxyHops: proxyHops(),
 
   /** Verifies Google ID tokens server-side. The app only ever holds the client ID. */
   googleClientIds: optional('GOOGLE_CLIENT_IDS')
@@ -121,8 +148,9 @@ export function describeStartup(): string {
     `env      ${env.nodeEnv}`,
     `store    ${store}`,
     `auth     ${process.env.JWT_SECRET ? 'JWT_SECRET set' : 'throwaway dev key'}`,
-    `email    ${env.emailProvider === 'log' ? 'log — codes are printed here, nothing is sent' : env.emailProvider}`,
+    `email    ${env.email.provider === 'acs' ? `Azure, sending as ${env.email.sender}` : 'log — codes are printed here, nothing is sent'}`,
     `origins  ${env.corsOrigins.length ? env.corsOrigins.join(', ') : 'localhost only (development)'}`,
+    `proxies  ${env.trustProxyHops ? `trusting ${env.trustProxyHops} in front for visitor IPs` : 'none trusted (direct)'}`,
     `google   ${env.googleClientIds.length ? `${env.googleClientIds.length} client id(s)` : 'not configured'}`,
     `sms      ${env.smsApiKey ? 'configured' : 'not configured — OTP codes go to the console'}`,
     `ai       ${env.aiApiKey ? env.aiProvider : 'not configured'}`,

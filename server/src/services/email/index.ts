@@ -3,10 +3,10 @@ import { TEMPLATES, type EmailKind } from './templates.js';
 
 export type EmailMessage = { to: string; subject: string; text: string };
 
-/** Anything that can deliver an email. The real one (Azure Communication
- *  Services) arrives in phase 1 step 1.3; until then nothing leaves the server. */
+/** Anything that can deliver an email: Azure Communication Services in
+ *  production (./azure.ts), the log in development, memory in tests. */
 export interface Mailer {
-  readonly kind: 'memory' | 'log';
+  readonly kind: 'memory' | 'log' | 'acs';
   send(message: EmailMessage): Promise<void>;
 }
 

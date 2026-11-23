@@ -834,3 +834,51 @@ describe('photos', () => {
     assert.equal(res.status, 400);
   });
 });
+
+describe('request limits', () => {
+  test('ordinary routes refuse bodies over 100 KB with 413, not a crash', async () => {
+    const res = await request(freshApp())
+      .post('/v1/auth/register')
+      .send({ ...ACCOUNT, name: 'x'.repeat(120 * 1024) });
+    assert.equal(res.status, 413);
+    assert.equal(typeof res.body.message, 'string');
+  });
+
+  test('the photo upload still accepts a large body', async () => {
+    // Not signed in, so it is refused — but by the sign-in check (401),
+    // after the 1 MB body was read, not by the size limit (413).
+    const res = await request(freshApp())
+      .post('/v1/media/upload')
+      .send({ image: `data:image/jpeg;base64,${'A'.repeat(1024 * 1024)}` });
+    assert.equal(res.status, 401);
+  });
+
+  test('a body that is not JSON is a 400, not a server error', async () => {
+    const res = await request(freshApp())
+      .post('/v1/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{"email": "a@b.com", oops');
+    assert.equal(res.status, 400);
+    assert.equal(res.body.detail, undefined);
+  });
+});
+
+describe('visitor IPs behind Azure', () => {
+  const attempt = (a: Express, ip: string) =>
+    request(a).post('/v1/auth/login').set('X-Forwarded-For', ip).send({ email: 'x@example.com', password: 'wrong-password' });
+
+  test('trusting Azure\'s one front end, each visitor gets their own sign-in limit', async () => {
+    const a = createApp(createMemoryRepositories(), { authRateLimit: 1, trustProxyHops: 1, mailer: new MemoryMailer() });
+    assert.equal((await attempt(a, '203.0.113.7')).status, 401);
+    assert.equal((await attempt(a, '203.0.113.7')).status, 429);
+    // Someone else, through the same front end, is not locked out.
+    assert.equal((await attempt(a, '198.51.100.9')).status, 401);
+  });
+
+  test('trusting nobody, a forged X-Forwarded-For cannot dodge the limit', async () => {
+    const a = createApp(createMemoryRepositories(), { authRateLimit: 1, trustProxyHops: 0, mailer: new MemoryMailer() });
+    assert.equal((await attempt(a, '203.0.113.7')).status, 401);
+    assert.equal((await attempt(a, '198.51.100.9')).status, 429);
+  });
+});
+

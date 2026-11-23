@@ -49,6 +49,17 @@ export function errorHandler(
     return;
   }
 
+  // body-parser's own errors are the client's mistakes, not server faults:
+  // a body over the limit, or text that is not JSON. They carry a `type`
+  // and a 4xx `status`. Without this they were logged as crashes (500).
+  const parse = err as { type?: unknown; status?: unknown };
+  if (typeof parse?.type === 'string' && typeof parse.status === 'number' && parse.status >= 400 && parse.status < 500) {
+    res.status(parse.status).json({
+      message: parse.type === 'entity.too.large' ? 'That is too large to send.' : 'That request could not be read.',
+    });
+    return;
+  }
+
   // Anything reaching here is a bug. Log it in full, tell the client nothing.
   console.error('[unhandled]', err);
   res.status(500).json({

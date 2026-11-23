@@ -1,0 +1,11 @@
+{
+  // The production build: only src/, written straight into dist/ so that
+  // `npm start` (node dist/index.js) finds it. tsconfig.json keeps tests in
+  // the typecheck; this one keeps them out of what is deployed.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src/**/*"]
+}
