@@ -21,6 +21,8 @@ import { ApiError } from '../../utils/errors.js';
  * dependency to update.
  */
 
+// Cloudinary is replaced by Azure Blob Storage in phase 2; the folder keeps
+// its old name until then so existing photo URLs stay valid.
 const FOLDER = 'resqfood';
 
 /** Capped on the way out. Nobody needs a 4000px photo of a tomato. */

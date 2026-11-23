@@ -4,7 +4,7 @@ import { env } from '../src/config/env.js';
 /**
  * Runs the repository tests against the real database in MONGODB_URI
  * (database "resqfood_test", never the app's own). A script rather than
- * `RESQ_TEST_STORE=mongo node ...` so it works the same on Windows.
+ * `ANNAPURNA_TEST_STORE=mongo node ...` so it works the same on Windows.
  *
  * Run: npm run test:mongo
  */
@@ -14,6 +14,6 @@ if (!env.mongodbUri) {
 }
 const result = spawnSync(process.execPath, ['--import', 'tsx', '--test', 'tests/repositories.test.ts'], {
   stdio: 'inherit',
-  env: { ...process.env, RESQ_TEST_STORE: 'mongo' },
+  env: { ...process.env, ANNAPURNA_TEST_STORE: 'mongo' },
 });
 process.exit(result.status ?? 1);

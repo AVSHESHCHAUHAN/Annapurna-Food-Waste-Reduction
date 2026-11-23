@@ -10,7 +10,7 @@ Plan: [`docs/PLAN.md`](docs/PLAN.md) · Detailed spec: [`docs/SPEC.md`](docs/SPE
 |---|---|---|
 | [`web/`](web/) | **The app** — installable web app (PWA), React + Vite | `npm ci && npm run dev` |
 | [`resqfood/`](resqfood/) | Legacy Expo app — being replaced by `web/` | `npm install && npx expo start` |
-| [`resqfood-server/`](resqfood-server/) | The API — Express + TypeScript + MongoDB | `npm install && npm run dev` |
+| [`server/`](server/) | The API — Express + TypeScript + MongoDB | `npm install && npm run dev` |
 
 Commands for every folder are in [`CLAUDE.md`](CLAUDE.md).
 

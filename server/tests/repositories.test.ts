@@ -25,7 +25,7 @@ import type { Listing } from '../src/types/index.js';
  * Ids are valid ObjectIds so both stores take the same code path.
  */
 
-const USE_MONGO = process.env.RESQ_TEST_STORE === 'mongo';
+const USE_MONGO = process.env.ANNAPURNA_TEST_STORE === 'mongo';
 const TEST_DB = 'resqfood_test';
 
 const OWNER_ID = '65b100000000000000000001';

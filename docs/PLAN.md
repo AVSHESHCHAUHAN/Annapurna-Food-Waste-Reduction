@@ -201,7 +201,7 @@ CA's opinion before we ever collect money.**
 | Database + geo queries | Azure DocumentDB (MongoDB vCore), free tier — already set up |
 | Photos | Azure Blob Storage |
 | SMS OTP | MSG91 or similar + DLT |
-| Email | Azure Communication Services Email or Resend |
+| Email | **Azure Communication Services Email** (chosen 2026-11-23; ~$0.00025 per email, paid from Azure credits). Own domain needed before launch so codes don't land in spam |
 | Push | Web Push (VAPID) |
 | Maps + geocoding | Google Maps / Ola Maps / Mappls — compare prices first |
 | Alerts / automation | n8n (self-hosted on Azure or n8n Cloud) |
@@ -260,7 +260,7 @@ are planned as phases 7+ once v1 has real users.
 | Auth | Short-lived access token + refresh token in an httpOnly cookie | Safer than tokens in browser storage |
 | Jobs | Sweeper inside the API process (expiry, no-show) | No extra service to pay for |
 | Tests | node:test (server), Vitest (web), Playwright (end-to-end) | |
-| Layout | `web/`, `resqfood-server/`, `shared/` (zod schemas, types) | npm workspaces |
+| Layout | `web/`, `server/`, `shared/` (zod schemas, types) | npm workspaces |
 
 Exact library versions are chosen and checked at phase 0, not guessed here.
 
@@ -270,7 +270,7 @@ Exact library versions are chosen and checked at phase 0, not guessed here.
    React + Vite + TypeScript, written fresh in `web/`. Play Store listing of
    the same app before launch.
 2. **What happens to the existing code.** `resqfood/` (Expo app) and
-   `resqfood-server/` stay until replaced. Proposal: build the new web app
+   the server (now `server/`, renamed 2026-11-23) stay until replaced. Proposal: build the new web app
    fresh; evolve the server rather than rewrite it — its atomic booking,
    claim locking, geo queries and Azure setup already match this plan.
    Delete the Expo app only after the new web app reaches parity.
