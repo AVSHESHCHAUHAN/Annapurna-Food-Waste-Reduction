@@ -33,6 +33,7 @@ and act after food is already wasted. Annapurna:
 - Routes every kilo somewhere: people → animals → compost/biogas.
 - Works without an app (WhatsApp posting) and for donors without
   smartphones (SMS fallback).
+- Works in the user's own Indian language, not only English.
 - Gives donors a handover record that protects them, which removes the
   biggest reason they throw food away.
 - Lets NGOs post what they **need**, not only take what exists.
@@ -93,7 +94,7 @@ and act after food is already wasted. Annapurna:
 - Auto-expire past safe-until (a sweeper job, not a TTL index)
 - Report button → admin queue → admin can block
 - Minimal admin: verification queue + reports queue
-- Hindi + English; light + dark mode
+- Every screen in the user's own language, chosen on the first screen (`SPEC.md` §10); light + dark mode
 - Terms, privacy policy, account deletion
 
 ### Version 2 — Volunteers, maps, trust
@@ -227,13 +228,13 @@ launch is the end of phase 6.
 
 | Phase | Name | Done when |
 |---|---|---|
-| 0 | Foundations | Empty but installable PWA on a staging URL; CI green; Azure budget alert set; DLT registration submitted; theme, Hindi/English, light/dark working |
+| 0 | Foundations | Empty but installable PWA on a staging URL; CI green; Azure budget alert set; DLT registration submitted; theme, language system (English + Hindi first), light/dark working |
 | 1 | Accounts + verification | Signup, login, phone OTP, password reset, roles, FSSAI / NGO document upload, admin approval queue, terms + privacy, delete account |
 | 2 | Posting | Full listing form (`SPEC.md` §1), photos to Blob, checklist, drafts, my listings, edit/cancel, auto-expire sweeper |
 | 3 | Finding | List + map, distance and diet filters, nearest first, hidden address, only reachable-in-time food |
 | 4 | Claim, buy, track, hand over | Atomic reservation, statuses + timeline, handover code, cancel, no-show release, push notifications, report button |
 | 5 | n8n alerts | New donation → nearest NGOs, 10-min escalation, end-to-end test with a real phone |
-| 6 | Hardening + launch | Security review, backups, monitoring, error pages, Hindi reviewed by a native speaker, 5–10 NGOs and ~20 donors onboarded, **production deploy** |
+| 6 | Hardening + launch | Security review, backups, monitoring, error pages, every launch language reviewed by a native speaker, 5–10 NGOs and ~20 donors onboarded, **production deploy** |
 
 After launch: v2 (volunteers, two-point OTP, ratings, event mode, needs,
 WhatsApp) and v3 (AI photo check, certificates, leaderboard, dashboards)
@@ -250,7 +251,7 @@ are planned as phases 7+ once v1 has real users.
 | Local state | zustand | Already used; tiny |
 | Forms | react-hook-form + zod | **Same zod schemas shared with the server** |
 | Styling | Tailwind CSS on CSS-variable theme tokens | Light/dark via tokens; no hard-coded colours |
-| Languages | react-i18next | Hindi + English |
+| Languages | react-i18next | Every launch language; typed text translated by the server (`SPEC.md` §10) |
 | Map | MapLibre GL or Leaflet + chosen provider | Provider still open |
 | Server | Existing Express + TypeScript + Mongoose + zod | Booking/claim logic already correct |
 | Auth | Short-lived access token + refresh token in an httpOnly cookie | Safer than tokens in browser storage |

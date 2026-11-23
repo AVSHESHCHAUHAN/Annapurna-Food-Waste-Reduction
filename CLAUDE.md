@@ -85,6 +85,9 @@ The server with no `MONGODB_URI` uses an in-memory store (refused in production)
     store the URL. `assertNotDataUri()` guards every `imageUrl` route.
 12. Hiding a button is not access control. Every permission is checked on
     the server.
+13. No screen hard-codes user-facing text. Every string comes from the
+    translation files, in every launch language. Many users read neither
+    English nor Hindi (`docs/SPEC.md` §10).
 
 ## Concurrency — do not "improve" this
 

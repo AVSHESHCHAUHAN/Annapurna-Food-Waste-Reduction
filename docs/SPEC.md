@@ -183,7 +183,7 @@ One config-driven nav per role. Phone: bottom tabs. Laptop: left sidebar.
 | NGO | Food · Map · My claims · Profile |
 | Admin | Queue · Reports · Stats |
 
-Everywhere: language switch (हिन्दी / English), theme switch, notification
+Everywhere: language button (§10), theme switch, notification
 bell, offline banner, verified badge on profiles.
 
 Every list screen has **four** states: loading, failed (with retry), empty
@@ -233,3 +233,51 @@ Every list screen has **four** states: loading, failed (with retry), empty
 | Q12 | Name | **Annapurna** (code still says ResQFood; renamed in phase 0) |
 | Q13 | Monthly budget after credits | **Up to ₹4,000 / month** total (raised from ₹2,000). Do not compromise quality to save money. Every paid service is checked against this in phase 0 |
 | Q14 | NGOs / restaurants lined up | None yet. Onboarding the first ones is part of phase 6 |
+| Q15 | Languages in the first release | **Pending** — see §10 |
+| Q16 | Logo | Pot of rice held by two hands (§11) |
+
+---
+
+## 10. Languages — everyone uses it in their own language
+
+Many users read neither English nor Hindi. So:
+
+- **Language is chosen on the very first screen**, before signup, each
+  option written in its own script (English, हिन्दी, বাংলা, मराठी, తెలుగు,
+  தமிழ், ગુજરાતી, ಕನ್ನಡ, മലയാളം, ਪੰਜਾਬੀ, ଓଡ଼ିଆ, اردو). Pre-selected from the
+  phone's language. Nobody should have to find "Settings" in English.
+- Changeable any time: Settings → Language, and the language button in the header.
+- **Everything is translated:** menus, buttons, messages, errors,
+  notifications, emails, SMS, terms and privacy. Each SMS language
+  version needs its own DLT-registered template.
+- **Picked, not typed:** diet, category, storage, packing, units,
+  checklist and cancel reasons are chosen from lists, so they always
+  appear in the reader's language. The posting form keeps typing to a
+  minimum (title and optional notes).
+- **Typed text** (title, description, gate notes, reports) is shown as
+  written, with a **Translate** button. The server translates it and stores
+  the result once per listing per language, so nothing is paid for twice.
+  Provider to compare on quality for Indian languages and on price:
+  Bhashini (Government of India), Azure AI Translator, Google Cloud
+  Translation. **Not chosen yet** — v1 if one fits the budget, else v2.
+- Numbers, money, dates and times are formatted for the chosen language.
+- **No language ships without a native speaker's review.** Machine
+  translation is a first draft only.
+- Urdu is right-to-left: the layout must mirror. Decide whether Urdu is in
+  the first set.
+- Later: a **Listen** button that reads a listing aloud with the phone's
+  built-in voice, for people who find reading hard (depends on the phone
+  having a voice for that language).
+
+## 11. Brand
+
+- **Logo:** a pot of rice held by two hands. Chosen 2026-11-23 from two
+  AI-generated options; the other lost its steam, wheat and light-yellow
+  hand at 32–48 px. Source: [`brand/annapurna-logo-source.webp`](brand/annapurna-logo-source.webp).
+- Shown on a white rounded tile in both light and dark mode. App icons are
+  generated from the source; the Android icon keeps the logo inside the
+  round safe area.
+- Before trademark registration or print use: have a designer redraw it as
+  a clean vector, and run a reverse image search for look-alikes.
+- Interface colours (pending approval): green = donations and main
+  actions, saffron = sales. The logo's saffron matches the sale colour.
