@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ApiError } from '../utils/errors.js';
-import { verifyToken } from '../services/auth.js';
+import { verifyAccessToken } from '../services/sessions.js';
 import type { Repositories } from '../db/repositories.js';
 import type { StoredUser } from '../types/index.js';
 
@@ -10,29 +10,31 @@ declare global {
     interface Request {
       /** Set by `requireAuth`. Present on every protected route. */
       user?: StoredUser;
+      /** The signed-in device, from the access token. */
+      sessionId?: string;
     }
   }
 }
 
 /**
- * Rejects anything without a valid token, and loads the account behind it.
+ * Rejects anything without a valid access token, and loads the account.
  *
- * The user is re-read on every request rather than trusted from the token
- * body. A token is valid for thirty days; an account deleted or changed
- * yesterday must not keep working because a month-old token still says it
- * exists.
+ * The account is re-read on every request rather than trusted from the
+ * token: a deleted account stops working at once, and so does every token
+ * issued before "log out everywhere" or a password reset (`tokenVersion`).
  */
-export function requireAuth(repos: Repositories) {
+export function requireAuth(repos: Repositories, now: () => Date = () => new Date()) {
   return async (req: Request, _res: Response, next: NextFunction) => {
     try {
       const header = req.headers.authorization;
       if (!header?.startsWith('Bearer ')) throw ApiError.unauthorized();
 
-      const userId = verifyToken(header.slice(7).trim());
-      const user = await repos.users.findById(userId);
-      if (!user) throw ApiError.unauthorized();
+      const claims = verifyAccessToken(header.slice(7).trim(), now());
+      const user = await repos.users.findById(claims.userId);
+      if (!user || !user.emailVerified || user.tokenVersion !== claims.version) throw ApiError.unauthorized();
 
       req.user = user;
+      req.sessionId = claims.sessionId;
       next();
     } catch (err) {
       next(err);

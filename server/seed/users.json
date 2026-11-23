@@ -12,7 +12,8 @@
     "pushTokens": [],
     "createdAt": {
       "$date": "2026-09-01T10:09:53.989Z"
-    }
+    },
+    "emailVerified": true
   },
   {
     "_id": {
@@ -30,7 +31,8 @@
     "pushTokens": [],
     "createdAt": {
       "$date": "2026-09-03T10:09:53.989Z"
-    }
+    },
+    "emailVerified": true
   },
   {
     "_id": {
@@ -47,7 +49,8 @@
     "pushTokens": [],
     "createdAt": {
       "$date": "2026-09-06T10:09:53.989Z"
-    }
+    },
+    "emailVerified": true
   },
   {
     "_id": {
@@ -65,7 +68,8 @@
     "pushTokens": [],
     "createdAt": {
       "$date": "2026-09-11T10:09:53.989Z"
-    }
+    },
+    "emailVerified": true
   },
   {
     "_id": {
@@ -83,7 +87,8 @@
     "pushTokens": [],
     "createdAt": {
       "$date": "2026-09-13T10:09:53.989Z"
-    }
+    },
+    "emailVerified": true
   },
   {
     "_id": {
@@ -101,6 +106,7 @@
     "pushTokens": [],
     "createdAt": {
       "$date": "2026-09-16T10:09:53.989Z"
-    }
+    },
+    "emailVerified": true
   }
 ]

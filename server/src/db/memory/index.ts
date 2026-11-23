@@ -5,6 +5,11 @@ import { haversineKm } from '../../utils/geo.js';
 import {
   DUPLICATE_OPEN_CLAIM,
   type ActivityRepository,
+  type CodeRepository,
+  type OneTimeCode,
+  type Session,
+  type SessionRepository,
+  type UnverifiedSignUp,
   type ClaimRepository,
   type ListingRepository,
   type FoodItemPatch,
@@ -74,6 +79,152 @@ export function createMemoryRepositories(): Repositories {
       }
       users.set(id, next);
       return clone(next);
+    },
+
+    async replaceUnverified(id, input: UnverifiedSignUp) {
+      const existing = users.get(id);
+      if (!existing || existing.emailVerified) return null;
+      const next: StoredUser = { ...existing, ...input };
+      // Same as the Mongo $unset: optional details the new sign-up left out
+      // are cleared, not inherited from whoever signed up before.
+      for (const key of ['phone', 'businessName', 'registrationId'] as const) {
+        if (input[key] === undefined) delete next[key];
+      }
+      for (const key of Object.keys(next) as (keyof StoredUser)[]) {
+        if (next[key] === undefined) delete next[key];
+      }
+      users.set(id, next);
+      return clone(next);
+    },
+
+    async markEmailVerified(id) {
+      const existing = users.get(id);
+      if (!existing) return null;
+      existing.emailVerified = true;
+      return clone(existing);
+    },
+
+    async setPassword(id, passwordHash) {
+      const existing = users.get(id);
+      if (!existing) return null;
+      existing.passwordHash = passwordHash;
+      existing.emailVerified = true;
+      existing.tokenVersion += 1;
+      return clone(existing);
+    },
+
+    async bumpTokenVersion(id) {
+      const existing = users.get(id);
+      if (!existing) return null;
+      existing.tokenVersion += 1;
+      return clone(existing);
+    },
+
+    async verifyViaGoogle(id) {
+      const existing = users.get(id);
+      if (!existing) return null;
+      if (!existing.emailVerified) {
+        existing.emailVerified = true;
+        existing.passwordHash = null;
+        existing.tokenVersion += 1;
+      }
+      return clone(existing);
+    },
+  };
+
+  const codes = new Map<string, OneTimeCode>();
+
+  const codeRepo: CodeRepository = {
+    async issue({ userId, purpose, codeHash, expiresAt, nowIso }) {
+      for (const code of codes.values()) {
+        if (code.userId === userId && code.purpose === purpose && !code.consumedAt) code.consumedAt = nowIso;
+      }
+      const code: OneTimeCode = { id: randomUUID(), userId, purpose, codeHash, attempts: 0, expiresAt, createdAt: nowIso };
+      codes.set(code.id, code);
+      return clone(code);
+    },
+
+    async countIssuedSince(userId, purpose, sinceIso) {
+      return [...codes.values()].filter((c) => c.userId === userId && c.purpose === purpose && c.createdAt >= sinceIso)
+        .length;
+    },
+
+    async recordAttempt(userId, purpose, nowIso, maxAttempts) {
+      const live = [...codes.values()]
+        .filter(
+          (c) =>
+            c.userId === userId &&
+            c.purpose === purpose &&
+            !c.consumedAt &&
+            c.expiresAt > nowIso &&
+            c.attempts < maxAttempts
+        )
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+      if (!live) return null;
+      live.attempts += 1;
+      return clone(live);
+    },
+
+    async consume(userId, id, nowIso) {
+      const code = codes.get(id);
+      if (!code || code.userId !== userId || code.consumedAt) return false;
+      code.consumedAt = nowIso;
+      return true;
+    },
+  };
+
+  const sessions = new Map<string, Session>();
+
+  const sessionRepo: SessionRepository = {
+    async create({ userId, refreshHash, expiresAt, userAgent, nowIso }) {
+      const session: Session = {
+        id: randomUUID(),
+        userId,
+        refreshHash,
+        ...(userAgent ? { userAgent } : {}),
+        createdAt: nowIso,
+        lastUsedAt: nowIso,
+        expiresAt,
+      };
+      sessions.set(session.id, session);
+      return clone(session);
+    },
+
+    async rotate(oldHash, newHash, nowIso, expiresAt) {
+      const live = [...sessions.values()].find(
+        (s) => s.refreshHash === oldHash && !s.revokedAt && s.expiresAt > nowIso
+      );
+      if (!live) return null;
+      live.previousHash = oldHash;
+      live.refreshHash = newHash;
+      live.lastUsedAt = nowIso;
+      live.expiresAt = expiresAt;
+      return clone(live);
+    },
+
+    async findByPreviousHash(hash) {
+      const found = [...sessions.values()].find((s) => s.previousHash === hash);
+      return found ? clone(found) : null;
+    },
+
+    async revokeByHash(hash, nowIso) {
+      for (const s of sessions.values()) if (s.refreshHash === hash && !s.revokedAt) s.revokedAt = nowIso;
+    },
+
+    async revoke(userId, id, nowIso) {
+      const s = sessions.get(id);
+      if (s && s.userId === userId && !s.revokedAt) s.revokedAt = nowIso;
+    },
+
+    async revokeAllForUser(userId, nowIso) {
+      let count = 0;
+      for (const s of sessions.values()) {
+        if (s.userId === userId && !s.revokedAt) {
+          s.revokedAt = nowIso;
+          count += 1;
+        }
+      }
+      return count;
     },
   };
 
@@ -279,6 +430,8 @@ export function createMemoryRepositories(): Repositories {
 
   return {
     users: userRepo,
+    codes: codeRepo,
+    sessions: sessionRepo,
     food: foodRepo,
     activity: activityRepo,
     listings: listingRepo,

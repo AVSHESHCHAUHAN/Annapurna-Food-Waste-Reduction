@@ -9,12 +9,16 @@
 export class ApiError extends Error {
   readonly status: number;
   readonly field?: string;
+  /** Machine-readable reason, for the few cases where the app must react
+   *  differently (e.g. `email_unverified` opens the code screen). */
+  readonly code?: string;
 
-  constructor(message: string, status = 400, field?: string) {
+  constructor(message: string, status = 400, field?: string, code?: string) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.field = field;
+    this.code = code;
   }
 
   static badRequest(message: string, field?: string) {

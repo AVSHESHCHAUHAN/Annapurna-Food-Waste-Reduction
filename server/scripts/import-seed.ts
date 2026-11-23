@@ -7,8 +7,10 @@ import { connectMongo } from '../src/db/mongo/index.js';
 import {
   ActivityModel,
   ClaimModel,
+  CodeModel,
   FoodModel,
   ListingModel,
+  SessionModel,
   UserModel,
 } from '../src/db/mongo/models.js';
 
@@ -62,7 +64,7 @@ async function main() {
    * truth — rather than repeated here by hand and allowed to drift.
    */
   console.log('Indexes…');
-  for (const Model of [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel]) {
+  for (const Model of [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel, CodeModel, SessionModel]) {
     await Model.createCollection().catch(() => {}); // already exists: fine
     await Model.createIndexes();
     console.log(`  ${Model.collection.collectionName.padEnd(12)} ok`);

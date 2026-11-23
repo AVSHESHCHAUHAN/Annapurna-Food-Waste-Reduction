@@ -1,11 +1,16 @@
 import mongoose from 'mongoose';
 import { env } from '../../config/env.js';
-import { ActivityModel, ClaimModel, FoodModel, ListingModel, UserModel } from './models.js';
+import { ActivityModel, ClaimModel, CodeModel, FoodModel, ListingModel, SessionModel, UserModel } from './models.js';
 import {
   DUPLICATE_OPEN_CLAIM,
   type ActivityRepository,
   type ClaimRepository,
+  type CodePurpose,
+  type CodeRepository,
   type FoodRepository,
+  type OneTimeCode,
+  type Session,
+  type SessionRepository,
   type ListingRepository,
   type Repositories,
   type UserRepository,
@@ -103,7 +108,39 @@ function toUser(doc: Lean): StoredUser {
     // password, and the difference between "no password" and "field missing"
     // is the difference between a safe sign-in check and a broken one.
     passwordHash: (doc.passwordHash as string | null) ?? null,
+    // A record from before phase 1 has none of these: it reads as unverified
+    // (must prove the address before signing in), English, version 0.
+    emailVerified: doc.emailVerified === true,
+    language: doc.language === 'hi' ? 'hi' : 'en',
+    tokenVersion: Number.isInteger(doc.tokenVersion) ? (doc.tokenVersion as number) : 0,
   } as unknown as StoredUser);
+}
+
+function toCode(doc: Lean): OneTimeCode {
+  return compact({
+    id: id(doc._id),
+    userId: id(doc.userId),
+    purpose: doc.purpose as CodePurpose,
+    codeHash: String(doc.codeHash),
+    attempts: Number(doc.attempts ?? 0),
+    expiresAt: String(doc.expiresAt),
+    consumedAt: (doc.consumedAt as string | null) ?? undefined,
+    createdAt: String(doc.createdAt),
+  } as unknown as OneTimeCode);
+}
+
+function toSession(doc: Lean): Session {
+  return compact({
+    id: id(doc._id),
+    userId: id(doc.userId),
+    refreshHash: String(doc.refreshHash),
+    previousHash: (doc.previousHash as string | null) ?? undefined,
+    userAgent: doc.userAgent as string | undefined,
+    createdAt: String(doc.createdAt),
+    lastUsedAt: String(doc.lastUsedAt),
+    expiresAt: String(doc.expiresAt),
+    revokedAt: (doc.revokedAt as string | null) ?? undefined,
+  } as unknown as Session);
 }
 
 function toFood(doc: Lean): FoodItem {
@@ -247,6 +284,128 @@ export function createMongoRepositories(): Repositories {
         { new: true }
       ).lean<Lean>();
       return doc ? toUser(doc) : null;
+    },
+
+    async replaceUnverified(userId, input) {
+      if (!isObjectId(userId)) return null;
+      const set = compact(input as unknown as Record<string, unknown>);
+      const unset = Object.fromEntries(
+        (['phone', 'businessName', 'registrationId'] as const).filter((k) => input[k] === undefined).map((k) => [k, 1])
+      );
+      // Guard and write in one update: a concurrent verification by the real
+      // owner makes this match nothing.
+      const doc = await UserModel.findOneAndUpdate(
+        { _id: userId, emailVerified: { $ne: true } },
+        { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
+        { new: true }
+      ).lean<Lean>();
+      return doc ? toUser(doc) : null;
+    },
+
+    async markEmailVerified(userId) {
+      if (!isObjectId(userId)) return null;
+      const doc = await UserModel.findByIdAndUpdate(userId, { $set: { emailVerified: true } }, { new: true }).lean<Lean>();
+      return doc ? toUser(doc) : null;
+    },
+
+    async setPassword(userId, passwordHash) {
+      if (!isObjectId(userId)) return null;
+      const doc = await UserModel.findByIdAndUpdate(
+        userId,
+        { $set: { passwordHash, emailVerified: true }, $inc: { tokenVersion: 1 } },
+        { new: true }
+      ).lean<Lean>();
+      return doc ? toUser(doc) : null;
+    },
+
+    async bumpTokenVersion(userId) {
+      if (!isObjectId(userId)) return null;
+      const doc = await UserModel.findByIdAndUpdate(userId, { $inc: { tokenVersion: 1 } }, { new: true }).lean<Lean>();
+      return doc ? toUser(doc) : null;
+    },
+
+    async verifyViaGoogle(userId) {
+      if (!isObjectId(userId)) return null;
+      const cleared = await UserModel.findOneAndUpdate(
+        { _id: userId, emailVerified: { $ne: true } },
+        { $set: { emailVerified: true, passwordHash: null }, $inc: { tokenVersion: 1 } },
+        { new: true }
+      ).lean<Lean>();
+      if (cleared) return toUser(cleared);
+      const doc = await UserModel.findById(userId).lean<Lean>();
+      return doc ? toUser(doc) : null;
+    },
+  };
+
+  const codes: CodeRepository = {
+    async issue({ userId, purpose, codeHash, expiresAt, nowIso }) {
+      await CodeModel.updateMany({ userId, purpose, consumedAt: null }, { $set: { consumedAt: nowIso } });
+      const created = await CodeModel.create({ userId, purpose, codeHash, attempts: 0, expiresAt, createdAt: nowIso });
+      return toCode(created.toObject() as Lean);
+    },
+
+    async countIssuedSince(userId, purpose, sinceIso) {
+      if (!isObjectId(userId)) return 0;
+      return CodeModel.countDocuments({ userId, purpose, createdAt: { $gte: sinceIso } });
+    },
+
+    async recordAttempt(userId, purpose, nowIso, maxAttempts) {
+      if (!isObjectId(userId)) return null;
+      const doc = await CodeModel.findOneAndUpdate(
+        { userId, purpose, consumedAt: null, expiresAt: { $gt: nowIso }, attempts: { $lt: maxAttempts } },
+        { $inc: { attempts: 1 } },
+        { new: true, sort: { createdAt: -1 } }
+      ).lean<Lean>();
+      return doc ? toCode(doc) : null;
+    },
+
+    async consume(userId, codeId, nowIso) {
+      if (!isObjectId(userId) || !isObjectId(codeId)) return false;
+      const result = await CodeModel.updateOne({ _id: codeId, userId, consumedAt: null }, { $set: { consumedAt: nowIso } });
+      return result.modifiedCount === 1;
+    },
+  };
+
+  const sessions: SessionRepository = {
+    async create({ userId, refreshHash, expiresAt, userAgent, nowIso }) {
+      const created = await SessionModel.create({
+        userId,
+        refreshHash,
+        ...(userAgent ? { userAgent } : {}),
+        createdAt: nowIso,
+        lastUsedAt: nowIso,
+        expiresAt,
+      });
+      return toSession(created.toObject() as Lean);
+    },
+
+    async rotate(oldHash, newHash, nowIso, expiresAt) {
+      const doc = await SessionModel.findOneAndUpdate(
+        { refreshHash: oldHash, revokedAt: null, expiresAt: { $gt: nowIso } },
+        { $set: { refreshHash: newHash, previousHash: oldHash, lastUsedAt: nowIso, expiresAt } },
+        { new: true }
+      ).lean<Lean>();
+      return doc ? toSession(doc) : null;
+    },
+
+    async findByPreviousHash(hash) {
+      const doc = await SessionModel.findOne({ previousHash: hash }).lean<Lean>();
+      return doc ? toSession(doc) : null;
+    },
+
+    async revokeByHash(hash, nowIso) {
+      await SessionModel.updateOne({ refreshHash: hash, revokedAt: null }, { $set: { revokedAt: nowIso } });
+    },
+
+    async revoke(userId, sessionId, nowIso) {
+      if (!isObjectId(userId) || !isObjectId(sessionId)) return;
+      await SessionModel.updateOne({ _id: sessionId, userId, revokedAt: null }, { $set: { revokedAt: nowIso } });
+    },
+
+    async revokeAllForUser(userId, nowIso) {
+      if (!isObjectId(userId)) return 0;
+      const result = await SessionModel.updateMany({ userId, revokedAt: null }, { $set: { revokedAt: nowIso } });
+      return result.modifiedCount;
     },
   };
 
@@ -466,5 +625,5 @@ export function createMongoRepositories(): Repositories {
     },
   };
 
-  return { users, food, activity, listings, claims, kind: 'mongo' };
+  return { users, codes, sessions, food, activity, listings, claims, kind: 'mongo' };
 }

@@ -160,7 +160,9 @@ than silently falling back to storing base64.
 
 | Route | Status |
 |---|---|
-| `POST /v1/auth/register` `login` `google` `forgot-password` | Done |
+| `POST /v1/auth/register` `verify-email` `resend-code` `login` `google` | Done — sign-up needs the emailed code |
+| `POST /v1/auth/forgot-password` `reset-password` | Done — real code, signs out every device |
+| `POST /v1/auth/refresh` `logout` `logout-all` | Done — 15-min access token, 30-day rotating httpOnly cookie |
 | `GET` `PATCH /v1/auth/me` | Done |
 | `GET` `POST /v1/inventory`, `GET` `PATCH` `DELETE /v1/inventory/:id` | Done |
 | `GET /v1/inventory/activity` | Done |

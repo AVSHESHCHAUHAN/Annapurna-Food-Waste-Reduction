@@ -31,6 +31,30 @@ function optional(name: string, fallback = ''): string {
   return process.env[name]?.trim() || fallback;
 }
 
+function list(value: string): string[] {
+  return value
+    .split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
+/**
+ * How emails are sent. Only `log` exists until phase 1 step 1.3 adds Azure
+ * Communication Services. `log` prints codes to the server log, so it can
+ * never run in production: anyone reading the logs could sign in as anyone.
+ */
+function emailProvider(): 'log' {
+  const value = optional('EMAIL_PROVIDER', 'log');
+  if (value !== 'log') throw new Error(`EMAIL_PROVIDER "${value}" is not supported yet. Use "log" in development.`);
+  if (isProduction) {
+    throw new Error(
+      'EMAIL_PROVIDER=log prints sign-in codes to the log and is refused in production. ' +
+        'A real email service arrives in phase 1 step 1.3.'
+    );
+  }
+  return value;
+}
+
 /**
  * A development-only signing key.
  *
@@ -64,13 +88,16 @@ export const env = {
   mongodbDb: optional('MONGODB_DB', 'resqfood'),
 
   jwtSecret: process.env.JWT_SECRET?.trim() || devOnlyJwtSecret(),
-  jwtExpiresIn: optional('JWT_EXPIRES_IN', '30d'),
 
-  /** Comma-separated. Empty allows everything, which production forbids. */
-  corsOrigins: optional('CORS_ORIGINS')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean),
+  /**
+   * Browser origins allowed to call the API with credentials (the sign-in
+   * cookie). Comma-separated, exact matches. Required in production: an
+   * empty list there would let any website use a signed-in visitor's cookie.
+   * In development an empty list allows only this machine (localhost).
+   */
+  corsOrigins: list(isProduction ? required('CORS_ORIGINS') : optional('CORS_ORIGINS')),
+
+  emailProvider: emailProvider(),
 
   /** Verifies Google ID tokens server-side. The app only ever holds the client ID. */
   googleClientIds: optional('GOOGLE_CLIENT_IDS')
@@ -94,6 +121,8 @@ export function describeStartup(): string {
     `env      ${env.nodeEnv}`,
     `store    ${store}`,
     `auth     ${process.env.JWT_SECRET ? 'JWT_SECRET set' : 'throwaway dev key'}`,
+    `email    ${env.emailProvider === 'log' ? 'log — codes are printed here, nothing is sent' : env.emailProvider}`,
+    `origins  ${env.corsOrigins.length ? env.corsOrigins.join(', ') : 'localhost only (development)'}`,
     `google   ${env.googleClientIds.length ? `${env.googleClientIds.length} client id(s)` : 'not configured'}`,
     `sms      ${env.smsApiKey ? 'configured' : 'not configured — OTP codes go to the console'}`,
     `ai       ${env.aiApiKey ? env.aiProvider : 'not configured'}`,
