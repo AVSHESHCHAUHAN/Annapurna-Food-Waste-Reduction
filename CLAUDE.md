@@ -17,7 +17,7 @@ full plan is [`docs/PLAN.md`](docs/PLAN.md). Read it first.**
 | Volunteer | Picks up and delivers (v2) |
 | Admin | Verifies, moderates, reports |
 
-Listings are visible within 11 km, nearest first. The goal is a real app, not
+Listings are visible within a chosen radius (3/5/8/11/14 km, default 8, **max 14**), nearest first. The goal is a real app, not
 a demo: a button that shows fake data is worse than no button.
 
 ## Layout
@@ -127,7 +127,7 @@ generator. Never a third.
 - App: `npm run web:preview`, then screenshot at 390×844 in light AND dark
   and actually look at the images.
 - Prove things: measure contrast, temporarily `throw` in a mock to see the
-  error state, prove a radius filter excludes (count at 11 km vs 25 km).
+  error state, prove a radius filter excludes (count at 8 km vs 14 km).
 - Mutation-check new tests: break the guard, confirm a test fails, revert.
 
 ## Already fixed — do not reintroduce

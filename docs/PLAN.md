@@ -75,7 +75,7 @@ and act after food is already wasted. Annapurna:
 - Food safety checklist + declaration checkbox before posting
 
 **Finding**
-- List + map, nearest first, distance filter (default 11 km), food-type filter
+- List + map, nearest first, distance filter (3–14 km, default 8 km, max 14), food-type filter
 - Only shown if it can be reached before its safe-until time
 
 **Claiming / buying**

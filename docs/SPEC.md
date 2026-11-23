@@ -224,12 +224,12 @@ Every list screen has **four** states: loading, failed (with retry), empty
 | Q3 | Plate leftovers | Never. Untouched food only (checklist item 1) |
 | Q4 | Home donors in v1 | No. Businesses only in v1; homes later |
 | Q5 | Phone numbers | Real number shown after a confirmed claim; no masking service |
-| Q6 | Minimum sale discount | **Pending clarification** (answer was "both") |
+| Q6 | Minimum sale discount | Sale price must be **at least 40% below** the original price, and the original price is always shown |
 | Q7 | Partial claims | Allowed; donor may set min/max per claim |
 | Q8 | Delivery | Pickup only in v1 |
-| Q9 | Pilot city / area | **Pending** |
-| Q10 | Hours per week / deadline | **Pending** |
+| Q9 | Pilot city / area | No fixed city: works anywhere in India; grows where restaurants join. Radius filter 3 / 5 / 8 / 11 / **14 km max**, default 8 km |
+| Q10 | Time available | "13 hrs total" — **pending clarification** (total vs per day/week) |
 | Q11 | Food-safety time limits | Claude researches FSSAI guidance and proposes; admin approves the values |
 | Q12 | Name | **Annapurna** (code still says ResQFood; renamed in phase 0) |
 | Q13 | Monthly budget after credits | **Up to ₹4,000 / month** total (raised from ₹2,000). Do not compromise quality to save money. Every paid service is checked against this in phase 0 |
-| Q14 | NGOs / restaurants lined up | **Pending** |
+| Q14 | NGOs / restaurants lined up | None yet. Onboarding the first ones is part of phase 6 |
