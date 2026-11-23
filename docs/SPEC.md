@@ -230,7 +230,7 @@ Every list screen has **four** states: loading, failed (with retry), empty
 | Q9 | Pilot city / area | No fixed city: works anywhere in India; grows where restaurants join. Radius filter 3 / 5 / 8 / 11 / **14 km max**, default 8 km |
 | Q10 | Time available | No deadline. Build properly, phase by phase |
 | Q11 | Food-safety time limits | Claude researches FSSAI guidance and proposes; admin approves the values |
-| Q12 | Name | **Annapurna** (code still says ResQFood; renamed in phase 0) |
+| Q12 | Name | **Annapurna**. Renamed in the code 2026-11-23; the legacy Expo app and the database keep the old name until they are replaced |
 | Q13 | Monthly budget after credits | **Up to ₹4,000 / month** total (raised from ₹2,000). Do not compromise quality to save money. Every paid service is checked against this in phase 0 |
 | Q14 | NGOs / restaurants lined up | None yet. Onboarding the first ones is part of phase 6 |
 | Q15 | Languages in the first release | **English + Hindi.** Others switched on once a native speaker has reviewed them (§10) |

@@ -1,4 +1,4 @@
-# CLAUDE.md — Annapurna (code still named ResQFood; renamed in phase 0)
+# CLAUDE.md — Annapurna
 
 Food-sharing platform for India. **Direction changed on 2026-11-23 — the
 full plan is [`docs/PLAN.md`](docs/PLAN.md). Read it first.**
@@ -27,7 +27,7 @@ a demo: a button that shows fake data is worse than no button.
 ```
 resqfood/          LEGACY Expo app. Kept until the new web app replaces it.
                    Do not add features here.
-resqfood-server/   the API — Node 22, Express 4, TypeScript, Mongoose 8, zod.
+server/            the API — Node 22, Express 4, TypeScript, Mongoose 8, zod.
                    Evolved, not rewritten (see docs/PLAN.md §11).
 docs/PLAN.md       the plan: roles, versions, OTP design, services, open decisions
 ```
@@ -36,7 +36,9 @@ The new PWA frontend lives in `web/` (React + Vite + TypeScript).
 Rules below that name Expo paths apply to the legacy app only; the
 principle behind each applies to the new one.
 
-Database: **Azure DocumentDB (Cosmos DB for MongoDB vCore)**, free tier.
+Database: **Azure DocumentDB (Cosmos DB for MongoDB vCore)**, free tier. The
+database is still named `resqfood` (and `resqfood_test`): renamed with a fresh
+import when the new data model lands in phase 2, never silently.
 API hosting: Azure App Service (Linux, Node 22). Photos: Azure Blob Storage.
 Web hosting: **Azure Static Web Apps, Free plan** — `main` deploys to
 production (https://agreeable-stone-0ae9ae300.5.azurestaticapps.net), every
@@ -54,7 +56,7 @@ never SMS. Push: Web Push (legacy app: Expo push).
 
 ```bash
 # Server — both must pass before any commit
-cd resqfood-server && npm run typecheck && npm test
+cd server && npm run typecheck && npm test
 
 # Web app (the product) — all three must pass before any commit
 cd web && npm run typecheck && npm test && npm run build
@@ -80,7 +82,10 @@ The server with no `MONGODB_URI` uses an in-memory store (refused in production)
 - Never say something is finished unless it is wired up end to end.
 - Do not guess API shapes, pricing or library behaviour. Look it up or say
   you are unsure.
-- `main` is always green. Each step goes on its own branch.
+- `main` is always green and is production (it deploys on merge).
+- Each step gets its own pull request, opened by Claude. The pull request's
+  preview address is where the user tries the step; they say "merge", and
+  Claude merges once every check is green (agreed 2026-11-23).
 
 ## Rules — each one exists because breaking it caused a real bug
 

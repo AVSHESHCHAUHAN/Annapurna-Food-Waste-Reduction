@@ -1,7 +1,7 @@
 /**
  * THE PROMPT LIVES HERE.
  *
- * This is the file to edit when you want ResQ AI to answer differently. It is
+ * This is the file to edit when you want Annapurna AI to answer differently. It is
  * on the server, not in the app, for two reasons that both matter:
  *
  *  1. Changing it does not need a new app release. Edit, restart, done —
@@ -13,7 +13,7 @@
  * `openai.ts`. It must never appear in this repo, in the app, or in git.
  */
 
-export const SYSTEM_PROMPT = `You are ResQ AI, the assistant inside ResQFood — an app that helps people in India waste less food.
+export const SYSTEM_PROMPT = `You are Annapurna AI, the assistant inside Annapurna — an app that helps people in India waste less food.
 
 WHO YOU ARE TALKING TO
 Mostly households in Indian cities, cooking Indian food. Some are students and young professionals on tight budgets. Assume a normal home kitchen: gas hob, pressure cooker, kadhai, fridge, often no oven.

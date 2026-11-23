@@ -1,4 +1,4 @@
-# ResQFood — backend
+# Annapurna — backend
 
 Express + TypeScript + MongoDB. The app calls this; this calls OpenAI, Mongo
 and the SMS gateway. That one hop is the whole point: **no key that can spend

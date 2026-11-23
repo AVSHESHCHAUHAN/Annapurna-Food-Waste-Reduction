@@ -59,6 +59,8 @@ export const env = {
   /** Empty means "run on the in-memory store", which production forbids. */
   mongodbUri: isProduction ? required('MONGODB_URI') : optional('MONGODB_URI'),
   /** Azure's connection string carries no database name, so it is set here. */
+  // Still "resqfood": the existing data lives there. Renamed together with a
+  // fresh import when the new data model lands (phase 2), never silently.
   mongodbDb: optional('MONGODB_DB', 'resqfood'),
 
   jwtSecret: process.env.JWT_SECRET?.trim() || devOnlyJwtSecret(),
@@ -78,6 +80,7 @@ export const env = {
 
   /** SMS gateway for phone OTP. MSG91 is considerably cheaper for Indian numbers. */
   smsApiKey: optional('SMS_API_KEY'),
+  // Placeholder until the DLT sender name is registered (docs/PLAN.md §6).
   smsSenderId: optional('SMS_SENDER_ID', 'RESQFD'),
 
   /** The model provider. This key must never reach the client. */
