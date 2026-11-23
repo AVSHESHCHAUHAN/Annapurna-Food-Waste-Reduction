@@ -3,7 +3,9 @@
 Food-sharing platform for India. **Direction changed on 2026-11-23 — the
 full plan is [`docs/PLAN.md`](docs/PLAN.md). Read it first.**
 
-- An installable web app (PWA), phone and laptop.
+- An installable web app (PWA), phone first, also laptop. Listed on the
+  Play Store before launch (same app). Design approved 2026-11-23.
+- English + Hindi at launch; more Indian languages once reviewed.
 - Every listing is **either a donation or a sale**, chosen at posting.
   Donations go only to verified NGOs; sales only from FSSAI-verified
   businesses, to any buyer. Homes donate, never sell.
@@ -30,7 +32,7 @@ resqfood-server/   the API — Node 22, Express 4, TypeScript, Mongoose 8, zod.
 docs/PLAN.md       the plan: roles, versions, OTP design, services, open decisions
 ```
 
-The new PWA frontend is not created yet; its stack is an open decision.
+The new PWA frontend lives in `web/` (React + Vite + TypeScript).
 Rules below that name Expo paths apply to the legacy app only; the
 principle behind each applies to the new one.
 

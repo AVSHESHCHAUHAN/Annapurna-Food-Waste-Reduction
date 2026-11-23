@@ -233,7 +233,9 @@ Every list screen has **four** states: loading, failed (with retry), empty
 | Q12 | Name | **Annapurna** (code still says ResQFood; renamed in phase 0) |
 | Q13 | Monthly budget after credits | **Up to ₹4,000 / month** total (raised from ₹2,000). Do not compromise quality to save money. Every paid service is checked against this in phase 0 |
 | Q14 | NGOs / restaurants lined up | None yet. Onboarding the first ones is part of phase 6 |
-| Q15 | Languages in the first release | **Pending** — see §10 |
+| Q15 | Languages in the first release | **English + Hindi.** Others switched on once a native speaker has reviewed them (§10) |
+| Q17 | Website or native app | **Installable website (PWA)**; Play Store listing of the same app before launch |
+| Q18 | Design | **Approved** 2026-11-23 (colours, type, cards, tracking, forms, bottom menu). Buttons stay green |
 | Q16 | Logo | Pot of rice held by two hands (§11) |
 
 ---
@@ -279,5 +281,5 @@ Many users read neither English nor Hindi. So:
   round safe area.
 - Before trademark registration or print use: have a designer redraw it as
   a clean vector, and run a reverse image search for look-alikes.
-- Interface colours (pending approval): green = donations and main
-  actions, saffron = sales. The logo's saffron matches the sale colour.
+- Interface colours (approved): green = donations and main actions,
+  saffron = sales. The logo's saffron matches the sale colour.

@@ -263,10 +263,9 @@ Exact library versions are chosen and checked at phase 0, not guessed here.
 
 ## 11. Open decisions
 
-1. **Frontend stack for the PWA.** Proposal: React + Vite + TypeScript +
-   a PWA plugin, written fresh. Alternative: keep the Expo app and use its
-   web build. Expo's web output is not the strongest PWA base; fresh React
-   is simpler for a web-first product.
+1. ~~Frontend stack~~ **Decided 2026-11-23:** installable website (PWA),
+   React + Vite + TypeScript, written fresh in `web/`. Play Store listing of
+   the same app before launch.
 2. **What happens to the existing code.** `resqfood/` (Expo app) and
    `resqfood-server/` stay until replaced. Proposal: build the new web app
    fresh; evolve the server rather than rewrite it — its atomic booking,
