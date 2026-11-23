@@ -215,6 +215,21 @@ Every list screen has **four** states: loading, failed (with retry), empty
 
 ---
 
-## 9. Open questions (answers go into this file)
+## 9. Decisions (answered 2026-11-23)
 
-See the list in the chat reply of 2026-11-23; recorded here once answered.
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Who confirms a claim | First come, first served; no donor approval. `requested` status unused in v1 |
+| Q2 | Unclaimed donation near expiry | Stays NGO-only in v1 |
+| Q3 | Plate leftovers | Never. Untouched food only (checklist item 1) |
+| Q4 | Home donors in v1 | No. Businesses only in v1; homes later |
+| Q5 | Phone numbers | Real number shown after a confirmed claim; no masking service |
+| Q6 | Minimum sale discount | **Pending clarification** (answer was "both") |
+| Q7 | Partial claims | Allowed; donor may set min/max per claim |
+| Q8 | Delivery | Pickup only in v1 |
+| Q9 | Pilot city / area | **Pending** |
+| Q10 | Hours per week / deadline | **Pending** |
+| Q11 | Food-safety time limits | Claude researches FSSAI guidance and proposes; admin approves the values |
+| Q12 | Name | **Annapurna** (code still says ResQFood; renamed in phase 0) |
+| Q13 | Monthly budget after credits | **₹2,000 / month** total. Every paid service is checked against this in phase 0 |
+| Q14 | NGOs / restaurants lined up | **Pending** |

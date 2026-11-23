@@ -1,4 +1,4 @@
-# CLAUDE.md — Annapurna (ResQFood)
+# CLAUDE.md — Annapurna (code still named ResQFood; renamed in phase 0)
 
 Food-sharing platform for India. **Direction changed on 2026-11-23 — the
 full plan is [`docs/PLAN.md`](docs/PLAN.md). Read it first.**
@@ -108,7 +108,7 @@ The server with no `MONGODB_URI` uses an in-memory store (refused in production)
 2. Create indexes **before** importing data (`import-seed.ts` does this,
    reading the list from `models.ts`).
 3. Cosmos transactions are limited — see above.
-4. Must stay affordable after credits run out. Free tier first.
+4. Must stay under **₹2,000/month** in total after credits run out. Free tier first.
 
 ## The silent killer
 
