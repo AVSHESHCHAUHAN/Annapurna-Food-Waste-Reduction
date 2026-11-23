@@ -231,5 +231,5 @@ Every list screen has **four** states: loading, failed (with retry), empty
 | Q10 | Hours per week / deadline | **Pending** |
 | Q11 | Food-safety time limits | Claude researches FSSAI guidance and proposes; admin approves the values |
 | Q12 | Name | **Annapurna** (code still says ResQFood; renamed in phase 0) |
-| Q13 | Monthly budget after credits | **₹2,000 / month** total. Every paid service is checked against this in phase 0 |
+| Q13 | Monthly budget after credits | **Up to ₹4,000 / month** total (raised from ₹2,000). Do not compromise quality to save money. Every paid service is checked against this in phase 0 |
 | Q14 | NGOs / restaurants lined up | **Pending** |
