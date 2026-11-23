@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { focusFirst, useErrorText, useFieldText, useSubmit } from '../../auth/useSubmit';
-import { normaliseCode, validateReset, type FieldErrors } from '../../auth/validate';
+import { clearField, normaliseCode, validateReset, type FieldErrors } from '../../auth/validate';
 import { Field, FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { authApi } from '../../services/api/auth';
@@ -51,7 +51,10 @@ export function ResetPasswordPage() {
             autoCapitalize="none"
             spellCheck={false}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+            setEmail(e.target.value);
+            setErrors(clearField('email'));
+          }}
             error={fieldText(errors, 'email')}
           />
         )}
@@ -63,7 +66,10 @@ export function ResetPasswordPage() {
           maxLength={9}
           className="text-h2 tracking-[0.3em]"
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={(e) => {
+            setCode(e.target.value);
+            setErrors(clearField('code'));
+          }}
           error={fieldText(errors, 'code')}
         />
         <Field
@@ -73,7 +79,10 @@ export function ResetPasswordPage() {
           autoComplete="new-password"
           hint={t('auth.fields.passwordHint')}
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setErrors(clearField('password'));
+          }}
           error={fieldText(errors, 'password')}
         />
         <label className="flex min-h-touch items-center gap-3">

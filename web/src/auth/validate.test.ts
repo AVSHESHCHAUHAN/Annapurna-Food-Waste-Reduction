@@ -45,3 +45,12 @@ describe('log-in, code and reset rules', () => {
     expect(validateReset({ email: 'a@b.co', code: '123456', password: 'short' }).password).toBe('passwordShort');
   });
 });
+
+describe('fixing a field clears its error', () => {
+  it('removes only that field, and keeps the same object when nothing changes', async () => {
+    const { clearField } = await import('./validate');
+    const errors = { email: 'emailInvalid' as const, password: 'passwordShort' as const };
+    expect(clearField('email')(errors)).toEqual({ password: 'passwordShort' });
+    expect(clearField('name')(errors)).toBe(errors);
+  });
+});

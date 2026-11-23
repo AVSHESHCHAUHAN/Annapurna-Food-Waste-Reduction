@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { focusFirst, useErrorText, useFieldText, useSubmit } from '../../auth/useSubmit';
-import { validateEmailOnly, type FieldErrors } from '../../auth/validate';
+import { clearField, validateEmailOnly, type FieldErrors } from '../../auth/validate';
 import { Field, FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { authApi } from '../../services/api/auth';
@@ -46,7 +46,10 @@ export function ForgotPasswordPage() {
           autoCapitalize="none"
           spellCheck={false}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setErrors(clearField('email'));
+          }}
           error={fieldText(errors, 'email')}
         />
         {error && <FormAlert>{errorText(error)}</FormAlert>}

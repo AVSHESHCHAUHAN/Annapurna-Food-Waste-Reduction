@@ -80,6 +80,7 @@ npm run admin:grant -- someone@example.com [--revoke]   # real database
 cd web && npm run typecheck && npm test && npm run build
 npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 22 phone checks + screenshots (needs Playwright)
+node scripts/verify-auth.cjs       # 19 sign-in checks against a real local server (see its header)
 
 # Legacy Expo app — no new features
 cd resqfood && npm run typecheck
@@ -90,6 +91,10 @@ Adding a package to `web/`: use `npx npm@12.2.2 install …`. npm 10 crashes
 optional peers. `npm ci` with npm 10 (CI) reads the lockfile and works.
 
 `EXPO_PUBLIC_DEMO_MODE=true` runs the app entirely on-device with mock data.
+Web: `VITE_DEMO_MODE=true` does the same, with a banner on every screen.
+Pull-request previews build with it (they are a different site from the
+server, so its cookie can't reach them); `main` builds with
+`VITE_API_URL=https://api.annapurna.my.id` (`deploy-web.yml`).
 The server with no `MONGODB_URI` uses an in-memory store (refused in production).
 
 ## How to work with us

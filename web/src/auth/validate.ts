@@ -20,6 +20,16 @@ export type FieldErrors = Partial<Record<FieldName, FieldError>>;
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+/** For onChange: once a field is edited, its old error goes away. */
+export const clearField =
+  (field: FieldName) =>
+  (prev: FieldErrors): FieldErrors => {
+    if (!prev[field]) return prev;
+    const next = { ...prev };
+    delete next[field];
+    return next;
+  };
+
 export const normaliseCode = (code: string) => code.replace(/\s+/g, '');
 
 function email(value: string): FieldError | undefined {

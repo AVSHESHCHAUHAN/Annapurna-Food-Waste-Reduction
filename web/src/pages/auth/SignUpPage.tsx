@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { focusFirst, useErrorText, useFieldText, useSubmit } from '../../auth/useSubmit';
-import { validateSignUp, type FieldErrors } from '../../auth/validate';
+import { clearField, validateSignUp, type FieldErrors } from '../../auth/validate';
 import { Field, FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { authApi } from '../../services/api/auth';
@@ -26,8 +26,10 @@ export function SignUpPage() {
 
   if (status === 'signedIn') return <Navigate to="/account" replace />;
 
-  const update = (key: Exclude<keyof Form, 'accountType'>) => (e: { target: { value: string } }) =>
+  const update = (key: Exclude<keyof Form, 'accountType'>) => (e: { target: { value: string } }) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
+    setErrors(clearField(key));
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -67,7 +69,10 @@ export function SignUpPage() {
                 name="accountType"
                 value={type}
                 checked={form.accountType === type}
-                onChange={() => setForm((f) => ({ ...f, accountType: type }))}
+                onChange={() => {
+                  setForm((f) => ({ ...f, accountType: type }));
+                  setErrors(clearField('businessName'));
+                }}
                 className="mt-1 size-5 shrink-0 accent-primary"
               />
               <span>

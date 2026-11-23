@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { focusFirst, useErrorText, useFieldText, useSubmit } from '../../auth/useSubmit';
-import { validateLogIn, type FieldErrors } from '../../auth/validate';
+import { clearField, validateLogIn, type FieldErrors } from '../../auth/validate';
 import { Field, FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { authApi } from '../../services/api/auth';
@@ -60,7 +60,10 @@ export function LogInPage() {
           autoCapitalize="none"
           spellCheck={false}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setErrors(clearField('email'));
+          }}
           error={fieldText(errors, 'email')}
         />
         <Field
@@ -69,7 +72,10 @@ export function LogInPage() {
           type={showPassword ? 'text' : 'password'}
           autoComplete="current-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setErrors(clearField('password'));
+          }}
           error={fieldText(errors, 'password')}
         />
         <label className="flex min-h-touch items-center gap-3">

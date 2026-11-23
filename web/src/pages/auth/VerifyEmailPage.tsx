@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { focusFirst, useErrorText, useFieldText, useSubmit } from '../../auth/useSubmit';
-import { normaliseCode, validateCode, type FieldErrors } from '../../auth/validate';
+import { clearField, normaliseCode, validateCode, type FieldErrors } from '../../auth/validate';
 import { Field, FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { authApi } from '../../services/api/auth';
@@ -83,7 +83,10 @@ export function VerifyEmailPage() {
             autoCapitalize="none"
             spellCheck={false}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+            setEmail(e.target.value);
+            setErrors(clearField('email'));
+          }}
             error={fieldText(errors, 'email')}
           />
         )}
@@ -95,7 +98,10 @@ export function VerifyEmailPage() {
           maxLength={9}
           className="text-h2 tracking-[0.3em]"
           value={code}
-          onChange={(e) => setCode(e.target.value)}
+          onChange={(e) => {
+            setCode(e.target.value);
+            setErrors(clearField('code'));
+          }}
           error={fieldText(errors, 'code')}
         />
         {submit.error && <FormAlert>{errorText(submit.error)}</FormAlert>}

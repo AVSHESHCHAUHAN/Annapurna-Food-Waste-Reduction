@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { storage, STORAGE_KEYS } from '../lib/storage';
 import { authApi } from '../services/api/auth';
 import { createSessionStore } from '../services/api/session';
 import { AuthError, type AuthSession, type User } from '../services/api/types';
@@ -11,15 +12,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  // On start, the refresh cookie (if any) says whether this person is signed in.
+  // On start, the refresh cookie (if any) says whether this person is signed
+  // in. Only asked on a device that has signed in before: everyone else is
+  // simply signed out, with no request at all.
   useEffect(() => {
     let alive = true;
+    if (storage.get(STORAGE_KEYS.hasSession) !== '1') {
+      setStatus('signedOut');
+      return;
+    }
     sessions
       .restore()
       .then((session) => {
         if (!alive) return;
         setUser(session?.user ?? null);
         setStatus(session ? 'signedIn' : 'signedOut');
+        if (!session) storage.set(STORAGE_KEYS.hasSession, '0');
       })
       .catch(() => {
         if (alive) setStatus('failed');
@@ -31,12 +39,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signedIn = useCallback((session: AuthSession) => {
     sessions.set(session);
+    storage.set(STORAGE_KEYS.hasSession, '1');
     setUser(session.user);
     setStatus('signedIn');
   }, []);
 
   const signedOut = useCallback(() => {
     sessions.clear();
+    storage.set(STORAGE_KEYS.hasSession, '0');
     setUser(null);
     setStatus('signedOut');
   }, []);
