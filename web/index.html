@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Updated at runtime from the --bg token whenever the theme changes. -->
+    <meta name="theme-color" content="#F8FAF8" />
+    <meta name="description" content="Annapurna — extra food, shared before it goes to waste." />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Annapurna</title>
+    <script>
+      // Set the theme before the first paint so dark mode never flashes
+      // white. Same rule as src/theme/theme.ts (resolveTheme), which takes
+      // over once the app loads. Storage can be blocked: fall back to system.
+      (function () {
+        var saved = null;
+        try { saved = window.localStorage.getItem('annapurna.theme'); } catch (e) {}
+        var dark = saved === 'dark' ||
+          (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

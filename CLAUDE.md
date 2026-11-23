@@ -46,11 +46,18 @@ SMS/OTP: MSG91 (pending DLT + price check). Push: Web Push (legacy app: Expo pus
 # Server — both must pass before any commit
 cd resqfood-server && npm run typecheck && npm test
 
-# App
+# Web app (the product) — all three must pass before any commit
+cd web && npm run typecheck && npm test && npm run build
+npm run preview                    # serves the production build on :8900
+node scripts/verify-phone.cjs      # 22 phone checks + screenshots (needs Playwright)
+
+# Legacy Expo app — no new features
 cd resqfood && npm run typecheck
-npm run web:preview      # builds web into ./dist and serves it on :8900
-npx expo start           # phone, via Expo Go
 ```
+
+Adding a package to `web/`: use `npx npm@12.2.2 install …`. npm 10 crashes
+(`Cannot read properties of null (reading 'edgesOut')`) resolving vitest's
+optional peers. `npm ci` with npm 10 (CI) reads the lockfile and works.
 
 `EXPO_PUBLIC_DEMO_MODE=true` runs the app entirely on-device with mock data.
 The server with no `MONGODB_URI` uses an in-memory store (refused in production).
@@ -129,8 +136,11 @@ generator. Never a third.
   real cluster, by `npm run db:check` and `npm run test:mongo` (database
   `resqfood_test`). The cloud sandbox cannot reach the database; those two
   run on a developer machine.
-- App: `npm run web:preview`, then screenshot at 390×844 in light AND dark
-  and actually look at the images.
+- Web: `npm run build && npm run preview`, then `node scripts/verify-phone.cjs`
+  and actually look at the screenshots (390×844, light AND dark, English AND
+  Hindi). Test offline in a browser context with no DevTools session
+  attached: an attached session stops Playwright's offline switch from
+  reaching the page, so "works offline" passes without ever being offline.
 - Prove things: measure contrast, temporarily `throw` in a mock to see the
   error state, prove a radius filter excludes (count at 8 km vs 14 km).
 - Mutation-check new tests: break the guard, confirm a test fails, revert.
@@ -139,6 +149,7 @@ generator. Never a third.
 
 | Bug | Fix |
 |---|---|
+| `npm audit`: 4 moderate in workbox-build → glob/minimatch | Build-time only, fixed file patterns. The suggested "fix" downgrades vite-plugin-pwa a major. Revisit when it updates |
 | Skeleton spun forever on failed load | `loading: (loading \|\| !ready) && !error` in `useInventory`/`useMarketplace` |
 | Primary button at 2.28:1 contrast | `green700`, not `green500` |
 | Badge at 3.3:1 | dedicated `badge` / `textOnBadge` tokens |

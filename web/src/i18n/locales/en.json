@@ -1,0 +1,72 @@
+{
+  "app": {
+    "name": "Annapurna",
+    "tagline": "Save food, feed people"
+  },
+  "home": {
+    "heroTitle": "Extra food, shared before it goes to waste",
+    "heroBody": "Restaurants, hostels, caterers and event halls post the food they have left over. Verified NGOs collect donations for free, and anyone nearby can buy surplus food at a discount.",
+    "signupSoon": "Sign-up opens soon.",
+    "howTitle": "How it works",
+    "steps": {
+      "post": {
+        "title": "Post",
+        "body": "A business adds photos, the quantity and how long the food stays safe to eat."
+      },
+      "claim": {
+        "title": "Claim or buy",
+        "body": "Verified NGOs nearby claim donations. Anyone can buy discounted surplus."
+      },
+      "handover": {
+        "title": "Hand over",
+        "body": "At pickup, a short code confirms the food reached the right person."
+      }
+    },
+    "whoTitle": "Who it is for",
+    "who": {
+      "business": {
+        "title": "Businesses",
+        "body": "Donate extra food, or sell it cheaply instead of throwing it away."
+      },
+      "ngo": {
+        "title": "NGOs",
+        "body": "Collect free food for the people you serve."
+      },
+      "everyone": {
+        "title": "Everyone",
+        "body": "Buy good food nearby for less."
+      }
+    }
+  },
+  "language": {
+    "title": "Choose your language",
+    "continue": "Continue",
+    "change": "Change language",
+    "short": "EN",
+    "names": {
+      "en": "English",
+      "hi": "Hindi"
+    }
+  },
+  "theme": {
+    "toDark": "Switch to dark mode",
+    "toLight": "Switch to light mode"
+  },
+  "offline": {
+    "message": "You are offline. Some information may be out of date."
+  },
+  "update": {
+    "message": "A new version of Annapurna is ready.",
+    "action": "Update"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page does not exist or has moved.",
+    "home": "Go to home"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "body": "Please reload the page. If it keeps happening, try again a little later.",
+    "reload": "Reload"
+  }
+}
