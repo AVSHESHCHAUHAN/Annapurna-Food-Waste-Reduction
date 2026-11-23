@@ -32,11 +32,20 @@ const MESSAGES = {
   unverified: `${email} has not verified their email yet. Ask them to finish sign-up first.`,
 } as const;
 
-await connectMongo();
-try {
-  const result = await setAdminByEmail(createMongoRepositories(), email, !revoke);
-  console.log(`\n${MESSAGES[result]}\n`);
-  process.exitCode = result === 'granted' || result === 'revoked' || result === 'unchanged' ? 0 : 1;
-} finally {
-  await disconnectMongo();
+// The server package is CommonJS, so no top-level await: tsx would refuse to
+// run the file at all (tests/scripts.test.ts runs it to make sure).
+async function main(target: string) {
+  await connectMongo();
+  try {
+    const result = await setAdminByEmail(createMongoRepositories(), target, !revoke);
+    console.log(`\n${MESSAGES[result]}\n`);
+    process.exitCode = result === 'granted' || result === 'revoked' || result === 'unchanged' ? 0 : 1;
+  } finally {
+    await disconnectMongo();
+  }
 }
+
+main(email).catch((err: unknown) => {
+  console.error('\nadmin:grant failed:', err instanceof Error ? err.message : err, '\n');
+  process.exitCode = 1;
+});
