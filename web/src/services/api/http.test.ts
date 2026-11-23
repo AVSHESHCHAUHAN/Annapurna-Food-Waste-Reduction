@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ENV } from '../../config/env';
 import { request, toAuthError } from './http';
 import { AuthError } from './types';
 
@@ -29,7 +30,7 @@ describe('request', () => {
     vi.stubGlobal('fetch', fetchMock);
     await request('/v1/auth/register', { body: { email: 'a@b.co' } });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('http://localhost:4000/v1/auth/register');
+    expect(url).toBe(`${ENV.API_URL}/v1/auth/register`);
     expect(init.credentials).toBe('include');
     expect(init.method).toBe('POST');
     expect(init.body).toBe('{"email":"a@b.co"}');
