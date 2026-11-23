@@ -219,6 +219,47 @@ Not needed now: barcode scanning (dropped), AI (v3).
 - Fast on cheap Android phones and weak networks; compress photos before
   upload; OTP entry works on a flaky connection.
 
+## 10a. Phases to first production deployment
+
+Version 1 is delivered in **7 phases (0–6)**. Each phase ends with something
+working on the staging URL that you can try on your phone. Production
+launch is the end of phase 6.
+
+| Phase | Name | Done when |
+|---|---|---|
+| 0 | Foundations | Empty but installable PWA on a staging URL; CI green; Azure budget alert set; DLT registration submitted; theme, Hindi/English, light/dark working |
+| 1 | Accounts + verification | Signup, login, phone OTP, password reset, roles, FSSAI / NGO document upload, admin approval queue, terms + privacy, delete account |
+| 2 | Posting | Full listing form (`SPEC.md` §1), photos to Blob, checklist, drafts, my listings, edit/cancel, auto-expire sweeper |
+| 3 | Finding | List + map, distance and diet filters, nearest first, hidden address, only reachable-in-time food |
+| 4 | Claim, buy, track, hand over | Atomic reservation, statuses + timeline, handover code, cancel, no-show release, push notifications, report button |
+| 5 | n8n alerts | New donation → nearest NGOs, 10-min escalation, end-to-end test with a real phone |
+| 6 | Hardening + launch | Security review, backups, monitoring, error pages, Hindi reviewed by a native speaker, 5–10 NGOs and ~20 donors onboarded, **production deploy** |
+
+After launch: v2 (volunteers, two-point OTP, ratings, event mode, needs,
+WhatsApp) and v3 (AI photo check, certificates, leaderboard, dashboards)
+are planned as phases 7+ once v1 has real users.
+
+## 10b. Proposed stack (pending approval)
+
+| Layer | Choice | Why |
+|---|---|---|
+| Web app | React + TypeScript + Vite | Fast, simple, huge ecosystem |
+| PWA | vite-plugin-pwa (Workbox) | Install prompt, offline shell, update handling |
+| Routing | React Router | Standard |
+| Server data | TanStack Query | Built-in loading / error / empty states, retries, polling |
+| Local state | zustand | Already used; tiny |
+| Forms | react-hook-form + zod | **Same zod schemas shared with the server** |
+| Styling | Tailwind CSS on CSS-variable theme tokens | Light/dark via tokens; no hard-coded colours |
+| Languages | react-i18next | Hindi + English |
+| Map | MapLibre GL or Leaflet + chosen provider | Provider still open |
+| Server | Existing Express + TypeScript + Mongoose + zod | Booking/claim logic already correct |
+| Auth | Short-lived access token + refresh token in an httpOnly cookie | Safer than tokens in browser storage |
+| Jobs | Sweeper inside the API process (expiry, no-show) | No extra service to pay for |
+| Tests | node:test (server), Vitest (web), Playwright (end-to-end) | |
+| Layout | `web/`, `resqfood-server/`, `shared/` (zod schemas, types) | npm workspaces |
+
+Exact library versions are chosen and checked at phase 0, not guessed here.
+
 ## 11. Open decisions
 
 1. **Frontend stack for the PWA.** Proposal: React + Vite + TypeScript +
