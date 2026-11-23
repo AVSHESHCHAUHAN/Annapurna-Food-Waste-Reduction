@@ -153,12 +153,24 @@ types it in.**
 - Each success records time and location → donor's handover record
 - No smartphone: the code goes to the giver by SMS instead
 
-### Password reset
+### Password reset (built in phase 1 step 1.1)
 
-1. User enters email or phone. Response is always "If an account exists, we sent a code."
-2. 6-digit code, hashed, 10 min, 5 attempts, rate-limited per identity and per IP
-3. Correct code → reset token valid ~10 min
-4. New password set → all other sessions logged out
+1. User enters email. Response is always "If an account exists, we sent a code."
+2. 6-digit code, HMAC-hashed, 10 min, 5 attempts, a new code at most once a
+   minute and 5 an hour per account, plus 5 emails an hour per address and
+   20 tries per 15 minutes per IP
+3. The code and the new password go in one request (no separate reset token)
+4. New password set → every device signed out; the address counts as verified
+
+### Sign-up and sessions (built in phase 1 step 1.1)
+
+- Sign-up sends a code; the account cannot sign in until the code is entered.
+  Signing up again with an address nobody has proved replaces the details;
+  a verified address is never touched (its owner gets an email instead).
+- Signed in = a 15-minute access token (body) + a 30-day refresh token in an
+  httpOnly, SameSite=Strict cookie, rotated on every refresh. A replayed old
+  token revokes that device. "Log out everywhere" and a password reset end
+  every device and every access token at once.
 
 ### India SMS blocker
 
@@ -238,6 +250,18 @@ launch is the end of phase 6.
 | 4 | Claim, buy, track, hand over | Atomic reservation, statuses + timeline, handover code, cancel, no-show release, push notifications, report button |
 | 5 | n8n alerts | New donation → nearest NGOs, 10-min escalation, end-to-end test with a real phone |
 | 6 | Hardening + launch | Security review, backups, monitoring, error pages, every launch language reviewed by a native speaker, 5–10 NGOs and ~20 donors onboarded, **production deploy** |
+
+**Status:** phase 0 done 2026-11-23 (live at the Azure address, 22/22 phone
+checks). Phase 1 steps, one pull request each:
+
+| Step | What | Status |
+|---|---|---|
+| 1.1 | Server: email codes, password reset, revocable sessions | In review |
+| 1.2 | Server: roles for the new plan (buyer / business / NGO; admin never self-registered) | |
+| 1.3 | Server online (Azure App Service) + Azure Communication Services Email | Needs: domain decision, Azure resources |
+| 1.4 | Web: sign-up, code, login, reset screens (EN/HI), wired to the live server | |
+| 1.5 | Business/NGO documents + admin approval queue | |
+| 1.6 | Terms, privacy, delete account; Google sign-in if wanted | |
 
 After launch: v2 (volunteers, two-point OTP, ratings, event mode, needs,
 WhatsApp) and v3 (AI photo check, certificates, leaderboard, dashboards)

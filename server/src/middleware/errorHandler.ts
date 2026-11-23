@@ -21,7 +21,11 @@ export function errorHandler(
   _next: NextFunction
 ) {
   if (err instanceof ApiError) {
-    res.status(err.status).json({ message: err.message, ...(err.field ? { field: err.field } : {}) });
+    res.status(err.status).json({
+      message: err.message,
+      ...(err.field ? { field: err.field } : {}),
+      ...(err.code ? { code: err.code } : {}),
+    });
     return;
   }
 

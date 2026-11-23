@@ -12,6 +12,9 @@
 
 export type AccountType = 'consumer' | 'business' | 'ngo';
 
+/** Languages the app and its emails are offered in (docs/SPEC.md §10). */
+export type Language = 'en' | 'hi';
+
 /**
  * Whether we have checked that a business or NGO is who it says it is.
  *
@@ -37,11 +40,22 @@ export type User = {
   verifiedAt?: string;
   verificationDocUrl?: string;
   isAdmin?: boolean;
+  /** True once the person has entered a code sent to this address. Until
+   *  then the account cannot sign in. */
+  emailVerified: boolean;
+  /** Language for emails and, later, notifications. */
+  language: Language;
   createdAt: string;
 };
 
+/**
+ * What a successful sign-in returns. `token` is the short-lived access token
+ * (15 minutes); the long-lived refresh token travels only in an httpOnly
+ * cookie and never appears in a response body.
+ */
 export type AuthSession = {
   token: string;
+  tokenExpiresAt: string;
   user: User;
 };
 
@@ -161,4 +175,11 @@ export type Claim = {
  * Push tokens live here too: they are device addresses, not profile data,
  * and nothing sends them back to the app.
  */
-export type StoredUser = User & { passwordHash: string | null; pushTokens: string[] };
+export type StoredUser = User & {
+  passwordHash: string | null;
+  pushTokens: string[];
+  /** Bumped by "log out everywhere" and by a password reset: every access
+   *  token carries the version it was issued under and stops working when
+   *  this moves on. */
+  tokenVersion: number;
+};

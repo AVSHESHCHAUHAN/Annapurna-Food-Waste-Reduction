@@ -36,7 +36,10 @@ The new PWA frontend lives in `web/` (React + Vite + TypeScript).
 Rules below that name Expo paths apply to the legacy app only; the
 principle behind each applies to the new one.
 
-Database: **Azure DocumentDB (Cosmos DB for MongoDB vCore)**, free tier. The
+Database: **Azure DocumentDB** (formerly Cosmos DB for MongoDB vCore), free tier,
+in our own Azure subscription — **Azure, not MongoDB Atlas**. "MongoDB" in the
+code means the protocol: Azure DocumentDB speaks it, so the server uses the
+standard MongoDB driver (Mongoose). The
 database is still named `resqfood` (and `resqfood_test`): renamed with a fresh
 import when the new data model lands in phase 2, never silently.
 API hosting: Azure App Service (Linux, Node 22). Photos: Azure Blob Storage.
@@ -111,7 +114,14 @@ The server with no `MONGODB_URI` uses an in-memory store (refused in production)
     the server.
 13. No screen hard-codes user-facing text. Every string comes from the
     translation files, in every launch language. Many users read neither
-    English nor Hindi (`docs/SPEC.md` §10).
+    English nor Hindi (`docs/SPEC.md` §10). Server emails too
+    (`services/email/templates.ts`, guarded by `tests/email.test.ts`).
+14. Nothing reveals whether an email address has an account. Sign-up,
+    resend-code, forgot-password and verify-email answer identically either
+    way; login compares a bcrypt hash even for unknown addresses.
+15. Codes and refresh tokens are stored only as hashes (codes: HMAC with a
+    server secret). The refresh token lives only in the httpOnly cookie —
+    never in a response body, never in browser storage.
 
 ## Concurrency — do not "improve" this
 
@@ -128,6 +138,14 @@ The server with no `MONGODB_URI` uses an in-memory store (refused in production)
 - **No transactions.** Cosmos limits them to one unsharded collection, 5 s.
 - Pending claims expire (`expiresAt`); a sweeper cancels them and releases
   stock. **Never a TTL index** — the stock would never come back.
+- Checking an emailed code is ONE guarded update that counts the attempt
+  first (`attempts < 5`, unused, unexpired), then a second guarded update
+  consumes it. Parallel guesses never get more than 5 comparisons.
+- Refresh-token rotation is compare-and-swap on the stored hash. An old
+  token replayed more than 30 s after its rotation revokes that session.
+- An unverified account may be overwritten by a new sign-up, a verified one
+  never: the guard is in the same update (`replaceUnverified`,
+  `verifyViaGoogle`), not a read before it.
 
 ## Azure gotchas
 
@@ -149,8 +167,11 @@ generator. Never a third.
 - Server: `npm run typecheck && npm test`. The Mongoose adapter is covered
   by schema validation of the seed (`tests/seed.test.ts`) and, against a
   real cluster, by `npm run db:check` and `npm run test:mongo` (database
-  `resqfood_test`). The cloud sandbox cannot reach the database; those two
-  run on a developer machine.
+  `resqfood_test`; covers `repositories.test.ts` and `accounts.test.ts`).
+  The cloud sandbox cannot reach the database; those two run on a developer
+  machine.
+- Sign-up locally: with `EMAIL_PROVIDER=log` (the default in development)
+  the codes are printed in the server's terminal.
 - Web: `npm run build && npm run preview`, then `node scripts/verify-phone.cjs`
   and actually look at the screenshots (390×844, light AND dark, English AND
   Hindi). Test offline in a browser context with no DevTools session

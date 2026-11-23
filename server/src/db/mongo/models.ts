@@ -70,6 +70,12 @@ const userSchema = new Schema(
     verificationDocUrl: String,
     isAdmin: { type: Boolean, default: false },
     pushTokens: { type: [String], default: [] },
+
+    // Accounts (phase 1). A record from before these fields reads as
+    // unverified, English, version 0 — see toUser().
+    emailVerified: { type: Boolean, default: false },
+    language: { type: String, enum: ['en', 'hi'], default: 'en' },
+    tokenVersion: { type: Number, default: 0, min: 0 },
   },
   { timestamps: { createdAt: true, updatedAt: false }, toJSON }
 );
@@ -254,6 +260,42 @@ claimSchema.index({ status: 1, expiresAt: 1 });
  * through an explicit mapper in `index.ts` that produces the exact type the
  * app expects. That mapper is where the type safety that matters lives.
  */
+/**
+ * One-time codes sent by email. Only an HMAC of the code is stored.
+ * Expiry is checked in every query (`expiresAt > now`); old rows are cleared
+ * by a sweeper later, never by a TTL index.
+ */
+const codeSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    purpose: { type: String, enum: ['verify_email', 'reset_password'], required: true },
+    codeHash: { type: String, required: true },
+    attempts: { type: Number, required: true, default: 0, min: 0 },
+    expiresAt: { type: String, required: true },
+    consumedAt: { type: String, default: null },
+    createdAt: { type: String, required: true },
+  },
+  { toJSON }
+);
+
+// recordAttempt / issue / countIssuedSince all start from these two fields.
+codeSchema.index({ userId: 1, purpose: 1, createdAt: -1 });
+
+/** One signed-in device. Only a hash of the refresh token is stored. */
+const sessionSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    refreshHash: { type: String, required: true, unique: true },
+    previousHash: { type: String, default: null, index: true },
+    userAgent: { type: String, maxlength: 200 },
+    createdAt: { type: String, required: true },
+    lastUsedAt: { type: String, required: true },
+    expiresAt: { type: String, required: true },
+    revokedAt: { type: String, default: null },
+  },
+  { toJSON }
+);
+
 function compile(name: string, schema: Schema): Model<Record<string, unknown>> {
   return (
     (mongoose.models[name] as Model<Record<string, unknown>> | undefined) ??
@@ -266,3 +308,5 @@ export const FoodModel = compile('FoodItem', foodSchema);
 export const ActivityModel = compile('Activity', activitySchema);
 export const ListingModel = compile('Listing', listingSchema);
 export const ClaimModel = compile('Claim', claimSchema);
+export const CodeModel = compile('Code', codeSchema);
+export const SessionModel = compile('Session', sessionSchema);

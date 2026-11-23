@@ -26,11 +26,97 @@ import type {
 export type NewUser = Omit<StoredUser, 'id' | 'createdAt'>;
 export type UserPatch = Partial<Pick<StoredUser, 'name' | 'phone' | 'businessName' | 'registrationId' | 'avatarUrl'>>;
 
+/** What a fresh sign-up may overwrite on an account nobody has proved yet. */
+export type UnverifiedSignUp = Pick<
+  StoredUser,
+  'name' | 'passwordHash' | 'phone' | 'accountType' | 'businessName' | 'registrationId' | 'language' | 'verificationStatus'
+>;
+
 export type UserRepository = {
   findByEmail(email: string): Promise<StoredUser | null>;
   findById(id: string): Promise<StoredUser | null>;
   create(input: NewUser): Promise<StoredUser>;
   update(id: string, patch: UserPatch): Promise<StoredUser | null>;
+  /**
+   * Someone signs up again with an address that was never verified. Only an
+   * unverified account may be overwritten — guarded in the same update, so a
+   * sign-up racing the real owner's verification cannot replace their
+   * password. Null if the account is verified (or gone).
+   */
+  replaceUnverified(id: string, input: UnverifiedSignUp): Promise<StoredUser | null>;
+  markEmailVerified(id: string): Promise<StoredUser | null>;
+  /** Sets a new password, marks the email verified (the reset code proved
+   *  it) and bumps `tokenVersion`, which signs out every access token. */
+  setPassword(id: string, passwordHash: string): Promise<StoredUser | null>;
+  /** Signs out every access token of this account. */
+  bumpTokenVersion(id: string): Promise<StoredUser | null>;
+  /**
+   * Google has proved this address. If the account was unverified, someone
+   * else may have chosen its password: clear it and bump `tokenVersion`, in
+   * one update guarded on "still unverified".
+   */
+  verifyViaGoogle(id: string): Promise<StoredUser | null>;
+};
+
+export type CodePurpose = 'verify_email' | 'reset_password';
+
+/** A 6-digit code sent by email. Only its keyed hash is stored. */
+export type OneTimeCode = {
+  id: string;
+  userId: string;
+  purpose: CodePurpose;
+  codeHash: string;
+  attempts: number;
+  expiresAt: string;
+  consumedAt?: string;
+  createdAt: string;
+};
+
+export type CodeRepository = {
+  /** Stores a new code and voids every earlier unused one for the same user
+   *  and purpose, so only the newest email works. */
+  issue(input: { userId: string; purpose: CodePurpose; codeHash: string; expiresAt: string; nowIso: string }): Promise<OneTimeCode>;
+  /** How many codes this user was sent for this purpose since `sinceIso`. */
+  countIssuedSince(userId: string, purpose: CodePurpose, sinceIso: string): Promise<number>;
+  /**
+   * ONE guarded update: adds an attempt to this user's live code — unused,
+   * not expired, fewer than `maxAttempts` tries — and returns it. Null when
+   * there is no code left to try. Counting before comparing means parallel
+   * guesses can never get more than `maxAttempts` comparisons between them.
+   */
+  recordAttempt(userId: string, purpose: CodePurpose, nowIso: string, maxAttempts: number): Promise<OneTimeCode | null>;
+  /** Guarded: true only for the one call that marks it used. */
+  consume(userId: string, id: string, nowIso: string): Promise<boolean>;
+};
+
+/** One signed-in device. The refresh token itself is never stored. */
+export type Session = {
+  id: string;
+  userId: string;
+  refreshHash: string;
+  /** The hash this session had before its last rotation — a refresh token
+   *  presented after it was rotated away is being replayed. */
+  previousHash?: string;
+  userAgent?: string;
+  createdAt: string;
+  lastUsedAt: string;
+  expiresAt: string;
+  revokedAt?: string;
+};
+
+export type SessionRepository = {
+  create(input: { userId: string; refreshHash: string; expiresAt: string; userAgent?: string; nowIso: string }): Promise<Session>;
+  /**
+   * Compare-and-swap rotation: only a live session whose current hash is
+   * `oldHash` moves to `newHash`. Two requests with the same token cannot
+   * both succeed. Null if nothing matched.
+   */
+  rotate(oldHash: string, newHash: string, nowIso: string, expiresAt: string): Promise<Session | null>;
+  findByPreviousHash(hash: string): Promise<Session | null>;
+  /** Revokes the session holding this refresh token (logout). */
+  revokeByHash(hash: string, nowIso: string): Promise<void>;
+  revoke(userId: string, id: string, nowIso: string): Promise<void>;
+  revokeAllForUser(userId: string, nowIso: string): Promise<number>;
 };
 
 export type NewFoodItem = Omit<FoodItem, 'id' | 'userId' | 'createdAt' | 'consumed'>;
@@ -143,6 +229,8 @@ export type ClaimRepository = {
 
 export type Repositories = {
   users: UserRepository;
+  codes: CodeRepository;
+  sessions: SessionRepository;
   food: FoodRepository;
   activity: ActivityRepository;
   listings: ListingRepository;

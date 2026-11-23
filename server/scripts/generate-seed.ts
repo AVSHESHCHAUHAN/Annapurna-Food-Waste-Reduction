@@ -77,6 +77,8 @@ async function main() {
       name: 'Rohit',
       email: 'consumer@demo.com',
       passwordHash,
+      // Demo accounts sign in straight away; real ones verify by email code.
+      emailVerified: true,
       phone: '9876543210',
       accountType: 'consumer',
       verificationStatus: 'verified',
@@ -88,6 +90,8 @@ async function main() {
       name: 'Anil Sharma',
       email: 'business@demo.com',
       passwordHash,
+      // Demo accounts sign in straight away; real ones verify by email code.
+      emailVerified: true,
       phone: '9876543211',
       accountType: 'business',
       businessName: 'Sharma Restaurant',
@@ -99,6 +103,8 @@ async function main() {
       name: 'Meena Kapoor',
       email: 'ngo@demo.com',
       passwordHash,
+      // Demo accounts sign in straight away; real ones verify by email code.
+      emailVerified: true,
       phone: '9876543212',
       accountType: 'ngo',
       registrationId: 'NGO-DEMO-001',
@@ -112,6 +118,8 @@ async function main() {
       name: 'Harpreet Singh',
       email: 'tandoor@demo.com',
       passwordHash,
+      // Demo accounts sign in straight away; real ones verify by email code.
+      emailVerified: true,
       phone: '9876543213',
       accountType: 'business',
       businessName: 'Punjabi Tandoor',
@@ -123,6 +131,8 @@ async function main() {
       name: 'Vikas Gupta',
       email: 'mandi@demo.com',
       passwordHash,
+      // Demo accounts sign in straight away; real ones verify by email code.
+      emailVerified: true,
       phone: '9876543214',
       accountType: 'business',
       businessName: 'Fresh Greens Mandi',
@@ -134,6 +144,8 @@ async function main() {
       name: 'Priya Nair',
       email: 'hotel@demo.com',
       passwordHash,
+      // Demo accounts sign in straight away; real ones verify by email code.
+      emailVerified: true,
       phone: '9876543215',
       accountType: 'business',
       businessName: 'Hotel Grand Regency',

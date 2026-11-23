@@ -2,6 +2,8 @@ import express, { type Express } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env.js';
+import { isAllowedOrigin } from './config/origins.js';
+import { LogMailer, type Mailer } from './services/email/index.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/auth.js';
 import { inventoryRoutes } from './routes/inventory.js';
@@ -23,6 +25,12 @@ import type { Repositories } from './db/repositories.js';
 export type AppOptions = {
   /** Sign-in attempts allowed per IP per 15 minutes. */
   authRateLimit?: number;
+  /** Code emails allowed per address per hour. */
+  emailRateLimit?: number;
+  /** Where emails go. Tests pass a MemoryMailer and read the codes from it. */
+  mailer?: Mailer;
+  /** The current time. Tests move it forward to expire codes and tokens. */
+  clock?: () => Date;
 };
 
 export function createApp(repos: Repositories, options: AppOptions = {}): Express {
@@ -33,9 +41,10 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
 
   app.use(
     cors({
-      // An empty list allows everything, which is fine for a phone app
-      // (there is no browser origin) and wrong for a deployed web build.
-      origin: env.corsOrigins.length ? env.corsOrigins : true,
+      // Credentials (the sign-in cookie) are allowed, so origins must be an
+      // exact allow-list — never "reflect whoever asks". Requests with no
+      // Origin (curl, server-to-server) carry no browser cookies to misuse.
+      origin: (origin, callback) => callback(null, !origin || isAllowedOrigin(origin)),
       credentials: true,
     })
   );
@@ -51,7 +60,15 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
   });
 
   const v1 = express.Router();
-  v1.use('/auth', authRoutes(repos, options.authRateLimit));
+  v1.use(
+    '/auth',
+    authRoutes(repos, {
+      attemptLimit: options.authRateLimit,
+      emailLimit: options.emailRateLimit,
+      mailer: options.mailer ?? new LogMailer(),
+      now: options.clock ?? (() => new Date()),
+    })
+  );
   v1.use('/inventory', inventoryRoutes(repos));
   v1.use('/ai', aiRoutes(repos));
   v1.use('/media', mediaRoutes(repos));
