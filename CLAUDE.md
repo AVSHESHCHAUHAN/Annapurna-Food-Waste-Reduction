@@ -38,7 +38,9 @@ principle behind each applies to the new one.
 
 Database: **Azure DocumentDB (Cosmos DB for MongoDB vCore)**, free tier.
 API hosting: Azure App Service (Linux, Node 22). Photos: Azure Blob Storage.
-SMS/OTP: MSG91 (pending DLT + price check). Push: Web Push (legacy app: Expo push).
+Codes: **email** until DLT registration is approved (decided 2026-11-23),
+then SMS (MSG91 or similar, price check pending). Handover codes are in-app,
+never SMS. Push: Web Push (legacy app: Expo push).
 
 ## Commands
 

@@ -62,7 +62,10 @@ and act after food is already wasted. Annapurna:
 ### Version 1 — Donor + NGO + Buyer, end to end
 
 **Accounts**
-- Email + password signup; phone verified once by SMS OTP
+- Email + password signup, email verified by a 6-digit code. **Until DLT
+  registration is approved, every code goes by email** (decided 2026-11-23);
+  the phone number is collected but shown as unverified, and SMS
+  verification is switched on once DLT is approved
 - Password reset by email OTP (SMS only if no email) — §6
 - Business verification: FSSAI licence number + certificate upload, admin approves
 - NGO verification: NGO Darpan ID, registration certificate, 12A/80G, admin approves
@@ -229,7 +232,7 @@ launch is the end of phase 6.
 | Phase | Name | Done when |
 |---|---|---|
 | 0 | Foundations | Empty but installable PWA on a staging URL; CI green; Azure budget alert set; DLT registration submitted; theme, language system (English + Hindi first), light/dark working |
-| 1 | Accounts + verification | Signup, login, phone OTP, password reset, roles, FSSAI / NGO document upload, admin approval queue, terms + privacy, delete account |
+| 1 | Accounts + verification | Signup, login, email code (SMS after DLT), password reset, roles, FSSAI / NGO document upload, admin approval queue, terms + privacy, delete account |
 | 2 | Posting | Full listing form (`SPEC.md` §1), photos to Blob, checklist, drafts, my listings, edit/cancel, auto-expire sweeper |
 | 3 | Finding | List + map, distance and diet filters, nearest first, hidden address, only reachable-in-time food |
 | 4 | Claim, buy, track, hand over | Atomic reservation, statuses + timeline, handover code, cancel, no-show release, push notifications, report button |
