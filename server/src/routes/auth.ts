@@ -48,7 +48,8 @@ import { ApiError } from '../utils/errors.js';
  * the 30-day refresh token is set as an httpOnly cookie (services/sessions.ts).
  */
 
-const accountType = z.enum(['consumer', 'business', 'ngo']);
+// 'admin' is deliberately absent: admins are made with `npm run admin:grant`.
+const accountType = z.enum(['buyer', 'business', 'ngo']);
 const language = z.enum(['en', 'hi']).default('en');
 const email = z.string().trim().email('That does not look like an email address.');
 const password = z.string().min(8, 'Use at least 8 characters.').max(200, 'That password is too long.');
@@ -189,7 +190,7 @@ export function authRoutes(repos: Repositories, options: AuthRouteOptions): Rout
       const profile = await verifyGoogleIdToken(idToken);
       const requested = accountType.optional().parse(req.body?.accountType);
       const lang = language.parse(req.body?.language);
-      await signIn(req, res, await upsertGoogleUser(deps, profile, requested ?? 'consumer', lang));
+      await signIn(req, res, await upsertGoogleUser(deps, profile, requested ?? 'buyer', lang));
     } catch (err) {
       next(err);
     }

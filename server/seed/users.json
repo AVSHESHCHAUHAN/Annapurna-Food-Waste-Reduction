@@ -7,7 +7,7 @@
     "email": "consumer@demo.com",
     "passwordHash": "$2a$12$keQD9BDifk.3hKIo9Lcz4uKfJoqGLh/yLaN0nhni/Yohc7FAuRfxC",
     "phone": "9876543210",
-    "accountType": "consumer",
+    "accountType": "buyer",
     "verificationStatus": "verified",
     "pushTokens": [],
     "createdAt": {

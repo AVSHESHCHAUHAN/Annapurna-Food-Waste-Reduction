@@ -2,7 +2,7 @@
   "name": "annapurna-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Annapurna backend \u2014 Express + MongoDB",
+  "description": "Annapurna backend — Express + MongoDB",
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -13,7 +13,8 @@
     "seed:generate": "tsx scripts/generate-seed.ts",
     "seed:import": "tsx scripts/import-seed.ts",
     "db:check": "tsx scripts/db-check.ts",
-    "test:mongo": "tsx scripts/test-mongo.ts"
+    "test:mongo": "tsx scripts/test-mongo.ts",
+    "admin:grant": "tsx scripts/admin-grant.ts"
   },
   "engines": {
     "node": ">=20"

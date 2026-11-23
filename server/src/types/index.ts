@@ -10,7 +10,15 @@
  *  - dates are ISO strings, never Date objects
  */
 
-export type AccountType = 'consumer' | 'business' | 'ngo';
+/**
+ * Who someone is in the app (docs/PLAN.md §3). Admin is not a type: it is
+ * the `isAdmin` flag, set only by `npm run admin:grant`, never at sign-up.
+ * Volunteers arrive in v2; home donors after v1.
+ */
+export type AccountType = 'buyer' | 'business' | 'ngo';
+
+/** Stored by the first app as 'consumer'; read as 'buyer' (see toUser). */
+export const LEGACY_BUYER = 'consumer';
 
 /** Languages the app and its emails are offered in (docs/SPEC.md §10). */
 export type Language = 'en' | 'hi';

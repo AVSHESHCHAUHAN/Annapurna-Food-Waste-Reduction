@@ -11,13 +11,17 @@ full plan is [`docs/PLAN.md`](docs/PLAN.md). Read it first.**
   businesses, to any buyer. Homes donate, never sell.
 - No barcode scanning.
 
-| Role | Does |
+| Role (`accountType`) | Does |
 |---|---|
-| Donor | Business or home. Posts food. Must be verified to post |
-| Buyer | Buys cheap surplus nearby |
-| NGO | Claims donations. Must be verified to claim |
+| Business (`business`) | Posts food: donations once verified, sales once verified **with an FSSAI number**. Homes donate after v1 |
+| Buyer (`buyer`) | Buys cheap surplus nearby. Stored as `consumer` by the first app; read as `buyer` |
+| NGO (`ngo`) | Claims donations once verified; may also buy |
 | Volunteer | Picks up and delivers (v2) |
-| Admin | Verifies, moderates, reports |
+| Admin (`isAdmin` flag) | Verifies, moderates, reports. Never chosen at sign-up: `npm run admin:grant -- email` |
+
+Who may do what is decided in ONE place, `server/src/config/permissions.ts`;
+routes use `requirePermission(action)` after `requireAuth`, and
+`tests/permissions.test.ts` asserts every cell of the table.
 
 Listings are visible within a chosen radius (3/5/8/11/14 km, default 8, **max 14**), nearest first. The goal is a real app, not
 a demo: a button that shows fake data is worse than no button.
@@ -60,6 +64,7 @@ never SMS. Push: Web Push (legacy app: Expo push).
 ```bash
 # Server — both must pass before any commit
 cd server && npm run typecheck && npm test
+npm run admin:grant -- someone@example.com [--revoke]   # real database
 
 # Web app (the product) — all three must pass before any commit
 cd web && npm run typecheck && npm test && npm run build

@@ -179,7 +179,7 @@ export async function resetPassword(
 export async function upsertGoogleUser(
   deps: AuthDeps,
   profile: { email: string; name: string; avatarUrl?: string },
-  accountType: AccountType = 'consumer',
+  accountType: AccountType = 'buyer',
   language: Language = 'en'
 ): Promise<StoredUser> {
   const email = profile.email.trim().toLowerCase();

@@ -156,6 +156,22 @@ than silently falling back to storing base64.
 
 ---
 
+## Roles and permissions
+
+`buyer`, `business`, `ngo`; admin is the `isAdmin` flag. What each may do is
+one table in `src/config/permissions.ts` (post a donation or a sale, claim a
+donation, buy, review accounts), enforced by `requirePermission(action)`.
+
+The first admin (and any after) is made from your machine, against the real
+database — there is no route for it:
+
+```bash
+npm run admin:grant -- someone@example.com
+npm run admin:grant -- someone@example.com --revoke
+```
+
+The account must exist and have verified its email.
+
 ## What is built
 
 | Route | Status |
