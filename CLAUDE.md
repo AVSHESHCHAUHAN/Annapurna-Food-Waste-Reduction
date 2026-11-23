@@ -1,14 +1,21 @@
-# CLAUDE.md — ResQFood (Annapurna)
+# CLAUDE.md — Annapurna (ResQFood)
 
-Food-waste reduction platform for India. **Mobile app first** (Android, then
-iOS); the same Expo code also exports a web build, used as a demo link and
-later for business/admin desk work. The web build is not the product.
+Food-sharing platform for India. **Direction changed on 2026-11-23 — the
+full plan is [`docs/PLAN.md`](docs/PLAN.md). Read it first.**
 
-| Role (`accountType`) | Does |
+- An installable web app (PWA), phone and laptop.
+- Every listing is **either a donation or a sale**, chosen at posting.
+  Donations go only to verified NGOs; sales only from FSSAI-verified
+  businesses, to any buyer. Homes donate, never sell.
+- No barcode scanning.
+
+| Role | Does |
 |---|---|
-| Household (`consumer`) | Scans groceries, expiry alerts, AI recipes, buys cheap surplus nearby |
-| Business (`business`) | Lists surplus food cheap or donates it. Must be verified to list |
-| NGO (`ngo`) | Claims donated food for distribution |
+| Donor | Business or home. Posts food. Must be verified to post |
+| Buyer | Buys cheap surplus nearby |
+| NGO | Claims donations. Must be verified to claim |
+| Volunteer | Picks up and delivers (v2) |
+| Admin | Verifies, moderates, reports |
 
 Listings are visible within 11 km, nearest first. The goal is a real app, not
 a demo: a button that shows fake data is worse than no button.
@@ -16,13 +23,20 @@ a demo: a button that shows fake data is worse than no button.
 ## Layout
 
 ```
-resqfood/          the app — Expo SDK 57, React Native 0.86, Expo Router, zustand
-resqfood-server/   the API — Node 22, Express 4, TypeScript, Mongoose 8, zod
+resqfood/          LEGACY Expo app. Kept until the new web app replaces it.
+                   Do not add features here.
+resqfood-server/   the API — Node 22, Express 4, TypeScript, Mongoose 8, zod.
+                   Evolved, not rewritten (see docs/PLAN.md §11).
+docs/PLAN.md       the plan: roles, versions, OTP design, services, open decisions
 ```
+
+The new PWA frontend is not created yet; its stack is an open decision.
+Rules below that name Expo paths apply to the legacy app only; the
+principle behind each applies to the new one.
 
 Database: **Azure DocumentDB (Cosmos DB for MongoDB vCore)**, free tier.
 API hosting: Azure App Service (Linux, Node 22). Photos: Azure Blob Storage.
-SMS/OTP: MSG91. Push: Expo push.
+SMS/OTP: MSG91 (pending DLT + price check). Push: Web Push (legacy app: Expo push).
 
 ## Commands
 
@@ -130,7 +144,10 @@ generator. Never a third.
 | `tsx watch` crashed on model recompile | `compile()` reuses `mongoose.models[name]` |
 | Photos saved as base64 | upload first via `mediaApi.toStorableUrl` |
 
-## Open decisions (from step 1)
+## Open decisions
+
+See `docs/PLAN.md` §11 (frontend stack, fate of the Expo app, maps and SMS
+providers). Carried over from the legacy step 1:
 
 - `Claim.pickupAddress` has no source yet — listings carry only `area`.
 - The app reads `listing.quantity` as "what's left"; it must switch to
