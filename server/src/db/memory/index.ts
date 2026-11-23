@@ -120,6 +120,14 @@ export function createMemoryRepositories(): Repositories {
       return clone(existing);
     },
 
+    async setAdmin(id, isAdmin) {
+      const existing = users.get(id);
+      if (!existing) return null;
+      if (isAdmin) existing.isAdmin = true;
+      else delete existing.isAdmin;
+      return clone(existing);
+    },
+
     async verifyViaGoogle(id) {
       const existing = users.get(id);
       if (!existing) return null;

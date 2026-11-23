@@ -82,7 +82,7 @@ const ACCOUNT = {
   name: 'Rohit Kumar',
   email: 'rohit@example.com',
   password: 'correct-horse-battery',
-  accountType: 'consumer' as const,
+  accountType: 'buyer' as const,
 };
 
 const FOOD = {
@@ -97,7 +97,7 @@ const FOOD = {
 };
 
 type SignUpOverrides = Partial<Omit<typeof ACCOUNT, 'accountType'>> & {
-  accountType?: 'consumer' | 'business' | 'ngo';
+  accountType?: 'buyer' | 'business' | 'ngo';
   businessName?: string;
   language?: 'en' | 'hi';
 };
@@ -312,6 +312,16 @@ describe('sign-up with an email code', () => {
     assert.equal(res.body.field, 'password');
   });
 
+  test('nobody can sign up as an admin, or as an account type that does not exist', async () => {
+    for (const accountType of ['admin', 'consumer', 'volunteer']) {
+      const res = await request(freshApp())
+        .post('/v1/auth/register')
+        .send({ ...ACCOUNT, accountType });
+      assert.equal(res.status, 400, accountType);
+      assert.equal(res.body.field, 'accountType', accountType);
+    }
+  });
+
   test('a business account must have a business name', async () => {
     const res = await request(freshApp())
       .post('/v1/auth/register')
@@ -519,14 +529,14 @@ describe('profile', () => {
     assert.equal(me.body.email, ACCOUNT.email);
   });
 
-  test('a household starts verified; a business and an NGO start unverified', async () => {
+  test('a buyer starts verified; a business and an NGO start unverified', async () => {
     const a = freshApp();
-    const consumer = await signUp(a);
+    const buyer = await signUp(a);
     const business = await signUp(a, { email: 'shop@example.com', accountType: 'business', businessName: 'Sharma Restaurant' });
     const ngo = await signUp(a, { email: 'ngo@example.com', accountType: 'ngo' });
 
     const status = async (token: string) => (await request(a).get('/v1/auth/me').set(auth(token))).body.verificationStatus;
-    assert.equal(await status(consumer.token), 'verified');
+    assert.equal(await status(buyer.token), 'verified');
     assert.equal(await status(business.token), 'unverified');
     assert.equal(await status(ngo.token), 'unverified');
   });

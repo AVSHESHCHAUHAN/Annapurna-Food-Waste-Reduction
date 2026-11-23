@@ -56,6 +56,8 @@ export type UserRepository = {
    * one update guarded on "still unverified".
    */
   verifyViaGoogle(id: string): Promise<StoredUser | null>;
+  /** Only `services/admin.ts` (the admin:grant script) calls this. */
+  setAdmin(id: string, isAdmin: boolean): Promise<StoredUser | null>;
 };
 
 export type CodePurpose = 'verify_email' | 'reset_password';

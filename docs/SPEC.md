@@ -236,6 +236,8 @@ Every list screen has **four** states: loading, failed (with retry), empty
 | Q15 | Languages in the first release | **English + Hindi.** Others switched on once a native speaker has reviewed them (§10) |
 | Q17 | Website or native app | **Installable website (PWA)**; Play Store listing of the same app before launch |
 | Q18 | Design | **Approved** 2026-11-23 (colours, type, cards, tracking, forms, bottom menu). Buttons stay green |
+| Q19 | Own domain | **Pending the group's decision.** Option A: `annapurna.my.id` (~₹129/yr quoted; Indonesia's personal-site domain, open to foreigners) — app and server on one site, Static Web Apps stays Free, server needs App Service Basic for HTTPS on its own name. Option B: no domain — Static Web Apps **Standard** links the server under the app's own address (`/api`). Both keep the secure login cookie; no other hosting provider |
+| Q20 | Google sign-in | **Yes** (decided 2026-11-23). Set up in step 1.4 |
 | Q16 | Logo | Pot of rice held by two hands (§11) |
 
 ---

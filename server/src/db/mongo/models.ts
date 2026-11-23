@@ -28,7 +28,7 @@ const toJSON = {
   },
 };
 
-const ACCOUNT_TYPES: AccountType[] = ['consumer', 'business', 'ngo'];
+const ACCOUNT_TYPES: AccountType[] = ['buyer', 'business', 'ngo'];
 const CATEGORIES: FoodCategory[] = [
   'fruits',
   'vegetables',

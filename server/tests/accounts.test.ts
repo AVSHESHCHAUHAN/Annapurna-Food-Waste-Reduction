@@ -60,7 +60,7 @@ function newUser(email: string, overrides: Partial<StoredUser> = {}) {
     name: 'Meena',
     email,
     passwordHash: 'hash-1',
-    accountType: 'consumer',
+    accountType: 'buyer',
     verificationStatus: 'verified',
     emailVerified: false,
     language: 'en',
@@ -183,13 +183,40 @@ describe('sessions', () => {
   });
 });
 
+describe('accounts saved by the first app', () => {
+  // Only the real database can hold a record the schema no longer allows.
+  test('a stored "consumer" reads as a buyer', { skip: !USE_MONGO }, async () => {
+    await UserModel.collection.insertOne({
+      name: 'Old',
+      email: 'old@example.com',
+      passwordHash: null,
+      accountType: 'consumer',
+      createdAt: new Date(),
+    });
+    const user = await repos.users.findByEmail('old@example.com');
+    assert.equal(user?.accountType, 'buyer');
+    assert.equal(user?.verificationStatus, 'verified');
+    assert.equal(user?.emailVerified, false);
+  });
+});
+
+describe('admin flag', () => {
+  test('setAdmin sets and clears the flag, and only on that account', async () => {
+    const u = await newUser('a@example.com', { emailVerified: true });
+    const other = await newUser('b@example.com', { emailVerified: true });
+    assert.equal((await repos.users.setAdmin(u.id, true))?.isAdmin, true);
+    assert.notEqual((await repos.users.findById(other.id))?.isAdmin, true);
+    assert.notEqual((await repos.users.setAdmin(u.id, false))?.isAdmin, true);
+  });
+});
+
 describe('guarded user updates', () => {
   test('a verified account can never be overwritten by a new sign-up', async () => {
     const u = await newUser('a@example.com', { emailVerified: true });
     const replaced = await repos.users.replaceUnverified(u.id, {
       name: 'Intruder',
       passwordHash: 'intruder-hash',
-      accountType: 'consumer',
+      accountType: 'buyer',
       language: 'en',
       verificationStatus: 'verified',
     });
@@ -202,7 +229,7 @@ describe('guarded user updates', () => {
     const replaced = await repos.users.replaceUnverified(u.id, {
       name: 'Real Owner',
       passwordHash: 'owner-hash',
-      accountType: 'consumer',
+      accountType: 'buyer',
       language: 'hi',
       verificationStatus: 'verified',
     });

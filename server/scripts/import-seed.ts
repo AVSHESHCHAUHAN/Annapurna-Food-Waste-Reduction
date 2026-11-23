@@ -91,7 +91,7 @@ async function main() {
   }
 
   console.log('\nSign in with any of these — password demo1234:');
-  console.log('  consumer@demo.com   household');
+  console.log('  consumer@demo.com   buyer');
   console.log('  business@demo.com   Sharma Restaurant');
   console.log('  ngo@demo.com        NGO\n');
 

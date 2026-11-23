@@ -26,6 +26,7 @@ import type {
   NearbyListing,
   StoredUser,
 } from '../../types/index.js';
+import { LEGACY_BUYER } from '../../types/index.js';
 import { ApiError } from '../../utils/errors.js';
 import { defaultVerificationStatus } from '../../utils/accounts.js';
 
@@ -90,13 +91,16 @@ function toUser(doc: Lean): StoredUser {
     name: doc.name,
     email: doc.email,
     phone: doc.phone,
-    accountType: doc.accountType,
+    // The first app stored buyers as 'consumer'.
+    accountType: doc.accountType === LEGACY_BUYER ? 'buyer' : doc.accountType,
     avatarUrl: doc.avatarUrl,
     businessName: doc.businessName,
     registrationId: doc.registrationId,
     // A record from before the trust layer has no status; read it as where a
     // new account of that type would start, never as verified-by-omission.
-    verificationStatus: doc.verificationStatus ?? defaultVerificationStatus(doc.accountType as AccountType),
+    verificationStatus:
+      doc.verificationStatus ??
+      defaultVerificationStatus((doc.accountType === LEGACY_BUYER ? 'buyer' : doc.accountType) as AccountType),
     fssaiNumber: doc.fssaiNumber,
     verificationNote: doc.verificationNote,
     verifiedAt: doc.verifiedAt,
@@ -321,6 +325,12 @@ export function createMongoRepositories(): Repositories {
     async bumpTokenVersion(userId) {
       if (!isObjectId(userId)) return null;
       const doc = await UserModel.findByIdAndUpdate(userId, { $inc: { tokenVersion: 1 } }, { new: true }).lean<Lean>();
+      return doc ? toUser(doc) : null;
+    },
+
+    async setAdmin(userId, isAdmin) {
+      if (!isObjectId(userId)) return null;
+      const doc = await UserModel.findByIdAndUpdate(userId, { $set: { isAdmin } }, { new: true }).lean<Lean>();
       return doc ? toUser(doc) : null;
     },
 

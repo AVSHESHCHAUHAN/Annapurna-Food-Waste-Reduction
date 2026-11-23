@@ -256,9 +256,9 @@ checks). Phase 1 steps, one pull request each:
 
 | Step | What | Status |
 |---|---|---|
-| 1.1 | Server: email codes, password reset, revocable sessions | In review |
-| 1.2 | Server: roles for the new plan (buyer / business / NGO; admin never self-registered) | |
-| 1.3 | Server online (Azure App Service) + Azure Communication Services Email | Needs: domain decision, Azure resources |
+| 1.1 | Server: email codes, password reset, revocable sessions | Done (#4) |
+| 1.2 | Server: roles for the new plan (buyer / business / NGO; admin never self-registered) | In review |
+| 1.3 | Server online (Azure App Service) + Azure Communication Services Email | Needs: domain decision (see SPEC Q19), Azure resources |
 | 1.4 | Web: sign-up, code, login, reset screens (EN/HI), wired to the live server | |
 | 1.5 | Business/NGO documents + admin approval queue | |
 | 1.6 | Terms, privacy, delete account; Google sign-in if wanted | |

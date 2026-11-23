@@ -80,7 +80,7 @@ async function main() {
       // Demo accounts sign in straight away; real ones verify by email code.
       emailVerified: true,
       phone: '9876543210',
-      accountType: 'consumer',
+      accountType: 'buyer',
       verificationStatus: 'verified',
       pushTokens: [],
       createdAt: date(daysAgo(40)),
