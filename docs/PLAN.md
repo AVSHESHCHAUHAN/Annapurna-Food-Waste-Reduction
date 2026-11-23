@@ -201,7 +201,7 @@ CA's opinion before we ever collect money.**
 | Database + geo queries | Azure DocumentDB (MongoDB vCore), free tier — already set up |
 | Photos | Azure Blob Storage |
 | SMS OTP | MSG91 or similar + DLT |
-| Email | Azure Communication Services Email or Resend |
+| Email | **Azure Communication Services Email** (chosen 2026-11-23; ~$0.00025 per email, paid from Azure credits). Own domain needed before launch so codes don't land in spam |
 | Push | Web Push (VAPID) |
 | Maps + geocoding | Google Maps / Ola Maps / Mappls — compare prices first |
 | Alerts / automation | n8n (self-hosted on Azure or n8n Cloud) |

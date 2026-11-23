@@ -45,7 +45,8 @@ Headers, CSP and page fallback: `web/public/staticwebapp.config.json`. The
 CSP allows one inline script by hash; `tests/hosting.test.ts` fails if
 `index.html`'s inline script changes without updating the hash. A new
 third-party host (API, maps, photos) must be added to the CSP.
-Codes: **email** until DLT registration is approved (decided 2026-11-23),
+Codes: **email** via Azure Communication Services Email until DLT
+registration is approved (decided 2026-11-23),
 then SMS (MSG91 or similar, price check pending). Handover codes are in-app,
 never SMS. Push: Web Push (legacy app: Expo push).
 
