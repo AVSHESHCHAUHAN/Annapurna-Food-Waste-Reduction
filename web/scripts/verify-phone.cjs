@@ -18,7 +18,10 @@ const results = [];
 const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail });
 
 (async () => {
-  const browser = await chromium.launch();
+  // Behind an HTTPS proxy (e.g. the Claude cloud sandbox), Chromium must be
+  // told to use it; local addresses bypass it.
+  const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
+  const browser = await chromium.launch(proxy ? { proxy } : {});
   const phone = (o = {}) => browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: o.locale || 'en-IN', colorScheme: o.colorScheme || 'light' });
   // The test's own "is the network really off?" probe is the only error allowed.
   const watch = (page, errors) => { page.on('console', m => { if (m.type() === 'error' && !(m.location().url || '').includes('/not-cached-')) errors.push(`${m.text()} @ ${m.location().url}`); }); page.on('pageerror', e => errors.push(String(e))); };

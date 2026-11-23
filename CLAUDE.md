@@ -38,6 +38,13 @@ principle behind each applies to the new one.
 
 Database: **Azure DocumentDB (Cosmos DB for MongoDB vCore)**, free tier.
 API hosting: Azure App Service (Linux, Node 22). Photos: Azure Blob Storage.
+Web hosting: **Azure Static Web Apps, Free plan** — `main` deploys to
+production (https://agreeable-stone-0ae9ae300.5.azurestaticapps.net), every
+pull request to its own preview address (`.github/workflows/deploy-web.yml`).
+Headers, CSP and page fallback: `web/public/staticwebapp.config.json`. The
+CSP allows one inline script by hash; `tests/hosting.test.ts` fails if
+`index.html`'s inline script changes without updating the hash. A new
+third-party host (API, maps, photos) must be added to the CSP.
 Codes: **email** until DLT registration is approved (decided 2026-11-23),
 then SMS (MSG91 or similar, price check pending). Handover codes are in-app,
 never SMS. Push: Web Push (legacy app: Expo push).
