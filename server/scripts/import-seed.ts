@@ -3,16 +3,8 @@ import { join } from 'node:path';
 import mongoose from 'mongoose';
 import { EJSON } from 'bson';
 import { env } from '../src/config/env.js';
-import { connectMongo } from '../src/db/mongo/index.js';
-import {
-  ActivityModel,
-  ClaimModel,
-  CodeModel,
-  FoodModel,
-  ListingModel,
-  SessionModel,
-  UserModel,
-} from '../src/db/mongo/models.js';
+import { ALL_MODELS, connectMongo, ensureIndexes } from '../src/db/mongo/index.js';
+import { DEVELOPMENT_DATABASES } from '../src/config/env.js';
 
 /**
  * Loads the seed files into whichever cluster MONGODB_URI points at.
@@ -52,6 +44,16 @@ async function main() {
 
   console.log(`Connected to "${db.databaseName}"\n`);
 
+  // Demo accounts (password demo1234) never go into a live database.
+  if (!DEVELOPMENT_DATABASES.includes(db.databaseName)) {
+    console.error(
+      `\nRefusing to load demo data into "${db.databaseName}". ` +
+        `Demo data only goes into ${DEVELOPMENT_DATABASES.join(' or ')} (set MONGODB_DB).\n`
+    );
+    await mongoose.disconnect();
+    process.exit(1);
+  }
+
   /*
    * Indexes FIRST, data second.
    *
@@ -64,12 +66,8 @@ async function main() {
    * truth — rather than repeated here by hand and allowed to drift.
    */
   console.log('Indexes…');
-  for (const Model of [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel, CodeModel, SessionModel]) {
-    await Model.createCollection().catch(() => {}); // already exists: fine
-    await Model.createIndexes();
-    console.log(`  ${Model.collection.collectionName.padEnd(12)} ok`);
-  }
-  console.log('');
+  await ensureIndexes();
+  console.log(`  ${ALL_MODELS.map((m) => m.collection.collectionName).join(', ')}: ok\n`);
 
   for (const name of COLLECTIONS) {
     const raw = readFileSync(join(dir, `${name}.json`), 'utf8');

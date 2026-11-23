@@ -31,6 +31,28 @@ function optional(name: string, fallback = ''): string {
   return process.env[name]?.trim() || fallback;
 }
 
+/** Development databases: `resqfood` holds the old demo data, including
+ *  demo accounts whose password is published in the README. */
+export const DEVELOPMENT_DATABASES = ['resqfood', 'resqfood_test'];
+
+/**
+ * The database inside the cluster. Azure's connection string carries no
+ * database name, so it is set here. Production must name one, and never a
+ * development one: on the live server anyone could sign in as a demo account.
+ * Production uses "annapurna" (decided 2026-11-23), which starts empty.
+ */
+function databaseName(): string {
+  if (!isProduction) return optional('MONGODB_DB', 'resqfood');
+  const name = required('MONGODB_DB');
+  if (DEVELOPMENT_DATABASES.includes(name)) {
+    throw new Error(
+      `MONGODB_DB "${name}" is a development database (demo accounts with a published password). ` +
+        'Production uses its own database, "annapurna".'
+    );
+  }
+  return name;
+}
+
 function list(value: string): string[] {
   return value
     .split(',')
@@ -100,10 +122,8 @@ export const env = {
 
   /** Empty means "run on the in-memory store", which production forbids. */
   mongodbUri: isProduction ? required('MONGODB_URI') : optional('MONGODB_URI'),
-  /** Azure's connection string carries no database name, so it is set here. */
-  // Still "resqfood": the existing data lives there. Renamed together with a
-  // fresh import when the new data model lands (phase 2), never silently.
-  mongodbDb: optional('MONGODB_DB', 'resqfood'),
+  /** See databaseName(): "resqfood" in development, "annapurna" in production. */
+  mongodbDb: databaseName(),
 
   jwtSecret: process.env.JWT_SECRET?.trim() || devOnlyJwtSecret(),
 

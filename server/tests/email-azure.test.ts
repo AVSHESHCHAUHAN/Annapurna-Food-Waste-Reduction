@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { PRODUCTION as FULL_PRODUCTION, startWith } from './start-env.js';
 import { AzureMailer, maskAddress, type EmailSender } from '../src/services/email/azure.js';
 
 /**
@@ -79,38 +79,9 @@ describe('AzureMailer', () => {
   });
 });
 
-/** Starts env.ts in a fresh process with exactly these settings. */
-function startWith(vars: Record<string, string>) {
-  const base = {
-    // Empty values count as "not set", and stop a developer's own .env
-    // from filling them in behind the test's back.
-    NODE_ENV: 'development',
-    MONGODB_URI: '',
-    JWT_SECRET: '',
-    CORS_ORIGINS: '',
-    EMAIL_PROVIDER: '',
-    EMAIL_SENDER: '',
-    ACS_CONNECTION_STRING: '',
-  };
-  return spawnSync(
-    process.execPath,
-    [
-      '--import',
-      'tsx',
-      '-e',
-      "import('./src/config/env.ts').then((m) => console.log('EMAIL=' + JSON.stringify(m.env.email) + '\\nBANNER=' + m.describeStartup()))",
-    ],
-    { encoding: 'utf8', env: { ...process.env, ...base, ...vars }, timeout: 60_000 }
-  );
-}
-
-const PRODUCTION = {
-  NODE_ENV: 'production',
-  MONGODB_URI: 'mongodb://example.invalid/x',
-  JWT_SECRET: 'x'.repeat(48),
-  CORS_ORIGINS: 'https://app.annapurna.my.id',
-};
-const SECRET = 'endpoint=https://annapurna-comms.example/;accesskey=TOP-SECRET-KEY';
+// Production with email unset ('' counts as unset), so each test chooses it.
+const PRODUCTION = { ...FULL_PRODUCTION, EMAIL_PROVIDER: '', EMAIL_SENDER: '', ACS_CONNECTION_STRING: '' };
+const SECRET = FULL_PRODUCTION.ACS_CONNECTION_STRING;
 
 describe('which email sender may run where', () => {
   test('development defaults to printing codes in the log', () => {
