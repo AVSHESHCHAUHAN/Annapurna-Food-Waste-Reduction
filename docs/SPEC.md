@@ -228,7 +228,7 @@ Every list screen has **four** states: loading, failed (with retry), empty
 | Q7 | Partial claims | Allowed; donor may set min/max per claim |
 | Q8 | Delivery | Pickup only in v1 |
 | Q9 | Pilot city / area | No fixed city: works anywhere in India; grows where restaurants join. Radius filter 3 / 5 / 8 / 11 / **14 km max**, default 8 km |
-| Q10 | Time available | "13 hrs total" — **pending clarification** (total vs per day/week) |
+| Q10 | Time available | No deadline. Build properly, phase by phase |
 | Q11 | Food-safety time limits | Claude researches FSSAI guidance and proposes; admin approves the values |
 | Q12 | Name | **Annapurna** (code still says ResQFood; renamed in phase 0) |
 | Q13 | Monthly budget after credits | **Up to ₹4,000 / month** total (raised from ₹2,000). Do not compromise quality to save money. Every paid service is checked against this in phase 0 |
