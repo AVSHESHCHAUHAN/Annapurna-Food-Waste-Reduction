@@ -1,13 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
+import { useAuth } from '../auth/context';
 import { useTheme } from '../theme/context';
-import { MoonIcon, SunIcon } from './icons';
+import { MoonIcon, SunIcon, UserIcon } from './icons';
 import { iconButtonClass } from './ui';
 
 export function Header() {
   const { t } = useTranslation();
   const { theme, toggle } = useTheme();
   const location = useLocation();
+  const { status } = useAuth();
+  const accountLabel = status === 'signedIn' ? t('auth.header.account') : t('auth.header.logIn');
 
   return (
     <header className="safe-top sticky top-0 z-10 border-b border-border bg-bg">
@@ -39,6 +42,9 @@ export function Header() {
           >
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </button>
+          <Link to={status === 'signedIn' ? '/account' : '/login'} aria-label={accountLabel} title={accountLabel} className={iconButtonClass}>
+            <UserIcon />
+          </Link>
         </div>
       </div>
     </header>

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 import './styles.css';
+import { AuthProvider } from './auth/AuthProvider';
 import { initI18n } from './i18n';
 import { router } from './router';
 import { ThemeProvider } from './theme/ThemeProvider';
@@ -17,7 +18,9 @@ initI18n()
     root.render(
       <StrictMode>
         <ThemeProvider>
-          <RouterProvider router={router} />
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
         </ThemeProvider>
       </StrictMode>,
     );

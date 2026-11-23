@@ -36,6 +36,8 @@ describe('hosting config (Azure Static Web Apps)', () => {
     expect(scripts).not.toContain("'unsafe-inline'");
     expect(scripts).not.toContain("'unsafe-eval'");
     expect(directive(csp, 'object-src')).toEqual(["'none'"]);
+    // The app talks to our server and nothing else.
+    expect(directive(csp, 'connect-src')).toEqual(["'self'", 'https://api.annapurna.my.id']);
     expect(directive(csp, 'frame-ancestors')).toEqual(["'none'"]);
   });
 
