@@ -3,6 +3,7 @@
  *
  *   cd web && npm run build && npm run preview      # serves :8900
  *   node scripts/verify-phone.cjs [screenshot-dir]  # in a second terminal
+ *   VERIFY_URL=https://… node scripts/verify-phone.cjs   # a deployed site
  *
  * Needs Playwright with Chromium (preinstalled in the Claude cloud sandbox;
  * elsewhere: npm i -g playwright && npx playwright install chromium).
@@ -12,7 +13,7 @@
 const { chromium } = require('playwright');
 const OUT = process.argv[2] || require('path').join(process.cwd(), 'verify-output');
 require('fs').mkdirSync(OUT, { recursive: true });
-const BASE = 'http://localhost:8900';
+const BASE = (process.env.VERIFY_URL || 'http://localhost:8900').replace(/\/$/, '');
 const results = [];
 const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail });
 
