@@ -1,28 +1,53 @@
-# CLAUDE.md — ResQFood (Annapurna)
+# CLAUDE.md — Annapurna (code still named ResQFood; renamed in phase 0)
 
-Food-waste reduction platform for India. **Mobile app first** (Android, then
-iOS); the same Expo code also exports a web build, used as a demo link and
-later for business/admin desk work. The web build is not the product.
+Food-sharing platform for India. **Direction changed on 2026-11-23 — the
+full plan is [`docs/PLAN.md`](docs/PLAN.md). Read it first.**
 
-| Role (`accountType`) | Does |
+- An installable web app (PWA), phone first, also laptop. Listed on the
+  Play Store before launch (same app). Design approved 2026-11-23.
+- English + Hindi at launch; more Indian languages once reviewed.
+- Every listing is **either a donation or a sale**, chosen at posting.
+  Donations go only to verified NGOs; sales only from FSSAI-verified
+  businesses, to any buyer. Homes donate, never sell.
+- No barcode scanning.
+
+| Role | Does |
 |---|---|
-| Household (`consumer`) | Scans groceries, expiry alerts, AI recipes, buys cheap surplus nearby |
-| Business (`business`) | Lists surplus food cheap or donates it. Must be verified to list |
-| NGO (`ngo`) | Claims donated food for distribution |
+| Donor | Business or home. Posts food. Must be verified to post |
+| Buyer | Buys cheap surplus nearby |
+| NGO | Claims donations. Must be verified to claim |
+| Volunteer | Picks up and delivers (v2) |
+| Admin | Verifies, moderates, reports |
 
-Listings are visible within 11 km, nearest first. The goal is a real app, not
+Listings are visible within a chosen radius (3/5/8/11/14 km, default 8, **max 14**), nearest first. The goal is a real app, not
 a demo: a button that shows fake data is worse than no button.
 
 ## Layout
 
 ```
-resqfood/          the app — Expo SDK 57, React Native 0.86, Expo Router, zustand
-resqfood-server/   the API — Node 22, Express 4, TypeScript, Mongoose 8, zod
+resqfood/          LEGACY Expo app. Kept until the new web app replaces it.
+                   Do not add features here.
+resqfood-server/   the API — Node 22, Express 4, TypeScript, Mongoose 8, zod.
+                   Evolved, not rewritten (see docs/PLAN.md §11).
+docs/PLAN.md       the plan: roles, versions, OTP design, services, open decisions
 ```
+
+The new PWA frontend lives in `web/` (React + Vite + TypeScript).
+Rules below that name Expo paths apply to the legacy app only; the
+principle behind each applies to the new one.
 
 Database: **Azure DocumentDB (Cosmos DB for MongoDB vCore)**, free tier.
 API hosting: Azure App Service (Linux, Node 22). Photos: Azure Blob Storage.
-SMS/OTP: MSG91. Push: Expo push.
+Web hosting: **Azure Static Web Apps, Free plan** — `main` deploys to
+production (https://agreeable-stone-0ae9ae300.5.azurestaticapps.net), every
+pull request to its own preview address (`.github/workflows/deploy-web.yml`).
+Headers, CSP and page fallback: `web/public/staticwebapp.config.json`. The
+CSP allows one inline script by hash; `tests/hosting.test.ts` fails if
+`index.html`'s inline script changes without updating the hash. A new
+third-party host (API, maps, photos) must be added to the CSP.
+Codes: **email** until DLT registration is approved (decided 2026-11-23),
+then SMS (MSG91 or similar, price check pending). Handover codes are in-app,
+never SMS. Push: Web Push (legacy app: Expo push).
 
 ## Commands
 
@@ -30,11 +55,18 @@ SMS/OTP: MSG91. Push: Expo push.
 # Server — both must pass before any commit
 cd resqfood-server && npm run typecheck && npm test
 
-# App
+# Web app (the product) — all three must pass before any commit
+cd web && npm run typecheck && npm test && npm run build
+npm run preview                    # serves the production build on :8900
+node scripts/verify-phone.cjs      # 22 phone checks + screenshots (needs Playwright)
+
+# Legacy Expo app — no new features
 cd resqfood && npm run typecheck
-npm run web:preview      # builds web into ./dist and serves it on :8900
-npx expo start           # phone, via Expo Go
 ```
+
+Adding a package to `web/`: use `npx npm@12.2.2 install …`. npm 10 crashes
+(`Cannot read properties of null (reading 'edgesOut')`) resolving vitest's
+optional peers. `npm ci` with npm 10 (CI) reads the lockfile and works.
 
 `EXPO_PUBLIC_DEMO_MODE=true` runs the app entirely on-device with mock data.
 The server with no `MONGODB_URI` uses an in-memory store (refused in production).
@@ -71,6 +103,9 @@ The server with no `MONGODB_URI` uses an in-memory store (refused in production)
     store the URL. `assertNotDataUri()` guards every `imageUrl` route.
 12. Hiding a button is not access control. Every permission is checked on
     the server.
+13. No screen hard-codes user-facing text. Every string comes from the
+    translation files, in every launch language. Many users read neither
+    English nor Hindi (`docs/SPEC.md` §10).
 
 ## Concurrency — do not "improve" this
 
@@ -94,7 +129,7 @@ The server with no `MONGODB_URI` uses an in-memory store (refused in production)
 2. Create indexes **before** importing data (`import-seed.ts` does this,
    reading the list from `models.ts`).
 3. Cosmos transactions are limited — see above.
-4. Must stay affordable after credits run out. Free tier first.
+4. Must stay under **₹4,000/month** in total after credits run out. Free tier where it is good enough; never compromise safety, security or reliability to save money.
 
 ## The silent killer
 
@@ -110,16 +145,20 @@ generator. Never a third.
   real cluster, by `npm run db:check` and `npm run test:mongo` (database
   `resqfood_test`). The cloud sandbox cannot reach the database; those two
   run on a developer machine.
-- App: `npm run web:preview`, then screenshot at 390×844 in light AND dark
-  and actually look at the images.
+- Web: `npm run build && npm run preview`, then `node scripts/verify-phone.cjs`
+  and actually look at the screenshots (390×844, light AND dark, English AND
+  Hindi). Test offline in a browser context with no DevTools session
+  attached: an attached session stops Playwright's offline switch from
+  reaching the page, so "works offline" passes without ever being offline.
 - Prove things: measure contrast, temporarily `throw` in a mock to see the
-  error state, prove a radius filter excludes (count at 11 km vs 25 km).
+  error state, prove a radius filter excludes (count at 8 km vs 14 km).
 - Mutation-check new tests: break the guard, confirm a test fails, revert.
 
 ## Already fixed — do not reintroduce
 
 | Bug | Fix |
 |---|---|
+| `npm audit`: 4 moderate in workbox-build → glob/minimatch | Build-time only, fixed file patterns. The suggested "fix" downgrades vite-plugin-pwa a major. Revisit when it updates |
 | Skeleton spun forever on failed load | `loading: (loading \|\| !ready) && !error` in `useInventory`/`useMarketplace` |
 | Primary button at 2.28:1 contrast | `green700`, not `green500` |
 | Badge at 3.3:1 | dedicated `badge` / `textOnBadge` tokens |
@@ -130,7 +169,10 @@ generator. Never a third.
 | `tsx watch` crashed on model recompile | `compile()` reuses `mongoose.models[name]` |
 | Photos saved as base64 | upload first via `mediaApi.toStorableUrl` |
 
-## Open decisions (from step 1)
+## Open decisions
+
+See `docs/PLAN.md` §11 (frontend stack, fate of the Expo app, maps and SMS
+providers). Carried over from the legacy step 1:
 
 - `Claim.pickupAddress` has no source yet — listings carry only `area`.
 - The app reads `listing.quantity` as "what's left"; it must switch to

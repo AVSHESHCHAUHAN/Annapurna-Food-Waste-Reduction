@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/* Dark mode follows the data-theme attribute on <html>, set by the theme
+   provider (and by the inline script in index.html before first paint). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------------------------------------------------------------------------
+   Design tokens — approved 2026-11-23 (docs/SPEC.md §11).
+   Every colour in the app comes from here. Contrast was measured for every
+   text pair (≥ 4.5:1) and every border / icon / food mark (≥ 3:1), in both
+   themes. Change a value only after re-measuring.
+   ------------------------------------------------------------------------- */
+:root {
+  --bg: #f8faf8;
+  --card: #ffffff;
+  --muted: #f1f5f1;
+  --border: #e5e7eb;
+  --border-strong: #7c8681;
+  --text: #172018;
+  --text-2: #5b6560;
+  --primary: #15803d;
+  --on-primary: #ffffff;
+  --primary-soft: #dcfce7;
+  --primary-ink: #14532d;
+  --saffron: #c2410c;
+  --on-saffron: #ffffff;
+  --danger: #b91c1c;
+  --donate: #166534;
+  --donate-soft: #dcfce7;
+  --sale: #9a3412;
+  --sale-soft: #ffedd5;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
+  --urgent: #991b1b;
+  --urgent-soft: #fee2e2;
+  --veg: #15803d;
+  --nonveg: #7c2d12;
+  /* The logo is drawn for white; it sits on a white tile in both themes. */
+  --logo-tile: #ffffff;
+}
+
+[data-theme="dark"] {
+  --bg: #0b0f0c;
+  --card: #111812;
+  --muted: #161f18;
+  --border: #1f2a21;
+  --border-strong: #5f6b63;
+  --text: #f5f7f5;
+  --text-2: #a3ada6;
+  --primary: #22c55e;
+  --on-primary: #04140a;
+  --primary-soft: #0f2416;
+  --primary-ink: #86efac;
+  --saffron: #f97316;
+  --on-saffron: #1c0a02;
+  --danger: #f87171;
+  --donate: #86efac;
+  --donate-soft: #0f2416;
+  --sale: #fdba74;
+  --sale-soft: #2a1608;
+  --warn: #fcd34d;
+  --warn-soft: #261c05;
+  --urgent: #fca5a5;
+  --urgent-soft: #2a0e0e;
+  --veg: #4ade80;
+  --nonveg: #f0a27a;
+  --logo-tile: #ffffff;
+}
+
+/* Remove Tailwind's default palette so `bg-red-500` and friends do not
+   exist: only the tokens above can be used (CLAUDE.md rule 1). */
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-saffron: var(--saffron);
+  --color-on-saffron: var(--on-saffron);
+  --color-danger: var(--danger);
+  --color-donate: var(--donate);
+  --color-donate-soft: var(--donate-soft);
+  --color-sale: var(--sale);
+  --color-sale-soft: var(--sale-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-urgent: var(--urgent);
+  --color-urgent-soft: var(--urgent-soft);
+  --color-veg: var(--veg);
+  --color-nonveg: var(--nonveg);
+  --color-logo-tile: var(--logo-tile);
+}
+
+@theme {
+  /* The phone's own font: nothing to download, and every Indian script
+     renders with the system's font for it. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
+    "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+
+  /* Type scale. Line heights are generous because Devanagari vowel signs
+     sit above and below the line and get clipped by tight leading. */
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.55;
+  --text-title: 1.0625rem;
+  --text-title--line-height: 1.4;
+  --text-h2: 1.375rem;
+  --text-h2--line-height: 1.35;
+  --text-h1: 1.75rem;
+  --text-h1--line-height: 1.3;
+
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+
+  /* Minimum height of anything tapped: 48 px, comfortable for thumbs. */
+  --spacing-touch: 3rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Installed on a phone with a notch, the app draws edge to edge. */
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
