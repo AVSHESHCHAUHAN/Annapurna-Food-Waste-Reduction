@@ -1,30 +1,26 @@
+import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import { useAuth } from '../auth/context';
 import type { AccountType } from '../services/api/types';
+import { GridIcon, HeartIcon, PlusIcon, QrIcon, SearchIcon, UserIcon } from './icons';
 
-type Item = { to: string; key: 'discover' | 'orders' | 'dashboard' | 'post' | 'support' | 'account' | 'review' };
+type Item = {
+  to: string;
+  key: 'discover' | 'orders' | 'dashboard' | 'post' | 'support' | 'account' | 'review';
+  Icon: ComponentType<{ className?: string }>;
+};
 
-/** One menu per role, from config (rule 5). */
+const DISCOVER: Item = { to: '/discover', key: 'discover', Icon: SearchIcon };
+const ORDERS: Item = { to: '/orders', key: 'orders', Icon: QrIcon };
+const SUPPORT: Item = { to: '/support', key: 'support', Icon: HeartIcon };
+const ACCOUNT: Item = { to: '/account', key: 'account', Icon: UserIcon };
+
+/** One menu per role, from config (rule 5). Icons too: many users read little. */
 export const ROLE_NAV: Record<AccountType, Item[]> = {
-  buyer: [
-    { to: '/discover', key: 'discover' },
-    { to: '/orders', key: 'orders' },
-    { to: '/support', key: 'support' },
-    { to: '/account', key: 'account' },
-  ],
-  ngo: [
-    { to: '/discover', key: 'discover' },
-    { to: '/orders', key: 'orders' },
-    { to: '/support', key: 'support' },
-    { to: '/account', key: 'account' },
-  ],
-  business: [
-    { to: '/dashboard', key: 'dashboard' },
-    { to: '/post', key: 'post' },
-    { to: '/orders', key: 'orders' },
-    { to: '/account', key: 'account' },
-  ],
+  buyer: [DISCOVER, ORDERS, SUPPORT, ACCOUNT],
+  ngo: [DISCOVER, ORDERS, SUPPORT, ACCOUNT],
+  business: [{ to: '/dashboard', key: 'dashboard', Icon: GridIcon }, { to: '/post', key: 'post', Icon: PlusIcon }, ORDERS, ACCOUNT],
 };
 
 /** Where a signed-in person starts. */
@@ -33,25 +29,28 @@ export function homeFor(accountType: AccountType | undefined, marketEnabled: boo
   return accountType === 'business' ? '/dashboard' : '/discover';
 }
 
+/** Phones and tablets: a bar at the bottom. Laptops get the side menu instead. */
 export function BottomNav() {
   const { t } = useTranslation();
   const { status, user } = useAuth();
   if (status !== 'signedIn' || !user) return null;
   return (
-    <nav aria-label={t('nav.label')} className="safe-bottom fixed inset-x-0 bottom-0 z-10 border-t border-border bg-bg">
+    <nav aria-label={t('nav.label')} className="safe-bottom fixed inset-x-0 bottom-0 z-10 border-t border-border bg-bg lg:hidden">
       <ul className="mx-auto grid max-w-md grid-cols-4">
-        {ROLE_NAV[user.accountType].map((item) => (
-          <li key={item.key}>
+        {ROLE_NAV[user.accountType].map(({ to, key, Icon }) => (
+          <li key={key}>
             <NavLink
-              to={item.to}
+              to={to}
               className={({ isActive }) =>
-                `flex min-h-touch flex-col items-center justify-center px-1 py-2 text-caption font-semibold ${isActive ? 'text-primary-ink' : 'text-text-2'}`
+                `flex min-h-touch flex-col items-center justify-center gap-0.5 px-1 pt-2 pb-1.5 text-caption font-semibold ${isActive ? 'text-primary-ink' : 'text-text-2'}`
               }
             >
               {({ isActive }) => (
                 <>
-                  <span aria-hidden="true" className={`mb-0.5 h-1 w-8 rounded-full ${isActive ? 'bg-primary' : 'bg-transparent'}`} />
-                  {t(`nav.${item.key}`)}
+                  <span aria-hidden="true" className={`inline-flex h-7 w-12 items-center justify-center rounded-full ${isActive ? 'bg-primary-soft' : ''}`}>
+                    <Icon className="size-5" />
+                  </span>
+                  {t(`nav.${key}`)}
                 </>
               )}
             </NavLink>

@@ -292,7 +292,9 @@
     "post": "Post food",
     "support": "Support us",
     "account": "Account",
-    "review": "Review"
+    "review": "Review",
+    "verified": "Verified",
+    "ctaTitle": "Have extra food?"
   },
   "market": {
     "food": {
@@ -479,7 +481,19 @@
       "expired": "Expired",
       "cancelled": "Cancelled"
     },
-    "left": "{{left}} of {{total}} left"
+    "left": "{{left}} of {{total}} left",
+    "subtitle": "Thank you for sharing food.",
+    "impactTitle": "Your impact",
+    "saved": "servings saved from waste",
+    "earnedAfterFees": "earned after fees",
+    "liveCount": "listings live now",
+    "pickupsTitle": "Pickups waiting",
+    "noPickups": "No one is coming yet. When someone reserves your food, they show here.",
+    "pickupBy": "Pick up by {{time}}",
+    "openPickups": "Confirm pickups",
+    "liveNow": "Live now",
+    "noLive": "Nothing is live right now.",
+    "earlier": "Earlier"
   },
   "support": {
     "title": "Support Annapurna",
