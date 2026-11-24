@@ -262,6 +262,14 @@ export function authRoutes(repos: Repositories, options: AuthRouteOptions): Rout
 
       // Email is not patchable here on purpose: changing it means proving
       // the new address works first, which is a flow of its own.
+
+      // A checked business or NGO cannot quietly change the name or the
+      // registration the admin approved; that needs a new check.
+      const checked = me.accountType !== 'buyer' && (me.verificationStatus === 'pending' || me.verificationStatus === 'verified');
+      const changes = (field: 'businessName' | 'registrationId') => patch[field] !== undefined && patch[field] !== me[field];
+      if (checked && (changes('businessName') || changes('registrationId'))) {
+        throw new ApiError('These details were checked and cannot be changed here.', 409, undefined, 'details_locked');
+      }
       const updated = await repos.users.update(me.id, patch);
       if (!updated) throw ApiError.notFound('That account no longer exists.');
 

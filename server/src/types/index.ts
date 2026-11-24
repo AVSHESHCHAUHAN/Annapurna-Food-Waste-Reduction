@@ -29,6 +29,9 @@ export type Language = 'en' | 'hi';
  * A household has nothing to verify, so it starts `verified`. A business or
  * NGO starts `unverified` and cannot list food until an admin approves it.
  */
+/** The document types accepted for verification, checked by content. */
+export type DocumentType = 'application/pdf' | 'image/jpeg' | 'image/png';
+
 export type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
 
 export type User = {
@@ -46,7 +49,12 @@ export type User = {
   /** Why an application was rejected, shown to the applicant. */
   verificationNote?: string;
   verifiedAt?: string;
-  verificationDocUrl?: string;
+  /** Where the uploaded licence/registration document is kept (a private
+   *  storage key, never a public URL). Only the server and admins read it. */
+  verificationDocKey?: string;
+  verificationDocType?: DocumentType;
+  /** When the applicant last sent their details for checking. */
+  verificationSubmittedAt?: string;
   isAdmin?: boolean;
   /** True once the person has entered a code sent to this address. Until
    *  then the account cannot sign in. */

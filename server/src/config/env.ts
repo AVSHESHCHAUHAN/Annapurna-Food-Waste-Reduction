@@ -53,6 +53,36 @@ function databaseName(): string {
   return name;
 }
 
+export type DocumentsConfig = { provider: 'memory' } | { provider: 'azure'; accountUrl: string; container: string };
+
+/**
+ * Where verification documents are kept (services/documents).
+ *  - `azure`: a private Blob container. DOCUMENTS_ACCOUNT_URL is the storage
+ *    account's address; the server signs in with its managed identity, so
+ *    there is no key to set. The only option production accepts.
+ *  - `memory`: development only; gone on restart.
+ */
+function documentsConfig(): DocumentsConfig {
+  const provider = optional('DOCUMENTS_PROVIDER', isProduction ? '' : 'memory');
+  if (provider === 'azure') {
+    const accountUrl = required('DOCUMENTS_ACCOUNT_URL').replace(/\/+$/, '');
+    if (!/^https:\/\/[a-z0-9]{3,24}\.blob\.core\.windows\.net$/.test(accountUrl)) {
+      throw new Error(`DOCUMENTS_ACCOUNT_URL "${accountUrl}" must look like https://<account>.blob.core.windows.net`);
+    }
+    const container = optional('DOCUMENTS_CONTAINER', 'verification-docs');
+    if (!/^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){2,62}$/.test(container)) {
+      throw new Error(`DOCUMENTS_CONTAINER "${container}" is not a valid container name.`);
+    }
+    return { provider, accountUrl, container };
+  }
+  if (provider === 'memory' && !isProduction) return { provider };
+  throw new Error(
+    isProduction
+      ? 'DOCUMENTS_PROVIDER must be "azure" in production (verification documents are kept in private Azure storage).'
+      : `DOCUMENTS_PROVIDER "${provider}" is not known. Use "memory" (development) or "azure".`
+  );
+}
+
 function list(value: string): string[] {
   return value
     .split(',')
@@ -137,6 +167,11 @@ export const env = {
 
   email: emailConfig(),
 
+  documents: documentsConfig(),
+
+  /** Made admins at every start (services/admin.ts applyAdminEmails). */
+  adminEmails: list(optional('ADMIN_EMAILS')).map((e) => e.toLowerCase()),
+
   /**
    * How many proxies in front of the server to trust for the visitor's IP
    * (X-Forwarded-For). Azure App Service puts exactly one in front, so 1
@@ -169,6 +204,7 @@ export function describeStartup(): string {
     `store    ${store}`,
     `auth     ${process.env.JWT_SECRET ? 'JWT_SECRET set' : 'throwaway dev key'}`,
     `email    ${env.email.provider === 'acs' ? `Azure, sending as ${env.email.sender}` : 'log — codes are printed here, nothing is sent'}`,
+    `docs     ${env.documents.provider === 'azure' ? `Azure, ${env.documents.accountUrl}/${env.documents.container}` : 'memory — documents are lost on restart'}`,
     `origins  ${env.corsOrigins.length ? env.corsOrigins.join(', ') : 'localhost only (development)'}`,
     `proxies  ${env.trustProxyHops ? `trusting ${env.trustProxyHops} in front for visitor IPs` : 'none trusted (direct)'}`,
     `google   ${env.googleClientIds.length ? `${env.googleClientIds.length} client id(s)` : 'not configured'}`,

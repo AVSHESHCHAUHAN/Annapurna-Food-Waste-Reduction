@@ -128,6 +128,47 @@ export function createMemoryRepositories(): Repositories {
       return clone(existing);
     },
 
+    async submitVerification(id, input) {
+      const existing = users.get(id);
+      if (!existing) return null;
+      if (existing.accountType === 'buyer') return null;
+      if (existing.verificationStatus !== 'unverified' && existing.verificationStatus !== 'rejected') return null;
+      const next: StoredUser = {
+        ...existing,
+        verificationStatus: 'pending',
+        verificationDocKey: input.verificationDocKey,
+        verificationDocType: input.verificationDocType,
+        verificationSubmittedAt: input.submittedAt,
+      };
+      if (input.fssaiNumber !== undefined) next.fssaiNumber = input.fssaiNumber;
+      if (input.registrationId !== undefined) next.registrationId = input.registrationId;
+      delete next.verificationNote;
+      users.set(id, next);
+      return clone(next);
+    },
+
+    async decideVerification(id, decision) {
+      const existing = users.get(id);
+      if (!existing || existing.verificationStatus !== 'pending') return null;
+      const next: StoredUser = { ...existing, verificationStatus: decision.status };
+      if (decision.status === 'verified') {
+        next.verifiedAt = decision.at;
+        delete next.verificationNote;
+      } else {
+        next.verificationNote = decision.note;
+      }
+      users.set(id, next);
+      return clone(next);
+    },
+
+    async listPendingVerification(limit) {
+      return [...users.values()]
+        .filter((u) => u.verificationStatus === 'pending')
+        .sort((a, b) => (a.verificationSubmittedAt ?? '').localeCompare(b.verificationSubmittedAt ?? ''))
+        .slice(0, limit)
+        .map(clone);
+    },
+
     async verifyViaGoogle(id) {
       const existing = users.get(id);
       if (!existing) return null;

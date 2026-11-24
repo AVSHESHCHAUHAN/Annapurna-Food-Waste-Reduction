@@ -141,7 +141,9 @@ function toUser(doc: Lean): StoredUser {
     fssaiNumber: doc.fssaiNumber,
     verificationNote: doc.verificationNote,
     verifiedAt: doc.verifiedAt,
-    verificationDocUrl: doc.verificationDocUrl,
+    verificationDocKey: doc.verificationDocKey,
+    verificationDocType: doc.verificationDocType,
+    verificationSubmittedAt: doc.verificationSubmittedAt,
     isAdmin: doc.isAdmin === true ? true : undefined,
     pushTokens: Array.isArray(doc.pushTokens) ? (doc.pushTokens as unknown[]).map(String) : [],
     createdAt: new Date(doc.createdAt as string).toISOString(),
@@ -369,6 +371,43 @@ export function createMongoRepositories(): Repositories {
       if (!isObjectId(userId)) return null;
       const doc = await UserModel.findByIdAndUpdate(userId, { $set: { isAdmin } }, { new: true }).lean<Lean>();
       return doc ? toUser(doc) : null;
+    },
+
+    async submitVerification(userId, input) {
+      if (!isObjectId(userId)) return null;
+      const set: Record<string, unknown> = {
+        verificationStatus: 'pending',
+        verificationDocKey: input.verificationDocKey,
+        verificationDocType: input.verificationDocType,
+        verificationSubmittedAt: input.submittedAt,
+      };
+      if (input.fssaiNumber !== undefined) set.fssaiNumber = input.fssaiNumber;
+      if (input.registrationId !== undefined) set.registrationId = input.registrationId;
+      const doc = await UserModel.findOneAndUpdate(
+        // One guarded update (CLAUDE.md concurrency): only from these states.
+        { _id: userId, accountType: { $in: ['business', 'ngo'] }, verificationStatus: { $in: ['unverified', 'rejected'] } },
+        { $set: set, $unset: { verificationNote: '' } },
+        { new: true }
+      ).lean<Lean>();
+      return doc ? toUser(doc) : null;
+    },
+
+    async decideVerification(userId, decision) {
+      if (!isObjectId(userId)) return null;
+      const update =
+        decision.status === 'verified'
+          ? { $set: { verificationStatus: 'verified', verifiedAt: decision.at }, $unset: { verificationNote: '' } }
+          : { $set: { verificationStatus: 'rejected', verificationNote: decision.note } };
+      const doc = await UserModel.findOneAndUpdate({ _id: userId, verificationStatus: 'pending' }, update, { new: true }).lean<Lean>();
+      return doc ? toUser(doc) : null;
+    },
+
+    async listPendingVerification(limit) {
+      const docs = await UserModel.find({ verificationStatus: 'pending' })
+        .sort({ verificationSubmittedAt: 1 })
+        .limit(limit)
+        .lean<Lean[]>();
+      return docs.map(toUser);
     },
 
     async verifyViaGoogle(userId) {

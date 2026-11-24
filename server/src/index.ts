@@ -3,6 +3,7 @@ import { describeStartup, env } from './config/env.js';
 import { createMemoryRepositories } from './db/memory/index.js';
 import { connectMongo, createMongoRepositories, disconnectMongo, ensureIndexes } from './db/mongo/index.js';
 import type { Repositories } from './db/repositories.js';
+import { applyAdminEmails } from './services/admin.js';
 
 async function main() {
   let repos: Repositories;
@@ -22,6 +23,8 @@ async function main() {
     );
     repos = createMemoryRepositories();
   }
+
+  if (env.adminEmails.length) await applyAdminEmails(repos, env.adminEmails);
 
   const app = createApp(repos);
 

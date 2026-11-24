@@ -146,3 +146,19 @@ describe('admin:grant', () => {
     assert.notEqual((await repos.users.findByEmail('meena@example.com'))?.isAdmin, true);
   });
 });
+
+describe('ADMIN_EMAILS (the live server has no other way in)', () => {
+  test('grants verified accounts on the list, refuses unverified ones, logs addresses masked', async () => {
+    const { applyAdminEmails } = await import('../src/services/admin.js');
+    const repos = createMemoryRepositories();
+    const base = { passwordHash: 'x', accountType: 'buyer' as const, verificationStatus: 'verified' as const, language: 'en' as const, tokenVersion: 0, pushTokens: [] };
+    await repos.users.create({ ...base, name: 'A', email: 'a@example.com', emailVerified: true });
+    await repos.users.create({ ...base, name: 'B', email: 'b@example.com', emailVerified: false });
+    const lines: string[] = [];
+    const results = await applyAdminEmails(repos, ['a@example.com', 'b@example.com', 'c@example.com'], { log: (l: string) => lines.push(l) });
+    assert.deepEqual(results, { 'a@example.com': 'granted', 'b@example.com': 'unverified', 'c@example.com': 'not_found' });
+    assert.equal((await repos.users.findByEmail('a@example.com'))?.isAdmin, true);
+    assert.equal((await repos.users.findByEmail('b@example.com'))?.isAdmin, undefined);
+    assert.doesNotMatch(lines.join('\n'), /a@example\.com/);
+  });
+});

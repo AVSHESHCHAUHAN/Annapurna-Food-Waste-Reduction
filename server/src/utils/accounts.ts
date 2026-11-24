@@ -14,9 +14,12 @@ export function defaultVerificationStatus(accountType: AccountType): Verificatio
 /** The account as it may leave the server: no password hash, push tokens or
  *  token version, under any key. */
 export function publicUser(stored: StoredUser): User {
-  const { passwordHash, pushTokens, tokenVersion, ...user } = stored;
+  // The document's storage key stays on the server: admins fetch the file
+  // through an admin-only route, the applicant only needs to know it is there.
+  const { passwordHash, pushTokens, tokenVersion, verificationDocKey, ...user } = stored;
   void passwordHash;
   void pushTokens;
   void tokenVersion;
+  void verificationDocKey;
   return user;
 }

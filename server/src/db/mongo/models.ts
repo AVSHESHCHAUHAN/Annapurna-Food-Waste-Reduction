@@ -67,7 +67,9 @@ const userSchema = new Schema(
     fssaiNumber: { type: String, trim: true, match: /^\d{14}$/ },
     verificationNote: String,
     verifiedAt: String,
-    verificationDocUrl: String,
+    verificationDocKey: String,
+    verificationDocType: { type: String, enum: ['application/pdf', 'image/jpeg', 'image/png'] },
+    verificationSubmittedAt: String,
     isAdmin: { type: Boolean, default: false },
     pushTokens: { type: [String], default: [] },
 
@@ -82,6 +84,8 @@ const userSchema = new Schema(
 
 // The admin verification queue asks for exactly this.
 userSchema.index({ verificationStatus: 1, accountType: 1 });
+// Oldest submission first, for the same queue.
+userSchema.index({ verificationStatus: 1, verificationSubmittedAt: 1 });
 
 /* ------------------------------ Food items ------------------------------ */
 

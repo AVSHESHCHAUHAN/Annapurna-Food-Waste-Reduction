@@ -1,4 +1,5 @@
 import type { Repositories } from '../db/repositories.js';
+import { maskAddress } from './email/azure.js';
 
 export type AdminChange = 'granted' | 'revoked' | 'unchanged' | 'not_found' | 'unverified';
 
@@ -19,4 +20,26 @@ export async function setAdminByEmail(repos: Repositories, email: string, isAdmi
   const updated = await repos.users.setAdmin(user.id, isAdmin);
   if (!updated) return 'not_found';
   return isAdmin ? 'granted' : 'revoked';
+}
+
+/**
+ * ADMIN_EMAILS on the server (App Service setting), applied at every start.
+ * The live database only accepts connections from Azure, so this is how the
+ * first admin is made there; `npm run admin:grant` remains for anywhere the
+ * database is reachable. Same rule: the account must exist and have proved
+ * its email. Taking an address off the list does not revoke it — use
+ * `admin:grant -- email --revoke` for that.
+ */
+export async function applyAdminEmails(
+  repos: Repositories,
+  emails: readonly string[],
+  log: Pick<Console, 'log'> = console
+): Promise<Record<string, AdminChange>> {
+  const results: Record<string, AdminChange> = {};
+  for (const email of emails) {
+    const result = await setAdminByEmail(repos, email, true);
+    results[email] = result;
+    log.log(`[admin] ${maskAddress(email)}: ${result}`);
+  }
+  return results;
 }

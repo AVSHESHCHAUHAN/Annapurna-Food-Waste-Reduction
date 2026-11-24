@@ -58,7 +58,32 @@ export type UserRepository = {
   verifyViaGoogle(id: string): Promise<StoredUser | null>;
   /** Only `services/admin.ts` (the admin:grant script) calls this. */
   setAdmin(id: string, isAdmin: boolean): Promise<StoredUser | null>;
+  /**
+   * A business or NGO sends its details for checking. Guarded in the same
+   * update: only from "unverified" or "rejected", so a pending or verified
+   * account can never be pushed back into the queue with new details.
+   * Null if the guard did not match.
+   */
+  submitVerification(id: string, input: VerificationSubmission): Promise<StoredUser | null>;
+  /**
+   * An admin's decision. Guarded on "pending" in the same update: two admins
+   * deciding at once, or a decision on an account that was never submitted,
+   * changes nothing (null).
+   */
+  decideVerification(id: string, decision: VerificationDecision): Promise<StoredUser | null>;
+  /** The admin queue: pending accounts, oldest submission first. */
+  listPendingVerification(limit: number): Promise<StoredUser[]>;
 };
+
+export type VerificationSubmission = Pick<StoredUser, 'verificationDocKey' | 'verificationDocType'> & {
+  fssaiNumber?: string;
+  registrationId?: string;
+  submittedAt: string;
+};
+
+export type VerificationDecision =
+  | { status: 'verified'; at: string }
+  | { status: 'rejected'; note: string };
 
 export type CodePurpose = 'verify_email' | 'reset_password';
 

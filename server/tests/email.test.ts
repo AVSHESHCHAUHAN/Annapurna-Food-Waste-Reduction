@@ -10,7 +10,8 @@ import { composeEmail } from '../src/services/email/index.js';
  */
 const LANGUAGES = Object.keys(TEMPLATES) as (keyof typeof TEMPLATES)[];
 const KINDS = Object.keys(TEMPLATES.en) as EmailKind[];
-const WITH_CODE: EmailKind[] = ['verify_email', 'reset_password'];
+// Emails that carry a value: the code, or for a rejection the admin's reason.
+const WITH_CODE: EmailKind[] = ['verify_email', 'reset_password', 'verification_rejected'];
 
 describe('email templates', () => {
   test('English and Hindi are both offered', () => {
