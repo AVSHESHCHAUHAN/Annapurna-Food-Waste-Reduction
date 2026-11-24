@@ -63,9 +63,22 @@
     "ctaBody": "दो मिनट में पोस्ट करें। आस-पास के NGO और खरीदार इसे तुरंत देख सकते हैं।",
     "footer": "अन्नपूर्णा · अन्न बचाओ, भूख मिटाओ",
     "previewLabel": "ऐप का एक उदाहरण",
-    "previewTitle": "दाल मखनी और जीरा राइस",
+    "previewTitle": "वेज थाली: चावल, दाल, सब्ज़ी",
     "previewMeta": "अन्नपूर्णा कैटरर्स · 1.8 किमी दूर",
-    "previewCaption": "उदाहरण: एक दान, और पिकअप पर दिखाया जाने वाला कोड।"
+    "previewCaption": "दान की एक लिस्टिंग का उदाहरण।",
+    "photoAlt": "चावल, दाल, सब्ज़ी, पापड़ और रोटी वाली स्टील की थाली।",
+    "film": {
+      "title": "Prevent Food Waste",
+      "by": "FSSAI की डेढ़ मिनट की फ़िल्म",
+      "play": "FSSAI की फ़िल्म “Prevent Food Waste” चलाएँ",
+      "frameTitle": "FSSAI की फ़िल्म: Prevent Food Waste",
+      "note": "YouTube से चलती है।",
+      "open": "YouTube पर खोलें"
+    },
+    "credits": {
+      "photos": "फ़ोटो (आकार बदला गया):",
+      "film": "फ़िल्म: FSSAI, YouTube पर।"
+    }
   },
   "language": {
     "title": "अपनी भाषा चुनें",

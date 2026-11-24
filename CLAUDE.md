@@ -67,7 +67,12 @@ pull request to its own preview address (`.github/workflows/deploy-web.yml`).
 Headers, CSP and page fallback: `web/public/staticwebapp.config.json`. The
 CSP allows one inline script by hash; `tests/hosting.test.ts` fails if
 `index.html`'s inline script changes without updating the hash. A new
-third-party host (API, maps, photos) must be added to the CSP.
+third-party host (API, maps, photos) must be added to the CSP. The only
+framed site is YouTube's privacy-enhanced player (`frame-src`), for FSSAI's
+film on the home page; it loads only after a tap (`web/src/lib/film.ts`).
+We never copy the film. Home photos (`web/src/assets/home`) are from
+Wikimedia Commons; their licences require the credits in the page footer
+(and the GFDL text, `web/public/licences/`). Check a licence before adding one.
 Codes: **email** via Azure Communication Services Email until DLT
 registration is approved (decided 2026-11-23),
 then SMS (MSG91 or similar, price check pending). Handover codes are in-app,
@@ -83,7 +88,7 @@ npm run admin:grant -- someone@example.com [--revoke]   # real database
 # Web app (the product) — all three must pass before any commit
 cd web && npm run typecheck && npm test && npm run build
 npm run preview                    # serves the production build on :8900
-node scripts/verify-phone.cjs      # 22 phone checks + screenshots (needs Playwright)
+node scripts/verify-phone.cjs      # 25 phone checks + screenshots (needs Playwright)
 node scripts/verify-auth.cjs       # 19 sign-in checks against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 8 post/find/reserve/handover checks on a real local server

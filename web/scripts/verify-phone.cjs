@@ -104,6 +104,25 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   await page.screenshot({ path: OUT + '/app-7-home-en-light.png', fullPage: true });
   await ctx.close();
 
+  // 2b — home photos load; the film loads nothing from YouTube until play is tapped
+  ctx = await phone(); page = await ctx.newPage();
+  const elsewhere = [];
+  page.on('request', r => { const host = new URL(r.url()).hostname; if (host !== new URL(BASE).hostname) elsewhere.push(r.url()); });
+  await page.goto(BASE + '/'); await page.waitForURL('**/language');
+  await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
+  const play = page.getByRole('button', { name: /Play FSSAI/ });
+  await play.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll('main img')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 10000 }).catch(() => {});
+  const photos = await page.$$eval('main img', els => els.map(i => ({ file: i.currentSrc.split('/').pop(), width: i.naturalWidth })));
+  check('Home photos load: the thali and the film cover', photos.length === 2 && photos.every(p => p.width > 0), JSON.stringify(photos));
+  check('Nothing loads from YouTube (or any other site) before play is tapped', elsewhere.length === 0 && (await page.locator('iframe').count()) === 0, elsewhere.join(' '));
+  await page.waitForTimeout(500); // decoding is async: let the photo paint
+  await page.screenshot({ path: OUT + '/app-7b-film-en-light.png' });
+  await play.click();
+  const film = (await page.locator('iframe').getAttribute('src')) || '';
+  check('Tapping play opens FSSAI\'s film in YouTube\'s privacy-enhanced player', film.startsWith('https://www.youtube-nocookie.com/embed/660RdeA9xCQ'), film);
+  await ctx.close();
+
   // 3 — Hindi phone
   ctx = await phone({ locale: 'hi-IN' }); page = await ctx.newPage();
   await page.goto(BASE + '/'); await page.waitForURL('**/language');
@@ -124,6 +143,8 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   // 5 — laptop
   ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-IN' }); page = await ctx.newPage();
   await page.goto(BASE + '/'); await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
+  await page.waitForFunction(() => [...document.querySelectorAll('main img')].slice(0, 1).every(i => i.complete && i.naturalWidth > 0), null, { timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(300);
   await page.screenshot({ path: OUT + '/app-8-laptop-en-light.png' });
   await ctx.close();
 

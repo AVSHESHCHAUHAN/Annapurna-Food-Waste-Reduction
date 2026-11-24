@@ -38,6 +38,15 @@ export default defineConfig({
         globIgnores: ['pwa-*.png', 'apple-touch-icon.png', 'favicon-64.png'],
         // Every in-app URL opens offline too (deep links, home-screen launch).
         navigateFallback: '/index.html',
+        // Photos are not precached (that would cost every first visit about
+        // 200 KB). Once seen, they are kept, so the home page has them offline.
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/[^/]+\.webp$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'photos', expiration: { maxEntries: 20 } },
+          },
+        ],
       },
     }),
   ],

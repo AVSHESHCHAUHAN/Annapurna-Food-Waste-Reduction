@@ -42,6 +42,10 @@
   --on-hero: #ffffff;
   --on-hero-muted: #d1fae5;
   --hero-accent: #fcd34d;
+  /* Darkens a photo under white text (film cover). The text sits where the
+     scrim is at least 70% opaque: white text stays above 7:1 even over a
+     pure-white part of the photo (measured). */
+  --scrim: #04140a;
 }
 
 [data-theme="dark"] {
@@ -74,6 +78,7 @@
   --on-hero: #ffffff;
   --on-hero-muted: #d1fae5;
   --hero-accent: #fcd34d;
+  --scrim: #04140a;
 }
 
 /* Remove Tailwind's default palette so `bg-red-500` and friends do not
@@ -112,6 +117,7 @@
   --color-on-hero: var(--on-hero);
   --color-on-hero-muted: var(--on-hero-muted);
   --color-hero-accent: var(--hero-accent);
+  --color-scrim: var(--scrim);
 }
 
 @theme {

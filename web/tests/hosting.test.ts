@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { FILM_EMBED_ORIGIN, FILM_EMBED_URL } from '../src/lib/film';
 
 const configPath = fileURLToPath(new URL('../public/staticwebapp.config.json', import.meta.url));
 const indexPath = fileURLToPath(new URL('../index.html', import.meta.url));
@@ -41,6 +42,13 @@ describe('hosting config (Azure Static Web Apps)', () => {
     // Food photos are served by our server.
     expect(directive(csp, 'img-src')).toContain('https://api.annapurna.my.id');
     expect(directive(csp, 'frame-ancestors')).toEqual(["'none'"]);
+  });
+
+  // The home page plays FSSAI's film in YouTube's privacy-enhanced player,
+  // and frames nothing else. Without this, the player is blocked.
+  it('frames only the film player', () => {
+    expect(directive(csp, 'frame-src')).toEqual([FILM_EMBED_ORIGIN]);
+    expect(FILM_EMBED_URL.startsWith(`${FILM_EMBED_ORIGIN}/embed/`)).toBe(true);
   });
 
   it('serves the app for in-app addresses but not for missing files', () => {

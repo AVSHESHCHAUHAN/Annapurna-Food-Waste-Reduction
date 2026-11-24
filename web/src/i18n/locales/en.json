@@ -63,9 +63,22 @@
     "ctaBody": "Post it in two minutes. NGOs and buyers nearby see it straight away.",
     "footer": "Annapurna · Save food, feed people",
     "previewLabel": "Example of the app",
-    "previewTitle": "Dal makhani and jeera rice",
+    "previewTitle": "Veg thali: rice, dal, sabzi",
     "previewMeta": "Annapurna Caterers · 1.8 km away",
-    "previewCaption": "Example: a donation, and the code shown at pickup."
+    "previewCaption": "Example of a donation listing.",
+    "photoAlt": "A steel thali with rice, dal, sabzi, papad and roti.",
+    "film": {
+      "title": "Prevent Food Waste",
+      "by": "A 1½-minute film by FSSAI",
+      "play": "Play FSSAI’s film “Prevent Food Waste”",
+      "frameTitle": "FSSAI film: Prevent Food Waste",
+      "note": "Plays from YouTube.",
+      "open": "Open on YouTube"
+    },
+    "credits": {
+      "photos": "Photos (resized):",
+      "film": "Film: FSSAI, on YouTube."
+    }
   },
   "language": {
     "title": "Choose your language",
