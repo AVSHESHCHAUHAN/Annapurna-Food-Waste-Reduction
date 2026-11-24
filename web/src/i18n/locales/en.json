@@ -483,7 +483,16 @@
     "demoCode": "Test mode: their code is {{code}}.",
     "codeWrong": "That code doesn't match. Ask them to show it again.",
     "confirm": "Confirm handover",
-    "handedOver": "Handed over"
+    "handedOver": "Handed over",
+    "step": {
+      "pickup": "Pick up",
+      "by": "by {{time}}"
+    },
+    "summary": {
+      "servings": "Servings",
+      "total": "To pay",
+      "area": "Area"
+    }
   },
   "dashboard": {
     "hello": "Hello, {{name}}",

@@ -483,7 +483,16 @@
     "demoCode": "टेस्ट मोड: उनका कोड {{code}} है।",
     "codeWrong": "कोड मेल नहीं खाता। उनसे दोबारा दिखाने को कहें।",
     "confirm": "सौंपना पक्का करें",
-    "handedOver": "सौंप दिया"
+    "handedOver": "सौंप दिया",
+    "step": {
+      "pickup": "पिकअप",
+      "by": "{{time}} तक"
+    },
+    "summary": {
+      "servings": "सर्विंग",
+      "total": "भुगतान",
+      "area": "इलाका"
+    }
   },
   "dashboard": {
     "hello": "नमस्ते, {{name}}",

@@ -40,6 +40,22 @@ const listingBody = z.object({
   photos: z.unknown(),
 });
 
+/**
+ * Before a reservation, nobody but the owner learns the exact pickup point:
+ * the address is never sent (it lives on the claim), the map point is
+ * rounded to about 1 km and the distance to 100 m. The exact point reaches
+ * a claimant with the claim (pickupLocation), for directions.
+ */
+export function forViewer<T extends { ownerId: string; location: { lat: number; lng: number }; distanceKm?: number }>(listing: T, viewerId: string): T {
+  if (listing.ownerId === viewerId) return listing;
+  const round = (n: number, step: number) => Math.round(n / step) * step;
+  return {
+    ...listing,
+    location: { lat: Number(round(listing.location.lat, 0.01).toFixed(2)), lng: Number(round(listing.location.lng, 0.01).toFixed(2)) },
+    ...(typeof listing.distanceKm === 'number' ? { distanceKm: Number(round(listing.distanceKm, 0.1).toFixed(1)) } : {}),
+  };
+}
+
 export function listingRoutes(repos: Repositories, deps: MarketDeps): Router {
   const router = Router();
   router.use(requireAuth(repos, deps.now));
@@ -49,7 +65,8 @@ export function listingRoutes(repos: Repositories, deps: MarketDeps): Router {
       const viewer = point.parse(req.query);
       const radiusKm = z.coerce.number().parse(req.query.radiusKm ?? 8);
       if (!RADII.includes(radiusKm as (typeof RADII)[number])) throw ApiError.badRequest('Choose 3, 5, 8, 11 or 14 km.', 'radiusKm');
-      res.json({ items: await repos.listings.nearby(viewer, radiusKm, deps.now().toISOString(), 100) });
+      const me = currentUser(req).id;
+      res.json({ items: (await repos.listings.nearby(viewer, radiusKm, deps.now().toISOString(), 100)).map((l) => forViewer(l, me)) });
     } catch (err) {
       next(err);
     }
@@ -68,7 +85,7 @@ export function listingRoutes(repos: Repositories, deps: MarketDeps): Router {
       const listing = await repos.listings.findById(req.params.id);
       if (!listing) throw ApiError.notFound('That food is no longer listed.');
       const viewer = point.safeParse(req.query);
-      res.json({ ...listing, distanceKm: viewer.success ? haversineKm(viewer.data, listing.location) : undefined });
+      res.json(forViewer({ ...listing, distanceKm: viewer.success ? haversineKm(viewer.data, listing.location) : undefined }, currentUser(req).id));
     } catch (err) {
       next(err);
     }

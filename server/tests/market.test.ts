@@ -153,6 +153,26 @@ describe('finding food', () => {
   });
 });
 
+describe('the pickup point stays private until a reservation', () => {
+  test('others see the point rounded to about 1 km and distance to 100 m; the owner sees it exact', async () => {
+    const t = await setup();
+    const exact = { lat: 28.40893, lng: 77.31784 };
+    const posted = (await t.post({ location: exact })).body;
+    const query = `lat=${HERE.lat + 0.0123}&lng=${HERE.lng}&radiusKm=8`;
+    const near = (await request(t.app).get(`/v1/listings?${query}`).set('authorization', t.ngo.auth)).body.items[0];
+    assert.deepEqual(near.location, { lat: 28.41, lng: 77.32 });
+    assert.equal(near.distanceKm, Math.round(near.distanceKm * 10) / 10);
+    assert.equal(near.pickupAddress, undefined);
+    const one = (await request(t.app).get(`/v1/listings/${posted.id}?${query}`).set('authorization', t.buyer.auth)).body;
+    assert.deepEqual(one.location, { lat: 28.41, lng: 77.32 });
+    const mine = (await request(t.app).get(`/v1/listings/${posted.id}`).set('authorization', t.biz.auth)).body;
+    assert.deepEqual(mine.location, exact);
+    // The claimant gets the exact point with the claim, for directions.
+    const claim = (await t.claim(t.ngo.auth, posted.id, 1)).body;
+    assert.deepEqual(claim.pickupLocation, exact);
+  });
+});
+
 describe('claiming and handing over', () => {
   test('a verified NGO claims a donation: accepted at once, with a 4-digit code and the private address', async () => {
     const t = await setup();

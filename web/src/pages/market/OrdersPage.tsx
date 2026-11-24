@@ -4,7 +4,7 @@ import { Link, Navigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText } from '../../auth/useSubmit';
 import { Field, FormAlert } from '../../components/Field';
-import { RefreshIcon } from '../../components/icons';
+import { CheckIcon, MapPinIcon, RefreshIcon } from '../../components/icons';
 import { ThanksDialog } from '../../components/ThanksDialog';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { needsThanks } from '../../lib/support';
@@ -107,22 +107,68 @@ function rememberThanks(id: string) {
   if (!ids.includes(id)) storage.set(STORAGE_KEYS.thanked, JSON.stringify([...ids, id].slice(-50)));
 }
 
-function Timeline({ claim }: { claim: Claim }) {
-  const { t } = useTranslation();
-  const steps = claim.status === 'cancelled' ? (['reserved', 'cancelled'] as const) : (['reserved', 'collected'] as const);
-  const reached = (s: string) => s === 'reserved' || s === claim.status;
+/** Where a pickup stands: reserved, pick up by …, picked up (or cancelled), each with its time. */
+function Steps({ claim }: { claim: Claim }) {
+  const { t, i18n } = useTranslation();
+  const clock = (iso?: string) =>
+    iso ? new Intl.DateTimeFormat(i18n.resolvedLanguage === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '';
+  type Step = { key: string; label: string; when: string; state: 'done' | 'now' | 'next' | 'stopped' };
+  const collected = claim.status === 'collected';
+  const steps: Step[] =
+    claim.status === 'cancelled'
+      ? [
+          { key: 'reserved', label: t('orders.status.reserved'), when: clock(claim.createdAt), state: 'done' },
+          { key: 'cancelled', label: t('orders.status.cancelled'), when: '', state: 'stopped' },
+        ]
+      : [
+          { key: 'reserved', label: t('orders.status.reserved'), when: clock(claim.createdAt), state: 'done' },
+          { key: 'pickup', label: t('orders.step.pickup'), when: t('orders.step.by', { time: clock(claim.pickupUntil) }), state: collected ? 'done' : 'now' },
+          { key: 'collected', label: t('orders.status.collected'), when: clock(claim.collectedAt), state: collected ? 'done' : 'next' },
+        ];
+  const dot = {
+    done: 'border-primary bg-primary text-on-primary',
+    now: 'border-primary bg-card text-primary-ink ring-4 ring-primary-soft',
+    next: 'border-border-strong bg-card text-text-2',
+    stopped: 'border-danger bg-card text-danger',
+  };
   return (
-    <ol className="flex items-center gap-2 text-caption font-semibold">
-      {steps.map((s, i) => (
-        <li key={s} className="flex items-center gap-2">
-          {i > 0 && <span aria-hidden="true" className="h-0.5 w-6 bg-border" />}
-          <span className={`inline-flex items-center gap-1 ${reached(s) ? 'text-primary-ink' : 'text-text-2'}`}>
-            <span aria-hidden="true" className={`size-3 rounded-full ${reached(s) ? (s === 'cancelled' ? 'bg-danger' : 'bg-primary') : 'bg-border'}`} />
-            {t(`orders.status.${s}`)}
+    <ol className="flex items-start">
+      {steps.map((step, i) => (
+        <li key={step.key} aria-current={step.state === 'now' ? 'step' : undefined} className="relative flex flex-1 flex-col items-center px-1 text-center">
+          {i > 0 && (
+            <span
+              aria-hidden="true"
+              className={`absolute top-4 right-1/2 h-1 w-full -translate-y-1/2 ${step.state === 'next' ? 'bg-border' : step.state === 'stopped' ? 'bg-danger' : 'bg-primary'}`}
+            />
+          )}
+          <span aria-hidden="true" className={`relative z-10 inline-flex size-8 items-center justify-center rounded-full border-2 text-caption font-bold ${dot[step.state]}`}>
+            {step.state === 'done' ? <CheckIcon className="size-4" /> : step.state === 'stopped' ? '✕' : i + 1}
           </span>
+          <span className="mt-1 text-caption leading-tight font-bold">{step.label}</span>
+          {step.when && <span className="text-caption leading-tight text-text-2">{step.when}</span>}
         </li>
       ))}
     </ol>
+  );
+}
+
+/** A line of facts at the top of a pickup, like an order summary. */
+function Summary({ claim }: { claim: Claim }) {
+  const { t } = useTranslation();
+  const items = [
+    { label: t('orders.summary.servings'), value: String(claim.quantity) },
+    { label: t('orders.summary.total'), value: claim.total > 0 ? rupees(claim.total) : t('market.free') },
+    { label: t('orders.summary.area'), value: claim.area },
+  ];
+  return (
+    <dl className="grid grid-cols-3 divide-x divide-border rounded-control bg-muted py-2 text-center">
+      {items.map((item) => (
+        <div key={item.label} className="min-w-0 px-2">
+          <dt className="text-caption text-text-2">{item.label}</dt>
+          <dd className="truncate font-bold">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -149,16 +195,14 @@ function MyClaimCard({ claim, highlight, onChange }: { claim: Claim; highlight: 
   return (
     <article className={`grid gap-3 rounded-card border-2 bg-card p-4 ${highlight ? 'border-primary' : 'border-border'}`}>
       <div className="flex gap-3">
-        {claim.photo && <img src={claim.photo} alt="" className="size-16 shrink-0 rounded-control object-cover" />}
+        {claim.photo && <img src={claim.photo} alt="" className="size-16 shrink-0 rounded-control bg-muted object-cover" />}
         <div className="min-w-0">
           <h2 className="text-title font-bold">{claim.listingTitle}</h2>
-          <p className="text-caption text-text-2">
-            {claim.ownerName} · {t('orders.servings', { count: claim.quantity })}
-            {claim.total > 0 && ` · ${rupees(claim.total)}`}
-          </p>
+          <p className="text-caption text-text-2">{claim.ownerName}</p>
         </div>
       </div>
-      <Timeline claim={claim} />
+      <Summary claim={claim} />
+      <Steps claim={claim} />
       {active && (
         <>
           <div className="grid justify-items-center gap-2 rounded-card bg-muted p-4 text-center">
@@ -168,20 +212,24 @@ function MyClaimCard({ claim, highlight, onChange }: { claim: Claim; highlight: 
               {claim.pickupCode}
             </p>
           </div>
-          <dl className="grid gap-2">
-            <div>
-              <dt className="text-caption text-text-2">{t('orders.address')}</dt>
-              <dd className="font-semibold">{claim.address}</dd>
-            </div>
-            <div>
-              <dt className="text-caption text-text-2">{t('listing.pickupBy')}</dt>
-              <dd className="font-semibold">{pickupLeft}</dd>
-            </div>
-            {claim.total > 0 && <dd className="text-caption">{t('orders.payAtPickup', { total: rupees(claim.total) })}</dd>}
-          </dl>
-          <a href={directionsUrl(claim.location)} target="_blank" rel="noopener noreferrer" className={buttonClass.primary}>
-            {t('orders.directions')}
-          </a>
+          <div className="grid gap-3 rounded-card border border-border p-4">
+            <p className="flex items-start gap-2">
+              <MapPinIcon className="mt-0.5 size-5 shrink-0 text-primary-ink" />
+              <span>
+                <span className="block text-caption text-text-2">{t('orders.address')}</span>
+                <span className="font-semibold">{claim.address}</span>
+              </span>
+            </p>
+            <p className="text-caption text-text-2">
+              {t('listing.pickupBy')}: <strong className="text-text">{pickupLeft}</strong>
+            </p>
+            {claim.total > 0 && <p className="text-caption font-semibold">{t('orders.payAtPickup', { total: rupees(claim.total) })}</p>}
+            {/* Opens the phone's maps app with the pickup point as destination. */}
+            <a href={directionsUrl(claim.location)} target="_blank" rel="noopener noreferrer" className={buttonClass.primary}>
+              <MapPinIcon className="size-5" />
+              {t('orders.directions')}
+            </a>
+          </div>
           {error && <FormAlert>{errorText(error)}</FormAlert>}
           <button type="button" disabled={busy} onClick={() => void cancel()} className={buttonClass.secondary}>
             {t('orders.cancel')}
@@ -214,12 +262,12 @@ function IncomingCard({ claim, onChange }: { claim: Claim; onChange: (c: Claim) 
 
   return (
     <article className="grid gap-3 rounded-card border border-border bg-card p-4">
-      <h2 className="text-title font-bold">{claim.claimantName}</h2>
-      <p className="text-caption text-text-2">
-        {claim.listingTitle} · {t('orders.servings', { count: claim.quantity })}
-        {claim.total > 0 && ` · ${rupees(claim.total)}`}
-      </p>
-      <Timeline claim={claim} />
+      <div>
+        <h2 className="text-title font-bold">{claim.claimantName}</h2>
+        <p className="text-caption text-text-2">{claim.listingTitle}</p>
+      </div>
+      <Summary claim={claim} />
+      <Steps claim={claim} />
       {claim.status === 'reserved' && (
         <div className="grid gap-2">
           <Field
