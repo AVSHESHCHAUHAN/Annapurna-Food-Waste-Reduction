@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { focusFirst, useErrorText, useFieldText, useSubmit } from '../../auth/useSubmit';
 import { clearField, validateLogIn, type FieldErrors } from '../../auth/validate';
-import { Field, FormAlert } from '../../components/Field';
+import { Field, FormAlert, PasswordField } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { authApi } from '../../services/api/auth';
 import { AuthError } from '../../services/api/types';
@@ -18,7 +18,6 @@ export function LogInPage() {
   const { status, signedIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const { busy, error, run } = useSubmit();
   const errorText = useErrorText();
@@ -69,10 +68,9 @@ export function LogInPage() {
           }}
           error={fieldText(errors, 'email')}
         />
-        <Field
+        <PasswordField
           id="password"
           label={t('auth.fields.password')}
-          type={showPassword ? 'text' : 'password'}
           autoComplete="current-password"
           value={password}
           onChange={(e) => {
@@ -81,10 +79,6 @@ export function LogInPage() {
           }}
           error={fieldText(errors, 'password')}
         />
-        <label className="flex min-h-touch items-center gap-3">
-          <input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} className="size-5 accent-primary" />
-          {t('auth.fields.showPassword')}
-        </label>
 
         {error && <FormAlert>{errorText(error)}</FormAlert>}
         <button type="submit" disabled={busy} className={buttonClass.primary}>

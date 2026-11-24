@@ -121,7 +121,8 @@
       "newPassword": "नया पासवर्ड",
       "passwordHint": "कम से कम 8 अक्षर।",
       "showPassword": "पासवर्ड दिखाएँ",
-      "code": "6 अंकों का कोड"
+      "code": "6 अंकों का कोड",
+      "hidePassword": "पासवर्ड छिपाएँ"
     },
     "errors": {
       "nameShort": "कृपया अपना नाम लिखें।",

@@ -121,7 +121,8 @@
       "newPassword": "New password",
       "passwordHint": "At least 8 characters.",
       "showPassword": "Show password",
-      "code": "6-digit code"
+      "code": "6-digit code",
+      "hidePassword": "Hide password"
     },
     "errors": {
       "nameShort": "Please enter your name.",
