@@ -8,6 +8,7 @@ import thaliSmall from '../assets/home/thali-640.webp';
 import { useAuth } from '../auth/context';
 import { container } from '../components/Page';
 import { homeFor } from '../components/BottomNav';
+import { DonateButton } from '../components/DonateButton';
 import { BagIcon, CameraIcon, HandIcon, HeartIcon, PlayIcon, QrIcon, StoreIcon } from '../components/icons';
 import { FILM_EMBED_URL, FILM_WATCH_URL } from '../lib/film';
 import { MARKET_ENABLED } from '../services/api/market';
@@ -58,7 +59,7 @@ export function HomePage() {
   const home = homeFor(user?.accountType, MARKET_ENABLED);
 
   return (
-    <div className="pb-24">
+    <div className="pb-40 lg:pb-28">
       {/* 1. One message, and the food it is about */}
       <section className="overflow-hidden bg-hero text-on-hero">
         <div className={`${container('wide')} grid items-center gap-10 py-12 md:grid-cols-[1.1fr_1fr] md:py-20`}>
@@ -179,6 +180,7 @@ export function HomePage() {
         </div>
         <PhotoCredits />
       </footer>
+      <DonateButton />
     </div>
   );
 }

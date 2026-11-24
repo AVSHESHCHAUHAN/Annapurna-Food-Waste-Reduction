@@ -78,7 +78,9 @@
     "credits": {
       "photos": "Photos (resized):",
       "film": "Film: FSSAI, on YouTube."
-    }
+    },
+    "donate": "Donate",
+    "donateLabel": "Donate money to support Annapurna"
   },
   "language": {
     "title": "Choose your language",
@@ -538,7 +540,8 @@
       "qrAlt": "Sample QR code (not a payment code)",
       "accountName": "Annapurna (sample)",
       "bankName": "Sample Bank"
-    }
+    },
+    "chosen": "You chose {{amount}}. Enter this amount in your UPI app or bank transfer."
   },
   "pricing": {
     "link": "How Annapurna earns",
@@ -570,5 +573,13 @@
       "royal": "Royal",
       "midnight": "Midnight"
     }
+  },
+  "thanks": {
+    "title": "Enjoy your food!",
+    "body": "Picked up. Thank you for not letting good food go to waste.",
+    "ask": "Annapurna is free for NGOs. If you can, chip in so more good food reaches people who need it.",
+    "amountLabel": "Choose an amount",
+    "give": "Give {{amount}}",
+    "later": "Not now"
   }
 }

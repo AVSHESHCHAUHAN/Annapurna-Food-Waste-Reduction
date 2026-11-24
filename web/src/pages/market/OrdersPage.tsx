@@ -5,6 +5,9 @@ import { useAuth } from '../../auth/context';
 import { useErrorText } from '../../auth/useSubmit';
 import { Field, FormAlert } from '../../components/Field';
 import { RefreshIcon } from '../../components/icons';
+import { ThanksDialog } from '../../components/ThanksDialog';
+import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { needsThanks } from '../../lib/support';
 import { Badge, QrCode, useTimeLeft, type Loadable } from '../../components/market';
 import { Page } from '../../components/Page';
 import { buttonClass } from '../../components/ui';
@@ -20,6 +23,7 @@ export function OrdersPage() {
   const [params] = useSearchParams();
   const [load, setLoad] = useState<Loadable<Claim[]>>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const [, setThanked] = useState(0);
   const business = user?.accountType === 'business';
 
   useEffect(() => {
@@ -41,6 +45,8 @@ export function OrdersPage() {
   if (status === 'signedOut') return <Navigate to="/login" replace />;
 
   const fresh = params.get('new');
+  // A buyer's or NGO's pickup that was just handed over: say thank you, once.
+  const thankFor = !business && load.state === 'ready' ? load.data.find((c) => needsThanks(c, thankedIds())) : undefined;
 
   return (
     <Page
@@ -57,6 +63,15 @@ export function OrdersPage() {
         <div className="mb-4">
           <FormAlert tone="info">{t('orders.created')}</FormAlert>
         </div>
+      )}
+      {thankFor && (
+        <ThanksDialog
+          key={thankFor.id}
+          onClose={() => {
+            rememberThanks(thankFor.id);
+            setThanked((n) => n + 1);
+          }}
+        />
       )}
       {/* Phones: one column. Wider: cards side by side. */}
       <div className="grid gap-4 md:grid-cols-2 md:items-start xl:grid-cols-3">
@@ -75,6 +90,21 @@ export function OrdersPage() {
       </div>
     </Page>
   );
+}
+
+/** Pickups already thanked for on this device (kept short). */
+function thankedIds(): string[] {
+  try {
+    const saved: unknown = JSON.parse(storage.get(STORAGE_KEYS.thanked) ?? '[]');
+    return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberThanks(id: string) {
+  const ids = thankedIds();
+  if (!ids.includes(id)) storage.set(STORAGE_KEYS.thanked, JSON.stringify([...ids, id].slice(-50)));
 }
 
 function Timeline({ claim }: { claim: Claim }) {

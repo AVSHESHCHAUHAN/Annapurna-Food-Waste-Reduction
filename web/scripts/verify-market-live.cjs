@@ -84,6 +84,24 @@ async function signUp(page, { type, name, business, email }) {
   await biz.goto(BASE + '/dashboard'); await biz.getByText('₹126', { exact: true }).waitFor({ timeout: 8000 }).catch(() => {});
   check('Handover confirmed with the code; earnings after the 10% fee (2 x ₹70 = ₹140 -> ₹126)', await biz.getByText('₹126', { exact: true }).isVisible());
   await biz.screenshot({ path: OUT + '/live-dashboard.png', fullPage: true });
+  // The buyer, after the handover: a one-time thank-you with an optional ask
+  await buyer.goto(BASE + '/orders');
+  const thanks = buyer.getByRole('dialog', { name: 'Enjoy your food!' });
+  const shown = await thanks.waitFor({ timeout: 8000 }).then(() => true, () => false);
+  await buyer.screenshot({ path: OUT + '/live-thanks.png' });
+  if (shown) await thanks.getByRole('button', { name: 'Not now' }).click();
+  await buyer.reload(); await buyer.getByText('Veg thali boxes').first().waitFor({ timeout: 8000 });
+  await buyer.waitForTimeout(500);
+  const again = await buyer.getByRole('dialog').count();
+  const saved = await buyer.evaluate(() => localStorage.getItem('annapurna.thanked'));
+  check('After the handover the buyer is thanked once (and not again after "Not now")', shown && again === 0, JSON.stringify({ shown, again, saved }));
+  await buyer.goto(BASE + '/support?amount=50');
+  await buyer.waitForTimeout(800);
+  // With no QR file and no bank details set up (this local server), the page
+  // says they are coming rather than showing an amount with nowhere to pay.
+  const chosenShown = await buyer.getByText('You chose ₹50.', { exact: false }).isVisible();
+  const comingSoon = await buyer.getByText('will appear here soon', { exact: false }).isVisible();
+  check('Support page: the amount chosen, or "coming soon" while no payment details are set up', chosenShown || comingSoon, (await buyer.locator('main').innerText()).replace(/\s+/g, ' '));
   check('No script errors', !biz.errors.length && !buyer.errors.length, [...biz.errors, ...buyer.errors].join(' | '));
   await browser.close();
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.n}${r.ok ? '' : '\n      ' + r.d}`);

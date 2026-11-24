@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { FormAlert } from '../../components/Field';
 import { QrCode } from '../../components/market';
 import { ENV } from '../../config/env';
 import { LIVE_BANK, SAMPLE } from '../../config/donation';
+import { rupees } from '../../lib/fees';
+import { parseAmount } from '../../lib/support';
 import { Page } from '../../components/Page';
 import { linkClass } from '../auth/AuthCard';
 
@@ -17,6 +19,8 @@ export function SupportPage() {
   const { t } = useTranslation();
   const [qrMissing, setQrMissing] = useState(false);
   const sample = ENV.DEMO_MODE;
+  const [params] = useSearchParams();
+  const chosen = parseAmount(params.get('amount'));
 
   const bank = sample
     ? { ...SAMPLE.bank, accountName: t('support.sample.accountName'), bankName: t('support.sample.bankName') }
@@ -29,6 +33,12 @@ export function SupportPage() {
         {sample && (
           <p role="note" className="rounded-control border-2 border-warn bg-warn-soft p-3 text-center font-bold text-warn">
             {t('support.sample.badge')}
+          </p>
+        )}
+
+        {chosen && !nothingYet && (
+          <p role="status" className="rounded-control bg-primary-soft p-3 text-center font-semibold text-primary-ink">
+            {t('support.chosen', { amount: rupees(chosen) })}
           </p>
         )}
 
