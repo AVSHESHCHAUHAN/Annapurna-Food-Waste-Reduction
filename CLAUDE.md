@@ -17,7 +17,7 @@ full plan is [`docs/PLAN.md`](docs/PLAN.md). Read it first.**
 | Buyer (`buyer`) | Buys cheap surplus nearby. Stored as `consumer` by the first app; read as `buyer` |
 | NGO (`ngo`) | Claims donations once verified; may also buy |
 | Volunteer | Picks up and delivers (v2) |
-| Admin (`isAdmin` flag) | Verifies, moderates, reports. Never chosen at sign-up: `npm run admin:grant -- email` |
+| Admin (`isAdmin` flag) | Verifies, moderates, reports. Never chosen at sign-up: `npm run admin:grant -- email`, or on the live server `ADMIN_EMAILS` (applied at start and when a listed address proves its email) |
 
 Who may do what is decided in ONE place, `server/src/config/permissions.ts`;
 routes use `requirePermission(action)` after `requireAuth`, and
@@ -54,7 +54,11 @@ API hosting: Azure App Service (Linux, Node 22, **Basic B1, Central India**,
 ≈ ₹1,251/month — approved 2026-11-23) at `api.annapurna.my.id`, deployed by
 `.github/workflows/deploy-server.yml` (OIDC sign-in, no stored password; idle
 until the `AZURE_WEBAPP_NAME` variable is set). Settings: `server/README.md`.
-Photos: Azure Blob Storage.
+Photos: Azure Blob Storage (phase 2). Verification documents (FSSAI
+licences, NGO certificates): private container `verification-docs` in storage
+account `annapurnadocs`; shared-key and anonymous access are off, and the
+server signs in with the App Service's managed identity (Storage Blob Data
+Contributor). Admins download them only via `/v1/admin/verifications/:id/document`.
 Domain: **annapurna.my.id** (Hostinger DNS). App: https://app.annapurna.my.id.
 Web hosting: **Azure Static Web Apps, Free plan** — `main` deploys to
 production (https://app.annapurna.my.id, also
@@ -81,6 +85,7 @@ cd web && npm run typecheck && npm test && npm run build
 npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 22 phone checks + screenshots (needs Playwright)
 node scripts/verify-auth.cjs       # 19 sign-in checks against a real local server (see its header)
+node scripts/verify-verification.cjs  # 15 verification + admin-queue checks (see its header)
 
 # Legacy Expo app — no new features
 cd resqfood && npm run typecheck

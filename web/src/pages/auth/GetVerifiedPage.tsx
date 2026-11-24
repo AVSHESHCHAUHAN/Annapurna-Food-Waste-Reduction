@@ -112,21 +112,35 @@ export function GetVerifiedPage() {
         />
 
         <div className="grid gap-1">
-          <label htmlFor="document" className="font-semibold">
+          <span id="document-label" className="font-semibold">
             {business ? t('verification.documentLabelBusiness') : t('verification.documentLabelNgo')}
-          </label>
+          </span>
+          {/* The browser's own file button speaks the browser's language, not
+              the person's (rule 13), so it is hidden and replaced by ours. */}
           <input
             id="document"
             type="file"
             accept="application/pdf,image/jpeg,image/png"
+            aria-labelledby="document-label"
             aria-invalid={errors.document ? true : undefined}
-            aria-describedby={errors.document ? 'document-hint document-error' : 'document-hint'}
+            aria-describedby={errors.document ? 'document-name document-hint document-error' : 'document-name document-hint'}
             onChange={(e) => {
               setFile(e.target.files?.[0] ?? null);
               setErrors(clearField('document'));
             }}
-            className="min-h-touch w-full rounded-control border-2 border-border-strong bg-card p-2 text-text file:mr-3 file:min-h-touch file:rounded-control file:border-0 file:bg-primary-soft file:px-4 file:font-semibold file:text-primary-ink aria-[invalid=true]:border-danger"
+            className="peer sr-only"
           />
+          <label
+            htmlFor="document"
+            className={`flex min-h-touch cursor-pointer items-center gap-3 rounded-control border-2 bg-card p-2 text-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${errors.document ? 'border-danger' : 'border-border-strong'}`}
+          >
+            <span className="inline-flex min-h-11 shrink-0 items-center rounded-control bg-primary-soft px-4 font-semibold text-primary-ink">
+              {t('verification.chooseFile')}
+            </span>
+            <span id="document-name" className="min-w-0 truncate text-text-2">
+              {file ? file.name : t('verification.noFile')}
+            </span>
+          </label>
           <p id="document-hint" className="text-caption text-text-2">
             {t('verification.documentHint')}
           </p>

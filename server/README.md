@@ -185,6 +185,9 @@ App Service settings (Configuration > Environment variables):
 | `ACS_CONNECTION_STRING` | secret — Communication Services > Keys |
 | `EMAIL_SENDER` | `DoNotReply@annapurna.my.id` |
 | `TRUST_PROXY` | `1` |
+| `DOCUMENTS_PROVIDER` | `azure` (production refuses anything else) |
+| `DOCUMENTS_ACCOUNT_URL` | `https://annapurnadocs.blob.core.windows.net` (no key: managed identity) |
+| `ADMIN_EMAILS` | Comma-separated; these accounts become admins once they have proved their email |
 
 Startup command: `pm2 start dist/index.js --no-daemon` (Microsoft's
 recommendation for Node on App Service). Production refuses to start
@@ -220,6 +223,8 @@ The account must exist and have verified its email.
 | `POST /v1/media/upload` | Done |
 | Emails (codes) | Done — Azure Communication Services in production, printed to the terminal in development |
 | `GET /health` | Done — says which store is in use (`mongo` / `memory`); the deploy checks it |
+| `POST /v1/verification/document`, `POST /v1/verification` | Done — FSSAI number / NGO Darpan ID + document (PDF/JPG/PNG ≤ 3 MB, checked by content), private storage |
+| `/v1/admin/verifications` (list, document, approve, reject) | Done — admins only; decision emails EN/HI |
 | `/v1/listings`, `/v1/claims` | Next — models, indexes and repositories (atomic booking, release-once) exist; routes do not |
 | `/v1/scan/receipt`, `/v1/scan/photo` | Next — needs a vision provider |
 | Phone OTP | Next |

@@ -202,7 +202,9 @@
     "documentLabelNgo": "Your registration certificate (photo or PDF)",
     "documentHint": "PDF, JPG or PNG, up to 3 MB. Only our checking team can see it.",
     "submit": "Send for checking",
-    "alreadyPending": "Your details are already being checked."
+    "alreadyPending": "Your details are already being checked.",
+    "chooseFile": "Choose file",
+    "noFile": "No file chosen"
   },
   "admin": {
     "title": "Applications to check",
