@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePreference, resolveTheme, toggled } from './theme';
+import { parsePreference, resolveTheme } from './theme';
 
 describe('theme', () => {
   it('follows the phone when nothing valid is saved', () => {
@@ -14,8 +14,8 @@ describe('theme', () => {
     expect(resolveTheme(parsePreference('dark'), false)).toBe('dark');
   });
 
-  it('toggles between the two themes', () => {
-    expect(toggled('light')).toBe('dark');
-    expect(toggled('dark')).toBe('light');
+  it('"Same as phone" is saved as system and follows the phone again', () => {
+    expect(parsePreference('system')).toBe('system');
+    expect(resolveTheme(parsePreference('system'), true)).toBe('dark');
   });
 });

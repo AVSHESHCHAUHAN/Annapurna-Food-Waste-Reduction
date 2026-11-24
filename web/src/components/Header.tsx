@@ -1,16 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 import { useAuth } from '../auth/context';
-import { useTheme } from '../theme/context';
-import { MoonIcon, SunIcon, UserIcon } from './icons';
+import { UserIcon } from './icons';
 import { iconButtonClass } from './ui';
 
+/** Logo and one button: the profile page, which also holds language and light/dark. */
 export function Header() {
   const { t } = useTranslation();
-  const { theme, toggle } = useTheme();
-  const location = useLocation();
   const { status } = useAuth();
-  const accountLabel = status === 'signedIn' ? t('auth.header.account') : t('auth.header.logIn');
+  const profileLabel = status === 'signedIn' ? t('auth.header.account') : t('auth.header.guest');
 
   return (
     <header className="safe-top sticky top-0 z-10 border-b border-border bg-bg">
@@ -23,29 +21,9 @@ export function Header() {
             <span className="block truncate text-caption text-text-2">{t('app.tagline')}</span>
           </span>
         </Link>
-        <div className="ml-auto flex shrink-0 gap-2">
-          <Link
-            to="/language"
-            state={{ from: location.pathname }}
-            aria-label={t('language.change')}
-            title={t('language.change')}
-            className={iconButtonClass}
-          >
-            {t('language.short')}
-          </Link>
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
-            title={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
-            className={iconButtonClass}
-          >
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          </button>
-          <Link to={status === 'signedIn' ? '/account' : '/login'} aria-label={accountLabel} title={accountLabel} className={iconButtonClass}>
-            <UserIcon />
-          </Link>
-        </div>
+        <Link to="/account" aria-label={profileLabel} title={profileLabel} className={`${iconButtonClass} ml-auto shrink-0`}>
+          <UserIcon />
+        </Link>
       </div>
     </header>
   );

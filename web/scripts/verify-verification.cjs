@@ -33,7 +33,13 @@ async function signUp(page, { type, name, business, email }) {
   await page.waitForURL('**/verify'); await page.waitForTimeout(300);
   await page.getByLabel('6-digit code').fill(lastCode(email));
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await page.waitForURL('**/account');
+  await toAccount(page);
+}
+// Signing up lands on the role's home; the account is on the profile page.
+async function toAccount(page) {
+  await page.waitForURL((u) => !u.pathname.endsWith('/verify'));
+  await page.locator('header a[href="/account"]').click(); await page.waitForURL('**/account');
+  await page.locator('h1').filter({ hasText: /^(Your account|आपका खाता)$/ }).waitFor();
 }
 async function phone(browser, o = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: o.locale || 'en-IN', colorScheme: o.colorScheme || 'light' });
@@ -111,7 +117,7 @@ async function phone(browser, o = {}) {
   await ngo.goto(BASE + '/signup'); await ngo.getByLabel('NGO के लिए खाना लें').check();
   await ngo.getByLabel('आपका नाम').fill('Anita'); await ngo.getByLabel('ईमेल').fill(`ngo${stamp}@example.com`); await ngo.getByLabel('पासवर्ड', { exact: true }).fill('longenough1');
   await ngo.locator('button[type=submit]').click(); await ngo.waitForURL('**/verify'); await ngo.waitForTimeout(300);
-  await ngo.getByLabel('6 अंकों का कोड').fill(lastCode(`ngo${stamp}@example.com`)); await ngo.locator('button[type=submit]').click(); await ngo.waitForURL('**/account');
+  await ngo.getByLabel('6 अंकों का कोड').fill(lastCode(`ngo${stamp}@example.com`)); await ngo.locator('button[type=submit]').click(); await toAccount(ngo);
   await ngo.getByRole('link', { name: 'सत्यापन करवाएँ' }).click(); await ngo.waitForURL('**/get-verified');
   await ngo.getByLabel('NGO दर्पण ID', { exact: true }).fill('12345'); await ngo.locator('button[type=submit]').click();
   check('Hindi: Darpan error in Hindi', await ngo.getByText('NGO दर्पण ID ऐसे लिखें: DL/2017/0123456').isVisible());

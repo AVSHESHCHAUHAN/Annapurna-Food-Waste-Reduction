@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { storage, STORAGE_KEYS } from '../lib/storage';
 import { ThemeContext } from './context';
-import { parsePreference, resolveTheme, toggled, type ThemePreference } from './theme';
+import { parsePreference, resolveTheme, type ThemePreference } from './theme';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
@@ -27,12 +27,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
   }, [theme]);
 
-  const toggle = useCallback(() => {
-    const next = toggled(theme);
+  const choose = useCallback((next: ThemePreference) => {
     storage.set(STORAGE_KEYS.theme, next);
     setPreference(next);
-  }, [theme]);
+  }, []);
 
-  const value = useMemo(() => ({ theme, toggle }), [theme, toggle]);
+  const value = useMemo(() => ({ theme, preference, setPreference: choose }), [theme, preference, choose]);
   return <ThemeContext value={value}>{children}</ThemeContext>;
 }

@@ -1,6 +1,6 @@
 /**
  * Sign-in checks against a REAL server, not test data. Run after any change
- * to accounts (19 checks: sign-up, code, log-in, reset, log out, cookie).
+ * to accounts (20 checks: sign-up, code, log-in, reset, log out, cookie).
  *
  *   cd server && EMAIL_PROVIDER=log npm run dev > /tmp/annapurna-server.log 2>&1
  *   cd web && VITE_API_URL=http://localhost:4000 npm run build && npm run preview
@@ -24,9 +24,17 @@ const lastCode = (email) => { const text = fs.readFileSync(LOG, 'utf8'); const p
   const page = await ctx.newPage(); const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource: the server responded with a status of 4\d\d/.test(m.text())) errors.push(m.text()); });
+  // Signing in lands on the role's home (a business: its dashboard); the
+  // account details are one tap away, on the profile page.
+  const toAccount = async () => {
+    await page.waitForURL('**/dashboard');
+    await page.locator('header a[href="/account"]').click(); await page.waitForURL('**/account');
+    // The address changes before the new screen is drawn: wait for the screen.
+    await page.getByRole('heading', { name: 'Your account' }).waitFor();
+  };
   await page.goto(BASE + '/'); await page.waitForURL('**/language');
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('link', { name: 'Create an account' }).click();
+  await page.getByRole('link', { name: 'Create an account' }).first().click();
   await page.waitForURL('**/signup');
   // Rules first: empty submit shows field errors, no request
   await page.getByRole('button', { name: 'Create account' }).click();
@@ -51,7 +59,7 @@ const lastCode = (email) => { const text = fs.readFileSync(LOG, 'utf8'); const p
   check('Wrong code: translated error, not the server text', (await page.getByRole('alert').innerText()).startsWith('That code is wrong or has expired'));
   await page.getByLabel('6-digit code').fill(code.slice(0, 3) + ' ' + code.slice(3));
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await page.waitForURL('**/account');
+  await toAccount();
   check('Right code (with a space) signs in', await page.getByRole('heading', { name: 'Sharma Dhaba' }).isVisible());
   check('Business shows its verification state', await page.getByText('Not verified yet.', { exact: false }).isVisible());
   await page.screenshot({ path: OUT + '/e2e-2-account-en.png', fullPage: true });
@@ -66,8 +74,11 @@ const lastCode = (email) => { const text = fs.readFileSync(LOG, 'utf8'); const p
   await page.getByRole('button', { name: 'Log out', exact: true }).click();
   await page.waitForURL('**/login');
   await page.reload(); await page.waitForTimeout(800);
-  await page.goto(BASE + '/account'); await page.waitForURL('**/login', { timeout: 8000 }).catch(() => {});
-  check('After log out, the account page sends you to log in', page.url().endsWith('/login'), page.url());
+  check('Log out goes to the log-in screen', page.url().endsWith('/login'), page.url());
+  // Signed out, the profile page offers log in and the settings, and nothing of the account.
+  await page.goto(BASE + '/account'); await page.getByRole('heading', { name: 'Welcome' }).waitFor({ timeout: 8000 }).catch(() => {});
+  check('After log out, the profile page shows log in, not the account', (await page.getByRole('heading', { name: 'Welcome' }).isVisible()) && (await page.getByRole('heading', { name: 'Sharma Dhaba' }).count()) === 0, page.url());
+  await page.goto(BASE + '/login');
   await page.getByLabel('Email').fill(email); await page.getByLabel('Password', { exact: true }).fill('wrong-password');
   await page.getByRole('button', { name: 'Log in', exact: true }).click();
   await page.getByRole('alert').waitFor();
@@ -82,11 +93,11 @@ const lastCode = (email) => { const text = fs.readFileSync(LOG, 'utf8'); const p
   check('Reset code emailed (a different one)', resetCode && resetCode !== code, `${resetCode} vs ${code}`);
   await page.getByLabel('6-digit code').fill(resetCode); await page.getByLabel('New password').fill('brand-new-pass');
   await page.getByRole('button', { name: 'Save new password' }).click();
-  await page.waitForURL('**/account');
+  await toAccount();
   check('Reset signs you in', await page.getByRole('heading', { name: 'Sharma Dhaba' }).isVisible());
   await page.getByRole('button', { name: 'Log out on all devices' }).click(); await page.waitForURL('**/login');
   await page.getByLabel('Email').fill(email); await page.getByLabel('Password', { exact: true }).fill('brand-new-pass');
-  await page.getByRole('button', { name: 'Log in', exact: true }).click(); await page.waitForURL('**/account');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click(); await toAccount();
   check('New password works; log out everywhere then log in again', await page.getByRole('heading', { name: 'Sharma Dhaba' }).isVisible());
   // Unverified log-in goes to the code screen
   await page.getByRole('button', { name: 'Log out', exact: true }).click(); await page.waitForURL('**/login');

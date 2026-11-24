@@ -98,7 +98,7 @@ export function HomePage() {
         <h2 id="why-title" className="text-h2 font-bold">
           {t('home.whyTitle')}
         </h2>
-        <div className="mt-5 grid gap-6 md:grid-cols-2 md:items-start">
+        <div className="mt-5 grid gap-6 md:grid-cols-[2fr_3fr] md:items-center">
           <div>
             <ul className="grid gap-3">
               {STATS.map((s) => (
@@ -223,7 +223,7 @@ function Film() {
   const [playing, setPlaying] = useState(false);
   return (
     <figure>
-      <div className="relative aspect-video overflow-hidden rounded-card bg-scrim shadow-md">
+      <div className="relative -mx-4 aspect-video overflow-hidden bg-scrim shadow-md sm:mx-0 sm:rounded-card">
         {playing ? (
           <iframe
             src={FILM_EMBED_URL}
@@ -243,7 +243,7 @@ function Film() {
             <img
               src={binSmall}
               srcSet={`${binSmall} 640w, ${binLarge} 960w`}
-              sizes="(min-width: 768px) 30rem, calc(100vw - 2rem)"
+              sizes="(min-width: 768px) 38rem, 100vw"
               alt=""
               loading="lazy"
               decoding="async"

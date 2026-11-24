@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText, useSubmit } from '../../auth/useSubmit';
 import { FormAlert } from '../../components/Field';
+import { Preferences } from '../../components/Preferences';
 import { buttonClass } from '../../components/ui';
 import { MARKET_ENABLED } from '../../services/api/market';
 import { AuthCard, linkClass } from './AuthCard';
@@ -12,6 +13,12 @@ export function AccountPage() {
   const { status, user, logOut, logOutEverywhere, retry } = useAuth();
   const { busy, error, run } = useSubmit();
   const errorText = useErrorText();
+  const navigate = useNavigate();
+  // After logging out, the log-in screen: a clear sign that it worked.
+  const leave = (action: () => Promise<void>) => async () => {
+    await action();
+    navigate('/login', { replace: true });
+  };
 
   if (status === 'loading') {
     return (
@@ -36,7 +43,26 @@ export function AccountPage() {
     );
   }
 
-  if (status === 'signedOut' || !user) return <Navigate to="/login" replace />;
+  // Signed out: the profile page still holds the settings (language, light
+  // or dark), next to the way in.
+  if (status === 'signedOut' || !user) {
+    return (
+      <AuthCard title={t('auth.account.guestTitle')} intro={t('auth.account.guestIntro')}>
+        <div className="grid gap-5">
+          <div className="grid gap-3">
+            <Link to="/login" className={buttonClass.primary}>
+              {t('auth.account.guestLogIn')}
+            </Link>
+            <Link to="/signup" className={buttonClass.secondary}>
+              {t('auth.account.guestSignUp')}
+            </Link>
+          </div>
+          <Preferences />
+          {MARKET_ENABLED && <MoreLinks />}
+        </div>
+      </AuthCard>
+    );
+  }
 
   return (
     <AuthCard title={t('auth.account.title')}>
@@ -79,25 +105,31 @@ export function AccountPage() {
             {t('auth.account.review')}
           </Link>
         )}
-        {MARKET_ENABLED && (
-          <p className="flex flex-wrap justify-center gap-4">
-            <Link to="/support" className={linkClass}>
-              {t('nav.support')}
-            </Link>
-            <Link to="/pricing" className={linkClass}>
-              {t('pricing.link')}
-            </Link>
-          </p>
-        )}
+        <Preferences />
+        {MARKET_ENABLED && <MoreLinks />}
 
         {error && <FormAlert>{errorText(error)}</FormAlert>}
-        <button type="button" disabled={busy} onClick={() => void run(logOut)} className={buttonClass.secondary}>
+        <button type="button" disabled={busy} onClick={() => void run(leave(logOut))} className={buttonClass.secondary}>
           {busy ? t('auth.busy') : t('auth.account.logOut')}
         </button>
-        <button type="button" disabled={busy} onClick={() => void run(logOutEverywhere)} className={buttonClass.secondary}>
+        <button type="button" disabled={busy} onClick={() => void run(leave(logOutEverywhere))} className={buttonClass.secondary}>
           {t('auth.account.logOutEverywhere')}
         </button>
       </div>
     </AuthCard>
+  );
+}
+
+function MoreLinks() {
+  const { t } = useTranslation();
+  return (
+    <p className="flex flex-wrap justify-center gap-4">
+      <Link to="/support" className={`${linkClass} inline-flex min-h-touch items-center`}>
+        {t('nav.support')}
+      </Link>
+      <Link to="/pricing" className={`${linkClass} inline-flex min-h-touch items-center`}>
+        {t('pricing.link')}
+      </Link>
+    </p>
   );
 }

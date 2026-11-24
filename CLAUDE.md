@@ -88,8 +88,8 @@ npm run admin:grant -- someone@example.com [--revoke]   # real database
 # Web app (the product) — all three must pass before any commit
 cd web && npm run typecheck && npm test && npm run build
 npm run preview                    # serves the production build on :8900
-node scripts/verify-phone.cjs      # 25 phone checks + screenshots (needs Playwright)
-node scripts/verify-auth.cjs       # 19 sign-in checks against a real local server (see its header)
+node scripts/verify-phone.cjs      # 27 phone checks + screenshots (needs Playwright)
+node scripts/verify-auth.cjs       # 20 sign-in checks against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 8 post/find/reserve/handover checks on a real local server
 node scripts/verify-market.cjs        # 12 marketplace checks in test mode (preview build)

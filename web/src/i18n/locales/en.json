@@ -83,16 +83,10 @@
   "language": {
     "title": "Choose your language",
     "continue": "Continue",
-    "change": "Change language",
-    "short": "EN",
     "names": {
       "en": "English",
       "hi": "Hindi"
     }
-  },
-  "theme": {
-    "toDark": "Switch to dark mode",
-    "toLight": "Switch to light mode"
   },
   "offline": {
     "message": "You are offline. Some information may be out of date."
@@ -225,11 +219,16 @@
       "retry": "Try again",
       "getVerified": "Get verified",
       "reason": "Reason: {{reason}}",
-      "review": "Review applications"
+      "review": "Review applications",
+      "guestTitle": "Welcome",
+      "guestIntro": "Log in to post, claim or buy food.",
+      "guestLogIn": "Log in",
+      "guestSignUp": "Create an account"
     },
     "header": {
       "account": "Your account",
-      "logIn": "Log in"
+      "logIn": "Log in",
+      "guest": "Log in and settings"
     }
   },
   "verification": {
@@ -506,5 +505,15 @@
     "sellersWhat": "{{percent}}% of each sale (at least {{min}}). The rest is yours.",
     "example": "Example: a {{total}} sale — Annapurna fee {{fee}}, the business keeps {{payout}}.",
     "notYet": "Fees are not charged yet: online payment comes in a later update."
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "theme": "Light or dark",
+    "themes": {
+      "system": "Same as phone",
+      "light": "Light",
+      "dark": "Dark"
+    }
   }
 }
