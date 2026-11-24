@@ -142,6 +142,7 @@ export function createMemoryRepositories(): Repositories {
       };
       if (input.fssaiNumber !== undefined) next.fssaiNumber = input.fssaiNumber;
       if (input.registrationId !== undefined) next.registrationId = input.registrationId;
+      if (input.registrationKind !== undefined) next.registrationKind = input.registrationKind;
       delete next.verificationNote;
       users.set(id, next);
       return clone(next);

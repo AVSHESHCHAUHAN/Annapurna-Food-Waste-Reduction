@@ -4,6 +4,7 @@ import type { QueueItem, VerificationApi } from './verification';
 
 const FSSAI = /^\d{14}$/;
 const DARPAN = /^[A-Z]{2}\/\d{4}\/\d{7}$/;
+const REGISTRATION_NUMBER = /^[A-Z0-9][A-Z0-9 ./-]{2,59}$/;
 
 /**
  * Test mode only (pull-request previews): the same rules as the server, on
@@ -34,6 +35,7 @@ export function createDemoVerificationApi(
       businessName: 'Roti Bank Trust (test)',
       email: 'rotibank@example.com',
       registrationId: 'DL/2017/0123456',
+      registrationKind: 'darpan',
       documentType: 'image/jpeg',
       submittedAt: new Date(Date.now() - 3_600_000).toISOString(),
     },
@@ -76,7 +78,9 @@ export function createDemoVerificationApi(
       const type = uploads.get(input.documentKey);
       if (!type) throw new AuthError('invalid', 'document', 'document_missing');
       if (user.accountType === 'business' && !FSSAI.test(input.fssaiNumber ?? '')) throw new AuthError('invalid', 'fssaiNumber', 'fssai_invalid');
-      if (user.accountType === 'ngo' && !DARPAN.test(input.registrationId ?? '')) throw new AuthError('invalid', 'registrationId', 'darpan_invalid');
+      const kind = input.registrationKind ?? 'darpan';
+      if (user.accountType === 'ngo' && kind === 'darpan' && !DARPAN.test(input.registrationId ?? '')) throw new AuthError('invalid', 'registrationId', 'darpan_invalid');
+      if (user.accountType === 'ngo' && kind !== 'darpan' && !REGISTRATION_NUMBER.test(input.registrationId ?? '')) throw new AuthError('invalid', 'registrationId', 'registration_invalid');
       const submittedAt = new Date().toISOString();
       const next: User = {
         ...user,
@@ -84,7 +88,7 @@ export function createDemoVerificationApi(
         verificationDocType: type,
         verificationSubmittedAt: submittedAt,
         verificationNote: undefined,
-        ...(user.accountType === 'business' ? { fssaiNumber: input.fssaiNumber } : { registrationId: input.registrationId }),
+        ...(user.accountType === 'business' ? { fssaiNumber: input.fssaiNumber } : { registrationId: input.registrationId, registrationKind: kind }),
       };
       queue.push({
         id: user.id,
@@ -95,6 +99,7 @@ export function createDemoVerificationApi(
         phone: user.phone,
         fssaiNumber: next.fssaiNumber,
         registrationId: next.registrationId,
+        registrationKind: next.registrationKind,
         documentType: type,
         submittedAt,
       });

@@ -80,3 +80,14 @@ describe('verification rules match the server', () => {
     expect(validateReason('The licence photo is blurred.')).toEqual({});
   });
 });
+
+describe('NGOs without a Darpan ID', () => {
+  it('use the registration number from the certificate', async () => {
+    const { validateVerification, normaliseRegistration } = await import('./validate');
+    const pdf = { type: 'application/pdf', size: 10 };
+    expect(validateVerification({ accountType: 'ngo', registrationKind: 'trust', number: 'iv-123 / 2015', file: pdf })).toEqual({});
+    expect(normaliseRegistration('  iv-123   / 2015 ')).toBe('IV-123 / 2015');
+    expect(validateVerification({ accountType: 'ngo', registrationKind: 'society', number: '#', file: pdf }).registrationId).toBe('registrationInvalid');
+    expect(validateVerification({ accountType: 'ngo', registrationKind: 'darpan', number: 'IV-123/2015', file: pdf }).registrationId).toBe('darpanInvalid');
+  });
+});

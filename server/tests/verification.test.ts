@@ -309,3 +309,44 @@ describe('ADMIN_EMAILS on sign-up', () => {
     }
   });
 });
+
+describe('NGOs without an NGO Darpan ID', () => {
+  test('a trust, society or Section 8 company applies with its registration number and certificate', async () => {
+    const t = await setup();
+    for (const [email, kind] of [['trust@example.com', 'trust'], ['society@example.com', 'society'], ['s8@example.com', 'section8']] as const) {
+      const ngo = await t.account(email, 'ngo');
+      const key = (await t.upload(ngo.auth)).body.key;
+      const res = await t.submit(ngo.auth, { registrationKind: kind, registrationId: ' e-4521 / 2019 ', documentKey: key });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.equal(res.body.registrationKind, kind);
+      assert.equal(res.body.registrationId, 'E-4521 / 2019');
+    }
+  });
+
+  test('the admin queue says which NGOs have no Darpan ID (they get 2 free donations, then pay)', async () => {
+    const t = await setup();
+    const admin = await t.account('admin@example.com', 'buyer', { isAdmin: true });
+    const darpan = await t.account('darpan@example.com', 'ngo');
+    const trust = await t.account('trust@example.com', 'ngo');
+    await t.submit(darpan.auth, { registrationId: DARPAN, documentKey: (await t.upload(darpan.auth)).body.key });
+    await t.submit(trust.auth, { registrationKind: 'trust', registrationId: 'IV-123/2015', documentKey: (await t.upload(trust.auth)).body.key });
+    const list = await request(t.app).get('/v1/admin/verifications').set('authorization', admin.auth);
+    const kinds = Object.fromEntries(list.body.items.map((i: { email: string; registrationKind: string }) => [i.email, i.registrationKind]));
+    assert.deepEqual(kinds, { 'darpan@example.com': 'darpan', 'trust@example.com': 'trust' });
+  });
+
+  test('an unknown kind or a nonsense number is refused', async () => {
+    const t = await setup();
+    const ngo = await t.account('ngo@example.com', 'ngo');
+    const key = (await t.upload(ngo.auth)).body.key;
+    const kind = await t.submit(ngo.auth, { registrationKind: 'company', registrationId: 'U12345', documentKey: key });
+    assert.equal(kind.status, 400);
+    assert.equal(kind.body.field, 'registrationKind');
+    const number = await t.submit(ngo.auth, { registrationKind: 'trust', registrationId: '#', documentKey: key });
+    assert.equal(number.status, 400);
+    assert.equal(number.body.code, 'registration_invalid');
+    const darpanStillChecked = await t.submit(ngo.auth, { registrationKind: 'darpan', registrationId: 'IV-123/2015', documentKey: key });
+    assert.equal(darpanStillChecked.status, 400);
+    assert.equal(darpanStillChecked.body.code, 'darpan_invalid');
+  });
+});

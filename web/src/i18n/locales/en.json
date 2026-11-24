@@ -109,7 +109,8 @@
       "documentMissing": "Choose a photo or PDF of the document.",
       "documentType": "Send a PDF, JPG or PNG.",
       "documentTooLarge": "That file is over 3 MB. Take the photo again or send a smaller PDF.",
-      "reasonShort": "Write a reason of at least 5 characters, so they can fix it."
+      "reasonShort": "Write a reason of at least 5 characters, so they can fix it.",
+      "registrationInvalid": "Enter the registration number exactly as on the certificate."
     },
     "signUp": {
       "title": "Create your account",
@@ -194,7 +195,7 @@
   "verification": {
     "title": "Get verified",
     "introBusiness": "Send your FSSAI licence number and a photo or PDF of the licence. We check it against the government's FSSAI records.",
-    "introNgo": "Send your NGO Darpan ID and a photo or PDF of your registration certificate. We check it against the government's NGO Darpan records.",
+    "introNgo": "Send your NGO Darpan ID (or, without one, your registration number) and a photo or PDF of your registration certificate. We check it before you can receive donations.",
     "fssaiLabel": "FSSAI licence number (14 digits)",
     "darpanLabel": "NGO Darpan ID",
     "darpanHint": "It looks like DL/2017/0123456.",
@@ -204,7 +205,16 @@
     "submit": "Send for checking",
     "alreadyPending": "Your details are already being checked.",
     "chooseFile": "Choose file",
-    "noFile": "No file chosen"
+    "noFile": "No file chosen",
+    "kindLabel": "How is your NGO registered?",
+    "kinds": {
+      "darpan": "I have an NGO Darpan ID",
+      "trust": "Trust (no Darpan ID)",
+      "society": "Society (no Darpan ID)",
+      "section8": "Section 8 company (no Darpan ID)"
+    },
+    "registrationLabel": "Registration number (as on the certificate)",
+    "noDarpanNote": "Without an NGO Darpan ID, the first 2 donations you receive are free; after that, a fee will apply."
   },
   "admin": {
     "title": "Applications to check",
@@ -227,6 +237,12 @@
     "cancel": "Cancel",
     "approved": "{{name}} is verified.",
     "rejected": "{{name}} was rejected.",
-    "notPending": "Someone already decided this one."
+    "notPending": "Someone already decided this one.",
+    "kinds": {
+      "trust": "Trust registration no.",
+      "society": "Society registration no.",
+      "section8": "Section 8 company registration no."
+    },
+    "noDarpan": "No NGO Darpan ID: there is no government lookup, so check the certificate carefully. They get 2 free donations, then pay."
   }
 }

@@ -2,7 +2,7 @@ import { ENV } from '../../config/env';
 import { requireToken } from './currentSession';
 import { createDemoVerificationApi } from './demoVerification';
 import { request, requestFile } from './http';
-import type { AccountType, DocumentType, User } from './types';
+import type { AccountType, DocumentType, RegistrationKind, User } from './types';
 
 /** One application in the admin queue (server: services/verification.ts). */
 export type QueueItem = {
@@ -14,11 +14,12 @@ export type QueueItem = {
   phone?: string;
   fssaiNumber?: string;
   registrationId?: string;
+  registrationKind?: RegistrationKind;
   documentType?: DocumentType;
   submittedAt?: string;
 };
 
-export type Submission = { fssaiNumber?: string; registrationId?: string; documentKey: string };
+export type Submission = { fssaiNumber?: string; registrationId?: string; registrationKind?: RegistrationKind; documentKey: string };
 
 export type VerificationApi = {
   /** The document as a data URI; returns the private key to submit with. */

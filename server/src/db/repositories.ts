@@ -78,6 +78,7 @@ export type UserRepository = {
 export type VerificationSubmission = Pick<StoredUser, 'verificationDocKey' | 'verificationDocType'> & {
   fssaiNumber?: string;
   registrationId?: string;
+  registrationKind?: StoredUser['registrationKind'];
   submittedAt: string;
 };
 

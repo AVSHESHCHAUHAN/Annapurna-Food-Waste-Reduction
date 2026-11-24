@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Repositories } from '../db/repositories.js';
-import type { DocumentType, StoredUser } from '../types/index.js';
+import type { DocumentType, RegistrationKind, StoredUser } from '../types/index.js';
 import { ApiError } from '../utils/errors.js';
 import { sniffDocumentType, type DocumentStore, type StoredDocument } from './documents/index.js';
 import { composeEmail, type Mailer } from './email/index.js';
@@ -28,6 +28,11 @@ export const MAX_DOCUMENT_BYTES = 3 * 1024 * 1024;
 const FSSAI = /^\d{14}$/;
 /** NGO Darpan unique ID: state / year / 7 digits, e.g. DL/2017/0123456. */
 const DARPAN = /^[A-Z]{2}\/\d{4}\/\d{7}$/;
+/** A trust, society or Section 8 registration number: formats differ by
+ *  state and registrar, so only its shape is checked; the admin reads the
+ *  certificate. */
+const REGISTRATION_NUMBER = /^[A-Z0-9][A-Z0-9 ./-]{2,59}$/;
+const KINDS: readonly RegistrationKind[] = ['darpan', 'trust', 'society', 'section8'];
 
 const EXTENSION: Record<DocumentType, string> = { 'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png' };
 
@@ -62,7 +67,7 @@ export async function storeDocument(
   return { key, type };
 }
 
-export type Submission = { fssaiNumber?: string; registrationId?: string; documentKey: string };
+export type Submission = { fssaiNumber?: string; registrationId?: string; registrationKind?: string; documentKey: string };
 
 export async function submitVerification(deps: VerificationDeps, user: StoredUser, input: Submission): Promise<StoredUser> {
   onlyBusinessOrNgo(user);
@@ -82,16 +87,29 @@ export async function submitVerification(deps: VerificationDeps, user: StoredUse
   if (!document) throw new ApiError('Upload your document again.', 400, 'document', 'document_missing');
 
   const fssaiNumber = input.fssaiNumber?.replace(/\s+/g, '');
-  const registrationId = input.registrationId?.replace(/\s+/g, '').toUpperCase();
   if (user.accountType === 'business' && !FSSAI.test(fssaiNumber ?? '')) {
     throw new ApiError('An FSSAI licence number has 14 digits.', 400, 'fssaiNumber', 'fssai_invalid');
   }
-  if (user.accountType === 'ngo' && !DARPAN.test(registrationId ?? '')) {
+
+  // An NGO either has an NGO Darpan ID, or (without one) the registration
+  // number of its trust, society or Section 8 company.
+  const kind = (input.registrationKind ?? 'darpan') as RegistrationKind;
+  if (user.accountType === 'ngo' && !KINDS.includes(kind)) {
+    throw new ApiError('Choose how your NGO is registered.', 400, 'registrationKind', 'registration_kind_invalid');
+  }
+  const registrationId =
+    kind === 'darpan'
+      ? input.registrationId?.replace(/\s+/g, '').toUpperCase()
+      : input.registrationId?.trim().replace(/\s+/g, ' ').toUpperCase();
+  if (user.accountType === 'ngo' && kind === 'darpan' && !DARPAN.test(registrationId ?? '')) {
     throw new ApiError('An NGO Darpan ID looks like DL/2017/0123456.', 400, 'registrationId', 'darpan_invalid');
+  }
+  if (user.accountType === 'ngo' && kind !== 'darpan' && !REGISTRATION_NUMBER.test(registrationId ?? '')) {
+    throw new ApiError('Enter the registration number from the certificate.', 400, 'registrationId', 'registration_invalid');
   }
 
   const updated = await deps.repos.users.submitVerification(user.id, {
-    ...(user.accountType === 'business' ? { fssaiNumber } : { registrationId }),
+    ...(user.accountType === 'business' ? { fssaiNumber } : { registrationId, registrationKind: kind }),
     verificationDocKey: input.documentKey,
     verificationDocType: document.contentType,
     submittedAt: deps.now().toISOString(),
@@ -110,6 +128,7 @@ export type QueueItem = {
   phone?: string;
   fssaiNumber?: string;
   registrationId?: string;
+  registrationKind?: RegistrationKind;
   documentType?: DocumentType;
   submittedAt?: string;
 };
@@ -125,6 +144,7 @@ export async function listPending(deps: VerificationDeps): Promise<QueueItem[]> 
     phone: u.phone,
     fssaiNumber: u.accountType === 'business' ? u.fssaiNumber : undefined,
     registrationId: u.accountType === 'ngo' ? u.registrationId : undefined,
+    registrationKind: u.accountType === 'ngo' ? (u.registrationKind ?? 'darpan') : undefined,
     documentType: u.verificationDocType,
     submittedAt: u.verificationSubmittedAt,
   }));

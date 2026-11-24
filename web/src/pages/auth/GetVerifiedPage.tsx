@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { focusFirst, useErrorText, useFieldText, useSubmit } from '../../auth/useSubmit';
-import { clearField, normaliseDarpan, normaliseFssai, validateVerification, type FieldErrors } from '../../auth/validate';
+import { clearField, normaliseDarpan, normaliseFssai, normaliseRegistration, validateVerification, type FieldErrors } from '../../auth/validate';
 import { Field, FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
-import { AuthError } from '../../services/api/types';
+import { AuthError, type RegistrationKind } from '../../services/api/types';
 import { verificationApi } from '../../services/api/verification';
 import { AuthCard } from './AuthCard';
 
@@ -24,17 +24,21 @@ function readAsDataUrl(file: File): Promise<string> {
 const FIELD_FOR_CODE: Record<string, { field: 'fssaiNumber' | 'registrationId' | 'document'; error: FieldErrors[keyof FieldErrors] }> = {
   fssai_invalid: { field: 'fssaiNumber', error: 'fssaiInvalid' },
   darpan_invalid: { field: 'registrationId', error: 'darpanInvalid' },
+  registration_invalid: { field: 'registrationId', error: 'registrationInvalid' },
   document_type: { field: 'document', error: 'documentType' },
   document_too_large: { field: 'document', error: 'documentTooLarge' },
   document_missing: { field: 'document', error: 'documentMissing' },
   document_unreadable: { field: 'document', error: 'documentType' },
 };
 
+const KINDS: RegistrationKind[] = ['darpan', 'trust', 'society', 'section8'];
+
 export function GetVerifiedPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { status, user, updateUser } = useAuth();
   const [number, setNumber] = useState('');
+  const [kind, setKind] = useState<RegistrationKind>('darpan');
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const { busy, error, setError, run } = useSubmit();
@@ -61,7 +65,7 @@ export function GetVerifiedPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const found = validateVerification({ accountType: user.accountType, number, file });
+    const found = validateVerification({ accountType: user.accountType, registrationKind: kind, number, file });
     setErrors(found);
     if (Object.keys(found).length || !file) {
       focusFirst(found, [numberField, 'document']);
@@ -71,7 +75,13 @@ export function GetVerifiedPage() {
       try {
         const { key } = await verificationApi.uploadDocument(await readAsDataUrl(file));
         const updated = await verificationApi.submit(
-          business ? { fssaiNumber: normaliseFssai(number), documentKey: key } : { registrationId: normaliseDarpan(number), documentKey: key }
+          business
+            ? { fssaiNumber: normaliseFssai(number), documentKey: key }
+            : {
+                registrationKind: kind,
+                registrationId: kind === 'darpan' ? normaliseDarpan(number) : normaliseRegistration(number),
+                documentKey: key,
+              }
         );
         updateUser(updated);
         navigate('/account', { replace: true });
@@ -96,10 +106,35 @@ export function GetVerifiedPage() {
         {user.verificationStatus === 'rejected' && user.verificationNote && (
           <FormAlert>{t('auth.account.reason', { reason: user.verificationNote })}</FormAlert>
         )}
+        {!business && (
+          <fieldset className="grid gap-3">
+            <legend className="mb-3 font-semibold">{t('verification.kindLabel')}</legend>
+            {KINDS.map((k) => (
+              <label
+                key={k}
+                className="flex min-h-touch cursor-pointer items-center gap-4 rounded-card border-2 border-border bg-card p-3 has-[:checked]:border-primary"
+              >
+                <input
+                  type="radio"
+                  name="registrationKind"
+                  value={k}
+                  checked={kind === k}
+                  onChange={() => {
+                    setKind(k);
+                    setErrors(clearField('registrationId'));
+                  }}
+                  className="size-5 shrink-0 accent-primary"
+                />
+                <span className="font-semibold">{t(`verification.kinds.${k}`)}</span>
+              </label>
+            ))}
+            {kind !== 'darpan' && <FormAlert tone="info">{t('verification.noDarpanNote')}</FormAlert>}
+          </fieldset>
+        )}
         <Field
           id={numberField}
-          label={business ? t('verification.fssaiLabel') : t('verification.darpanLabel')}
-          hint={business ? undefined : t('verification.darpanHint')}
+          label={business ? t('verification.fssaiLabel') : kind === 'darpan' ? t('verification.darpanLabel') : t('verification.registrationLabel')}
+          hint={business || kind !== 'darpan' ? undefined : t('verification.darpanHint')}
           inputMode={business ? 'numeric' : 'text'}
           autoCapitalize={business ? undefined : 'characters'}
           spellCheck={false}

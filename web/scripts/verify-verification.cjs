@@ -94,6 +94,18 @@ async function phone(browser, o = {}) {
   await biz.goto(BASE + '/admin');
   check('A non-admin opening /admin sees "Only admins"', await biz.getByText('Only admins can see this page.').isVisible());
   check('No script errors', !biz.errors.length && !admin.errors.length, [...biz.errors, ...admin.errors].join(' | '));
+  // NGO without a Darpan ID: a trust applies with its registration number
+  const trust = await phone(browser);
+  await signUp(trust, { type: 'Collect food for an NGO', name: 'Anita Verma', email: `trust${stamp}@example.com` });
+  await trust.getByRole('link', { name: 'Get verified' }).click(); await trust.waitForURL('**/get-verified');
+  await trust.getByLabel('Trust (no Darpan ID)').check();
+  check('No Darpan ID: the 2-free-donations note is shown', await trust.getByText('the first 2 donations you receive are free', { exact: false }).isVisible());
+  await trust.getByLabel('Registration number (as on the certificate)').fill('iv-123 / 2015');
+  await trust.locator('#document').setInputFiles(PDF);
+  await trust.screenshot({ path: OUT + '/v-5-trust-form-en.png', fullPage: true });
+  await trust.getByRole('button', { name: 'Send for checking' }).click(); await trust.waitForURL('**/account');
+  await admin.reload(); await admin.getByText('IV-123 / 2015').waitFor({ timeout: 8000 }).catch(() => {});
+  check('Admin sees the trust number, its kind, and the no-Darpan warning', await admin.getByText('IV-123 / 2015').isVisible() && await admin.getByText('Trust registration no.').isVisible() && await admin.getByText('No NGO Darpan ID:', { exact: false }).isVisible());
   // Hindi dark: NGO form
   const ngo = await phone(browser, { locale: 'hi-IN', colorScheme: 'dark', hindi: true });
   await ngo.goto(BASE + '/signup'); await ngo.getByLabel('NGO के लिए खाना लें').check();
@@ -101,7 +113,7 @@ async function phone(browser, o = {}) {
   await ngo.locator('button[type=submit]').click(); await ngo.waitForURL('**/verify'); await ngo.waitForTimeout(300);
   await ngo.getByLabel('6 अंकों का कोड').fill(lastCode(`ngo${stamp}@example.com`)); await ngo.locator('button[type=submit]').click(); await ngo.waitForURL('**/account');
   await ngo.getByRole('link', { name: 'सत्यापन करवाएँ' }).click(); await ngo.waitForURL('**/get-verified');
-  await ngo.getByLabel('NGO दर्पण ID').fill('12345'); await ngo.locator('button[type=submit]').click();
+  await ngo.getByLabel('NGO दर्पण ID', { exact: true }).fill('12345'); await ngo.locator('button[type=submit]').click();
   check('Hindi: Darpan error in Hindi', await ngo.getByText('NGO दर्पण ID ऐसे लिखें: DL/2017/0123456').isVisible());
   await ngo.screenshot({ path: OUT + '/v-4-ngo-form-hi-dark.png', fullPage: true });
   await browser.close();

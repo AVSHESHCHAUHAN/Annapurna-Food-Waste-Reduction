@@ -1,6 +1,9 @@
 /** The server's shapes (server/src/types/index.ts), as the app uses them. */
 export type AccountType = 'buyer' | 'business' | 'ngo';
 export type Language = 'en' | 'hi';
+/** How an NGO proved itself. Without a Darpan ID: 2 free donations, then a fee. */
+export type RegistrationKind = 'darpan' | 'trust' | 'society' | 'section8';
+
 export type DocumentType = 'application/pdf' | 'image/jpeg' | 'image/png';
 
 export type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
@@ -15,8 +18,9 @@ export type User = {
   verificationStatus: VerificationStatus;
   /** 14 digits, for a business. */
   fssaiNumber?: string;
-  /** NGO Darpan ID, for an NGO. */
+  /** NGO Darpan ID, or (no Darpan ID) the trust/society/Section 8 number. */
   registrationId?: string;
+  registrationKind?: RegistrationKind;
   /** Why an application was rejected. */
   verificationNote?: string;
   verificationDocType?: DocumentType;

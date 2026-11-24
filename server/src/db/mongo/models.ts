@@ -68,6 +68,7 @@ const userSchema = new Schema(
     verificationNote: String,
     verifiedAt: String,
     verificationDocKey: String,
+    registrationKind: { type: String, enum: ['darpan', 'trust', 'society', 'section8'] },
     verificationDocType: { type: String, enum: ['application/pdf', 'image/jpeg', 'image/png'] },
     verificationSubmittedAt: String,
     isAdmin: { type: Boolean, default: false },

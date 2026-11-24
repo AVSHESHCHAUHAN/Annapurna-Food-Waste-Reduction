@@ -142,6 +142,7 @@ function toUser(doc: Lean): StoredUser {
     verificationNote: doc.verificationNote,
     verifiedAt: doc.verifiedAt,
     verificationDocKey: doc.verificationDocKey,
+    registrationKind: doc.registrationKind,
     verificationDocType: doc.verificationDocType,
     verificationSubmittedAt: doc.verificationSubmittedAt,
     isAdmin: doc.isAdmin === true ? true : undefined,
@@ -383,6 +384,7 @@ export function createMongoRepositories(): Repositories {
       };
       if (input.fssaiNumber !== undefined) set.fssaiNumber = input.fssaiNumber;
       if (input.registrationId !== undefined) set.registrationId = input.registrationId;
+      if (input.registrationKind !== undefined) set.registrationKind = input.registrationKind;
       const doc = await UserModel.findOneAndUpdate(
         // One guarded update (CLAUDE.md concurrency): only from these states.
         { _id: userId, accountType: { $in: ['business', 'ngo'] }, verificationStatus: { $in: ['unverified', 'rejected'] } },

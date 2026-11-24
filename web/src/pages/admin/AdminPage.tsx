@@ -150,6 +150,12 @@ function Application({ item, onDone }: { item: QueueItem; onDone: (id: string, m
       )
     : null;
   const business = item.accountType === 'business';
+  const darpan = !business && (item.registrationKind ?? 'darpan') === 'darpan';
+  const numberLabel = business
+    ? t('admin.fssai')
+    : darpan
+      ? t('admin.darpan')
+      : t(`admin.kinds.${item.registrationKind as 'trust' | 'society' | 'section8'}`);
 
   return (
     <article className="rounded-card border border-border bg-card p-4">
@@ -159,7 +165,7 @@ function Application({ item, onDone }: { item: QueueItem; onDone: (id: string, m
       </p>
       <dl className="mt-3 grid gap-2">
         <div>
-          <dt className="text-caption text-text-2">{business ? t('admin.fssai') : t('admin.darpan')}</dt>
+          <dt className="text-caption text-text-2">{numberLabel}</dt>
           <dd className="font-semibold break-all">{business ? item.fssaiNumber : item.registrationId}</dd>
         </div>
         <div>
@@ -174,16 +180,22 @@ function Application({ item, onDone }: { item: QueueItem; onDone: (id: string, m
         )}
         {submitted && <dd className="text-caption text-text-2">{t('admin.submitted', { date: submitted })}</dd>}
       </dl>
-      <p className="mt-3">
-        <a
-          className={linkClass}
-          href={business ? 'https://foscos.fssai.gov.in/' : 'https://ngodarpan.gov.in/'}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {business ? t('admin.checkFssai') : t('admin.checkDarpan')}
-        </a>
-      </p>
+      {business || darpan ? (
+        <p className="mt-3">
+          <a
+            className={linkClass}
+            href={business ? 'https://foscos.fssai.gov.in/' : 'https://ngodarpan.gov.in/'}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {business ? t('admin.checkFssai') : t('admin.checkDarpan')}
+          </a>
+        </p>
+      ) : (
+        <div className="mt-3">
+          <FormAlert tone="info">{t('admin.noDarpan')}</FormAlert>
+        </div>
+      )}
 
       <div className="mt-4 grid gap-3">
         {error && <FormAlert>{error.serverCode === 'not_pending' ? t('admin.notPending') : errorText(error)}</FormAlert>}

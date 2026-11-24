@@ -8,14 +8,15 @@ import { publicUser } from '../utils/accounts.js';
 
 /**
  *   POST /verification/document   { document: data URI }  -> 201 { key, type }
- *   POST /verification            { fssaiNumber | registrationId, documentKey } -> the account, now "pending"
+ *   POST /verification            { fssaiNumber | registrationId (+ registrationKind), documentKey } -> the account, now "pending"
  *
  * The 6 MB body limit for the document route is set in app.ts.
  */
 const documentSchema = z.object({ document: z.string().min(16).max(4_500_000) });
 const submitSchema = z.object({
   fssaiNumber: z.string().trim().max(30).optional(),
-  registrationId: z.string().trim().max(30).optional(),
+  registrationId: z.string().trim().max(60).optional(),
+  registrationKind: z.string().trim().max(20).optional(),
   documentKey: z.string().trim().min(1).max(200),
 });
 

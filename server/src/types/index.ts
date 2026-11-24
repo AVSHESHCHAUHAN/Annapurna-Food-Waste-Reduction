@@ -30,6 +30,8 @@ export type Language = 'en' | 'hi';
  * NGO starts `unverified` and cannot list food until an admin approves it.
  */
 /** The document types accepted for verification, checked by content. */
+export type RegistrationKind = 'darpan' | 'trust' | 'society' | 'section8';
+
 export type DocumentType = 'application/pdf' | 'image/jpeg' | 'image/png';
 
 export type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
@@ -52,6 +54,11 @@ export type User = {
   /** Where the uploaded licence/registration document is kept (a private
    *  storage key, never a public URL). Only the server and admins read it. */
   verificationDocKey?: string;
+  /** How an NGO proved itself: its NGO Darpan ID, or (no Darpan ID) the
+   *  registration number of its trust, society or Section 8 company. NGOs
+   *  without a Darpan ID get 2 free donations, then pay (decided 2026-11-24;
+   *  enforced when claims are built, phase 4). */
+  registrationKind?: RegistrationKind;
   verificationDocType?: DocumentType;
   /** When the applicant last sent their details for checking. */
   verificationSubmittedAt?: string;

@@ -18,6 +18,7 @@ export type FieldError =
   | 'codeInvalid'
   | 'fssaiInvalid'
   | 'darpanInvalid'
+  | 'registrationInvalid'
   | 'documentMissing'
   | 'documentType'
   | 'documentTooLarge'
@@ -105,23 +106,31 @@ export const DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as 
 /** "1234 5678 9012 34" -> "12345678901234"; "dl/2017/0123456" -> "DL/2017/0123456". */
 export const normaliseFssai = (value: string) => value.replace(/\s+/g, '');
 export const normaliseDarpan = (value: string) => value.replace(/\s+/g, '').toUpperCase();
+/** A trust/society/Section 8 number keeps its inner spaces, in capitals. */
+export const normaliseRegistration = (value: string) => value.trim().replace(/\s+/g, ' ').toUpperCase();
 
 export function validateVerification(input: {
   accountType: AccountType;
+  /** NGOs only: 'darpan', or how it is registered without a Darpan ID. */
+  registrationKind?: 'darpan' | 'trust' | 'society' | 'section8';
   number: string;
   file: { type: string; size: number } | null;
 }): FieldErrors {
   const numberField: FieldName = input.accountType === 'business' ? 'fssaiNumber' : 'registrationId';
+  const darpan = (input.registrationKind ?? 'darpan') === 'darpan';
   const numberOk =
     input.accountType === 'business'
       ? /^\d{14}$/.test(normaliseFssai(input.number))
-      : /^[A-Z]{2}\/\d{4}\/\d{7}$/.test(normaliseDarpan(input.number));
+      : darpan
+        ? /^[A-Z]{2}\/\d{4}\/\d{7}$/.test(normaliseDarpan(input.number))
+        : /^[A-Z0-9][A-Z0-9 ./-]{2,59}$/.test(normaliseRegistration(input.number));
+  const numberError: FieldError = input.accountType === 'business' ? 'fssaiInvalid' : darpan ? 'darpanInvalid' : 'registrationInvalid';
   let document: FieldError | undefined;
   if (!input.file) document = 'documentMissing';
   else if (!(DOCUMENT_TYPES as readonly string[]).includes(input.file.type)) document = 'documentType';
   else if (input.file.size > MAX_DOCUMENT_BYTES) document = 'documentTooLarge';
   return clean({
-    [numberField]: numberOk ? undefined : input.accountType === 'business' ? 'fssaiInvalid' : 'darpanInvalid',
+    [numberField]: numberOk ? undefined : numberError,
     document,
   });
 }
