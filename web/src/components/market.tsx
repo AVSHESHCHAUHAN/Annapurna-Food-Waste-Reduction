@@ -49,6 +49,7 @@ export function useTimeLeft(untilIso: string): string {
   const { hours, minutes, ms } = timeLeft(untilIso);
   if (ms <= 0) return t('market.time.over');
   if (hours === 0) return t('market.time.minutes', { minutes });
+  if (minutes === 0) return t('market.time.hours', { hours });
   return t('market.time.hoursMinutes', { hours, minutes });
 }
 

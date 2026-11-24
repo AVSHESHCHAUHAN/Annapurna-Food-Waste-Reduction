@@ -4,16 +4,36 @@
     "tagline": "Save food, feed people"
   },
   "home": {
-    "heroTitle": "Extra food, shared before it goes to waste",
-    "heroBody": "Restaurants, hostels, caterers and event halls post the food they have left over. Verified NGOs collect donations for free, and anyone nearby can buy surplus food at a discount.",
+    "eyebrow": "Food rescue for India",
+    "heroLine1": "Extra food.",
+    "heroLine2": "Not wasted.",
+    "heroBody": "Restaurants, hostels and caterers share what's left. Verified NGOs collect it free, and anyone nearby can buy it for less.",
     "signUp": "Create an account",
     "logIn": "Log in",
-    "account": "Go to your account",
+    "account": "Open the app",
+    "trust": "Free for NGOs · Verified businesses only · Handover with a code",
+    "whyTitle": "Why it matters",
+    "stats": {
+      "hungry": {
+        "value": "195 million",
+        "label": "people in India sleep hungry"
+      },
+      "wasted": {
+        "value": "~40%",
+        "label": "of the food produced in India is wasted"
+      },
+      "value": {
+        "value": "₹50,000 crore",
+        "label": "worth of food wasted every year"
+      }
+    },
+    "statsSource": "Figures from FSSAI's film “Prevent Food Waste”.",
     "howTitle": "How it works",
+    "stepNumber": "Step {{n}}",
     "steps": {
       "post": {
         "title": "Post",
-        "body": "A business adds photos, the quantity and how long the food stays safe to eat."
+        "body": "A business adds photos, servings and how long the food stays safe."
       },
       "claim": {
         "title": "Claim or buy",
@@ -21,7 +41,7 @@
       },
       "handover": {
         "title": "Hand over",
-        "body": "At pickup, a short code confirms the food reached the right person."
+        "body": "At pickup, a 4-digit code confirms the food reached the right person."
       }
     },
     "whoTitle": "Who it is for",
@@ -38,7 +58,14 @@
         "title": "Everyone",
         "body": "Buy good food nearby for less."
       }
-    }
+    },
+    "ctaTitle": "Have extra food tonight?",
+    "ctaBody": "Post it in two minutes. NGOs and buyers nearby see it straight away.",
+    "footer": "Annapurna · Save food, feed people",
+    "previewLabel": "Example of the app",
+    "previewTitle": "Dal makhani and jeera rice",
+    "previewMeta": "Annapurna Caterers · 1.8 km away",
+    "previewCaption": "Example: a donation, and the code shown at pickup."
   },
   "language": {
     "title": "Choose your language",
@@ -268,6 +295,7 @@
     "time": {
       "over": "time over",
       "minutes": "{{minutes}} min",
+      "hours": "{{hours}} h",
       "hoursMinutes": "{{hours}} h {{minutes}} min"
     },
     "safeFor": "Safe for {{time}}",
