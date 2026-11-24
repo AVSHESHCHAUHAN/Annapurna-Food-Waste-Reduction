@@ -1,0 +1,56 @@
+/** The server's shapes (server/src/types/index.ts), as the app uses them. */
+export type AccountType = 'buyer' | 'business' | 'ngo';
+export type Language = 'en' | 'hi';
+export type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
+
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  accountType: AccountType;
+  businessName?: string;
+  verificationStatus: VerificationStatus;
+  emailVerified: boolean;
+  language: Language;
+  isAdmin?: boolean;
+  createdAt: string;
+};
+
+/** A signed-in session. `token` lasts 15 minutes; the long-lived refresh
+ *  token is an httpOnly cookie that no script, ours included, can read. */
+export type AuthSession = { token: string; tokenExpiresAt: string; user: User };
+
+export type SignUpInput = {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  accountType: AccountType;
+  businessName?: string;
+  language: Language;
+};
+
+/**
+ * What went wrong, as a code the screen translates. The server's own
+ * messages are English only, so they are never shown.
+ */
+export type AuthErrorCode =
+  | 'network' // no connection, or the server is unreachable
+  | 'tooMany' // rate limit: wait and try again
+  | 'wrongPassword'
+  | 'emailUnverified' // right password, email not confirmed: a code was sent
+  | 'codeInvalid'
+  | 'invalid' // the server rejected a field
+  | 'signedOut' // no valid session
+  | 'server'; // anything else: our fault, not theirs
+
+export class AuthError extends Error {
+  constructor(
+    readonly code: AuthErrorCode,
+    readonly field?: string
+  ) {
+    super(code);
+    this.name = 'AuthError';
+  }
+}

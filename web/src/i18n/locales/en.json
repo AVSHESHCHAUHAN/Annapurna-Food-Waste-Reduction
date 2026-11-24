@@ -6,7 +6,9 @@
   "home": {
     "heroTitle": "Extra food, shared before it goes to waste",
     "heroBody": "Restaurants, hostels, caterers and event halls post the food they have left over. Verified NGOs collect donations for free, and anyone nearby can buy surplus food at a discount.",
-    "signupSoon": "Sign-up opens soon.",
+    "signUp": "Create an account",
+    "logIn": "Log in",
+    "account": "Go to your account",
     "howTitle": "How it works",
     "steps": {
       "post": {
@@ -68,5 +70,116 @@
     "title": "Something went wrong",
     "body": "Please reload the page. If it keeps happening, try again a little later.",
     "reload": "Reload"
+  },
+  "auth": {
+    "demoBanner": "Test mode: nothing is saved and no emails are sent. The code is always {{code}}.",
+    "busy": "Please wait…",
+    "fields": {
+      "name": "Your name",
+      "businessName": "Business name",
+      "ngoName": "Organisation name (optional)",
+      "email": "Email",
+      "phone": "Mobile number (optional)",
+      "phoneHint": "Not checked yet. You will be able to confirm it later.",
+      "password": "Password",
+      "newPassword": "New password",
+      "passwordHint": "At least 8 characters.",
+      "showPassword": "Show password",
+      "code": "6-digit code"
+    },
+    "errors": {
+      "nameShort": "Please enter your name.",
+      "nameLong": "That name is too long.",
+      "businessNameMissing": "Please enter your business name.",
+      "businessNameLong": "That name is too long.",
+      "emailInvalid": "That does not look like an email address.",
+      "phoneInvalid": "Enter a 10-digit mobile number.",
+      "passwordShort": "Use at least 8 characters.",
+      "passwordLong": "That password is too long.",
+      "passwordMissing": "Enter your password.",
+      "codeInvalid": "Enter the 6-digit code from the email.",
+      "network": "Could not reach Annapurna. Check your internet connection and try again.",
+      "tooMany": "Too many tries. Please wait a few minutes and try again.",
+      "wrongPassword": "That email or password is not right.",
+      "codeRejected": "That code is wrong or has expired. Check the latest email, or ask for a new code.",
+      "invalid": "Some of that does not look right. Please check and try again.",
+      "server": "Something went wrong on our side. Please try again in a little while."
+    },
+    "signUp": {
+      "title": "Create your account",
+      "typeLabel": "What do you want to do?",
+      "types": {
+        "buyer": {
+          "title": "Buy food",
+          "body": "Get good food nearby for less."
+        },
+        "business": {
+          "title": "Share food as a business",
+          "body": "Donate or sell extra food. Selling needs an FSSAI licence."
+        },
+        "ngo": {
+          "title": "Collect food for an NGO",
+          "body": "Claim free donations for the people you serve."
+        }
+      },
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "logIn": "Log in"
+    },
+    "verify": {
+      "title": "Check your email",
+      "body": "Enter the 6-digit code sent to {{email}}. It works for 10 minutes. If you can't find it, look in spam.",
+      "bodyNoEmail": "Enter your email and the 6-digit code we sent you.",
+      "fromLogIn": "Please confirm your email first: enter the code sent to {{email}}, or ask for a new one.",
+      "submit": "Confirm",
+      "resend": "Send a new code",
+      "resendIn": "New code in {{seconds}} s",
+      "resent": "New code requested. It can take a minute to arrive."
+    },
+    "logIn": {
+      "title": "Log in",
+      "submit": "Log in",
+      "forgot": "Forgot password?",
+      "noAccount": "New to Annapurna?",
+      "signUp": "Create an account"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "body": "Enter the email you signed up with. If it has an account, we will send it a 6-digit code.",
+      "submit": "Send code"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "body": "Enter the code sent to {{email}} and a new password. This signs you out on every other device.",
+      "submit": "Save new password"
+    },
+    "account": {
+      "title": "Your account",
+      "typeLabel": "Account type",
+      "type": {
+        "buyer": "Buyer",
+        "business": "Business",
+        "ngo": "NGO"
+      },
+      "email": "Email",
+      "phone": "Mobile",
+      "phoneNone": "Not added",
+      "statusLabel": "Verification",
+      "status": {
+        "unverified": "Not verified yet. Sending documents for checking comes in the next update.",
+        "pending": "Your documents are being checked.",
+        "verified": "Verified.",
+        "rejected": "Your documents were not accepted."
+      },
+      "logOut": "Log out",
+      "logOutEverywhere": "Log out on all devices",
+      "loading": "Loading…",
+      "failed": "Could not check whether you are signed in.",
+      "retry": "Try again"
+    },
+    "header": {
+      "account": "Your account",
+      "logIn": "Log in"
+    }
   }
 }

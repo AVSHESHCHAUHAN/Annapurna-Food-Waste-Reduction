@@ -46,4 +46,7 @@ export const storage = {
 export const STORAGE_KEYS = {
   theme: 'annapurna.theme',
   language: 'annapurna.language',
+  /** '1' after signing in on this device. Not a token: it only saves anonymous
+   *  visitors a needless "am I signed in?" request on every visit. */
+  hasSession: 'annapurna.hasSession',
 } as const;

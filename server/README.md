@@ -54,7 +54,11 @@ npm run test:mongo       # booking/claim tests against the real server, in "resq
 ```
 
 `MONGODB_DB` picks the database (default `resqfood`); Azure's connection
-string has no database name in it. On Azure, retryable writes are switched off
+string has no database name in it. `resqfood` holds the demo data and is for
+development only: production uses `annapurna`, refuses the demo databases,
+and `seed:import` refuses to load demo data anywhere else. The server creates
+any missing collections and indexes when it starts, and will not start if one
+cannot be made. On Azure, retryable writes are switched off
 automatically.
 
 `seed:import` creates every index **before** it imports any data (Cosmos only
@@ -174,7 +178,7 @@ App Service settings (Configuration > Environment variables):
 |---|---|
 | `NODE_ENV` | `production` |
 | `MONGODB_URI` | secret — the database connection string |
-| `MONGODB_DB` | `resqfood` |
+| `MONGODB_DB` | `annapurna` (starts empty; production refuses `resqfood`, which holds demo accounts) |
 | `JWT_SECRET` | secret — 48 random bytes |
 | `CORS_ORIGINS` | `https://app.annapurna.my.id` |
 | `EMAIL_PROVIDER` | `acs` |

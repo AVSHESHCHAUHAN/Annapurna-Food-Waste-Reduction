@@ -59,12 +59,49 @@ export async function connectMongo(uri: string = env.mongodbUri, dbName: string 
   mongoose.set('strictQuery', true);
   await mongoose.connect(uri, {
     dbName,
+    // Indexes are built by ensureIndexes(), which waits and fails loudly.
+    // Mongoose's own automatic build runs in the background and swallows
+    // its errors, so a missing unique index would go unnoticed.
+    autoIndex: false,
     ...(isCosmos(uri) ? { retryWrites: false } : {}),
     // Fail fast rather than queueing writes against a server that is not
     // there — a request that hangs for thirty seconds is worse than one that
     // returns an error the app can show.
     serverSelectionTimeoutMS: 8000,
   });
+}
+
+/** Every model. The server, the seed import and the checks all use this list. */
+export const ALL_MODELS = [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel, CodeModel, SessionModel];
+
+/** The slice of a Mongoose model ensureIndexes needs, so tests can pass fakes. */
+export type Indexable = {
+  createCollection(): Promise<unknown>;
+  createIndexes(): Promise<unknown>;
+  collection: { collectionName: string };
+};
+
+/**
+ * Creates every missing collection and index, and throws if one cannot be
+ * made. The server runs this before it accepts a request: booking and sign-up
+ * rely on unique indexes (one open claim per person per listing, one account
+ * per email), so a server without them must not start. Indexes that already
+ * exist are left alone, so this is safe on every start.
+ *
+ * Indexes come before data (Cosmos only allows a unique index on an empty
+ * collection), which is why a fresh database gets them at first start.
+ */
+export async function ensureIndexes(models: readonly Indexable[] = ALL_MODELS): Promise<void> {
+  for (const Model of models) {
+    await Model.createCollection().catch(() => {}); // already exists: fine
+    try {
+      await Model.createIndexes();
+    } catch (err) {
+      throw new Error(
+        `Indexes on "${Model.collection.collectionName}" could not be created: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+  }
 }
 
 export async function disconnectMongo(): Promise<void> {

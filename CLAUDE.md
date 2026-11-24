@@ -43,9 +43,13 @@ principle behind each applies to the new one.
 Database: **Azure DocumentDB** (formerly Cosmos DB for MongoDB vCore), free tier,
 in our own Azure subscription — **Azure, not MongoDB Atlas**. "MongoDB" in the
 code means the protocol: Azure DocumentDB speaks it, so the server uses the
-standard MongoDB driver (Mongoose). The
-database is still named `resqfood` (and `resqfood_test`): renamed with a fresh
-import when the new data model lands in phase 2, never silently.
+standard MongoDB driver (Mongoose). Databases in the one cluster:
+**`annapurna` = production** (started empty, decided 2026-11-23);
+`resqfood` = old demo data, including demo accounts whose password is in the
+README, development only; `resqfood_test` = `npm run test:mongo`. Production
+refuses the two demo databases and `seed:import` refuses everything else
+(`DEVELOPMENT_DATABASES` in `config/env.ts`). The server builds missing
+indexes at startup (`ensureIndexes`) and will not start without them.
 API hosting: Azure App Service (Linux, Node 22, **Basic B1, Central India**,
 ≈ ₹1,251/month — approved 2026-11-23) at `api.annapurna.my.id`, deployed by
 `.github/workflows/deploy-server.yml` (OIDC sign-in, no stored password; idle
@@ -76,6 +80,7 @@ npm run admin:grant -- someone@example.com [--revoke]   # real database
 cd web && npm run typecheck && npm test && npm run build
 npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 22 phone checks + screenshots (needs Playwright)
+node scripts/verify-auth.cjs       # 19 sign-in checks against a real local server (see its header)
 
 # Legacy Expo app — no new features
 cd resqfood && npm run typecheck
@@ -86,6 +91,10 @@ Adding a package to `web/`: use `npx npm@12.2.2 install …`. npm 10 crashes
 optional peers. `npm ci` with npm 10 (CI) reads the lockfile and works.
 
 `EXPO_PUBLIC_DEMO_MODE=true` runs the app entirely on-device with mock data.
+Web: `VITE_DEMO_MODE=true` does the same, with a banner on every screen.
+Pull-request previews build with it (they are a different site from the
+server, so its cookie can't reach them); `main` builds with
+`VITE_API_URL=https://api.annapurna.my.id` (`deploy-web.yml`).
 The server with no `MONGODB_URI` uses an in-memory store (refused in production).
 
 ## How to work with us
@@ -196,6 +205,8 @@ generator. Never a third.
 
 | Bug | Fix |
 |---|---|
+| Production would have run on `resqfood`, whose demo accounts have a published password | Production must set `MONGODB_DB` and may not use a demo database; `seed:import` refuses non-demo databases (`tests/database.test.ts`) |
+| Mongoose built indexes in the background and swallowed failures, so a missing unique index went unnoticed | `autoIndex: false`; `ensureIndexes()` at startup, which fails loudly |
 | `npm start` ran `dist/index.js` but the build wrote `dist/src/index.js`: the server could not start in production | `tsconfig.build.json` (src only); `tests/scripts.test.ts` builds from clean and starts it |
 | Every route parsed bodies up to 6 MB | 100 KB everywhere, 6 MB only on `/v1/media` (`app.ts`) |
 | Bad JSON / oversized bodies answered 500 and were logged as crashes | body-parser errors mapped to 400 / 413 in `errorHandler.ts` |

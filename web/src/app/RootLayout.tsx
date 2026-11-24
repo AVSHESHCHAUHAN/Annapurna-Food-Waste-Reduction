@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { DemoBanner } from '../components/DemoBanner';
 import { Header } from '../components/Header';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { UpdatePrompt } from '../components/UpdatePrompt';
@@ -16,6 +17,7 @@ export function RootLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header />
+      <DemoBanner />
       <main className="flex-1">
         <Outlet />
       </main>

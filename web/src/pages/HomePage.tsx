@@ -1,19 +1,36 @@
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { useAuth } from '../auth/context';
+import { buttonClass } from '../components/ui';
 
 const STEPS = ['post', 'claim', 'handover'] as const;
 const AUDIENCES = ['business', 'ngo', 'everyone'] as const;
 
 export function HomePage() {
   const { t } = useTranslation();
+  const { status } = useAuth();
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-24">
       <section className="py-8">
         <h1 className="max-w-2xl text-h1 font-extrabold">{t('home.heroTitle')}</h1>
         <p className="mt-3 max-w-2xl text-text-2">{t('home.heroBody')}</p>
-        <p className="mt-5 inline-flex rounded-control bg-primary-soft px-3 py-2 text-caption font-semibold text-primary-ink">
-          {t('home.signupSoon')}
-        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          {status === 'signedIn' ? (
+            <Link to="/account" className={buttonClass.primary}>
+              {t('home.account')}
+            </Link>
+          ) : (
+            <>
+              <Link to="/signup" className={buttonClass.primary}>
+                {t('home.signUp')}
+              </Link>
+              <Link to="/login" className={buttonClass.secondary}>
+                {t('home.logIn')}
+              </Link>
+            </>
+          )}
+        </div>
       </section>
 
       <section aria-labelledby="how-title">

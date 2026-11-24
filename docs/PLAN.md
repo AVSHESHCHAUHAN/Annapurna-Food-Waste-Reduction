@@ -259,7 +259,7 @@ checks). Phase 1 steps, one pull request each:
 | 1.1 | Server: email codes, password reset, revocable sessions | Done (#4) |
 | 1.2 | Server: roles for the new plan (buyer / business / NGO; admin never self-registered) | Done (#5) |
 | 1.3 | Server online (Azure App Service) + Azure Communication Services Email | In progress: domain ✓, `app.annapurna.my.id` ✓, email domain verified + connected ✓, server code in review; App Service, deploy sign-in and `api.annapurna.my.id` next |
-| 1.4 | Web: sign-up, code, login, reset screens (EN/HI), wired to the live server | |
+| 1.4 | Web: sign-up, code, login, reset screens (EN/HI), wired to the live server | In review (#7); merge once `api.annapurna.my.id` is live |
 | 1.5 | Business/NGO documents + admin approval queue | |
 | 1.6 | Terms, privacy, delete account; Google sign-in if wanted | |
 

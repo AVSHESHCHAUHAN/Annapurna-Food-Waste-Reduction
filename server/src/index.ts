@@ -1,7 +1,7 @@
 import { createApp } from './app.js';
 import { describeStartup, env } from './config/env.js';
 import { createMemoryRepositories } from './db/memory/index.js';
-import { connectMongo, createMongoRepositories, disconnectMongo } from './db/mongo/index.js';
+import { connectMongo, createMongoRepositories, disconnectMongo, ensureIndexes } from './db/mongo/index.js';
 import type { Repositories } from './db/repositories.js';
 
 async function main() {
@@ -9,6 +9,7 @@ async function main() {
 
   if (env.mongodbUri) {
     await connectMongo();
+    await ensureIndexes();
     repos = createMongoRepositories();
   } else {
     // Only reachable outside production — `config/env.ts` makes MONGODB_URI

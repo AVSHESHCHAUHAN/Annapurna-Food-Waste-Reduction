@@ -30,6 +30,8 @@ jobs:
   deploy:
     if: vars.AZURE_WEBAPP_NAME != ''
     runs-on: ubuntu-latest
+    # A hung step must not run for hours.
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: server
@@ -78,7 +80,8 @@ jobs:
           SITE_URL: ${{ steps.deploy.outputs.webapp-url }}
         run: |
           for attempt in $(seq 1 30); do
-            body=$(curl -fsS "$SITE_URL/health" || true)
+            # --max-time: a server that never answers must not hang the check.
+            body=$(curl -fsS --max-time 15 "$SITE_URL/health" 2>&1 || true)
             echo "attempt $attempt: $body"
             if echo "$body" | grep -q '"store":"mongo"'; then exit 0; fi
             sleep 10

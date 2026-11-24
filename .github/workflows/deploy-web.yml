@@ -33,8 +33,16 @@ jobs:
       - run: npm ci
         working-directory: web
       # Never deploy anything that fails a check.
-      - run: npm run typecheck && npm test && npm run build
+      - run: npm run typecheck && npm test
         working-directory: web
+      - run: npm run build
+        working-directory: web
+        env:
+          # Previews are on a different site from the server, so its sign-in
+          # cookie can't reach them: they run on test data instead, and say
+          # so on every screen. Production talks to the real server.
+          VITE_DEMO_MODE: ${{ github.event_name == 'pull_request' && 'true' || 'false' }}
+          VITE_API_URL: https://api.annapurna.my.id
       - name: Deploy
         id: deploy
         uses: Azure/static-web-apps-deploy@v1
