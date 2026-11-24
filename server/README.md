@@ -225,7 +225,9 @@ The account must exist and have verified its email.
 | `GET /health` | Done — says which store is in use (`mongo` / `memory`); the deploy checks it |
 | `POST /v1/verification/document`, `POST /v1/verification` | Done — FSSAI number / NGO Darpan ID + document (PDF/JPG/PNG ≤ 3 MB, checked by content), private storage |
 | `/v1/admin/verifications` (list, document, approve, reject) | Done — admins only; decision emails EN/HI |
-| `/v1/listings`, `/v1/claims` | Next — models, indexes and repositories (atomic booking, release-once) exist; routes do not |
+| `GET/POST /v1/listings`, `/mine`, `/:id`, `/:id/cancel` | Done — nearby 3–14 km nearest first; food rules checked on the server |
+| `POST /v1/claims`, `GET /mine` `/incoming`, `POST /:id/collect` `/:id/cancel` | Done — atomic reserve, accepted at once with a 4-digit code; stock given back on cancel |
+| `POST /v1/media/photo`, `GET /v1/media/photos/:name` | Done — food photos in the private `listing-photos` container, served with a 1-year cache |
 | `/v1/scan/receipt`, `/v1/scan/photo` | Next — needs a vision provider |
 | Phone OTP | Next |
 

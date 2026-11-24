@@ -261,6 +261,7 @@ checks). Phase 1 steps, one pull request each:
 | 1.3 | Server online (Azure App Service) + Azure Communication Services Email | Done (#6): live at `api.annapurna.my.id`, database `annapurna`, real sign-up and reset tested |
 | 1.4 | Web: sign-up, code, login, reset screens (EN/HI), wired to the live server | Done (#7) |
 | 1.5 | Business/NGO documents + admin approval queue | In review (#8) |
+| 2–4 (first version) | Post, find, claim/reserve, hand over with a code; food photos; dashboards; pricing page | Built 2026-11-24 for the partner demo; PR after #8 |
 | | *Decided 2026-11-24:* NGOs without an NGO Darpan ID verify with their trust / society / Section 8 number + certificate (checked by hand). They get **2 free donations, then a fee**; stored as `registrationKind`, enforced with claims in phase 4 (price and payment provider decided then) | |
 | 1.6 | Terms, privacy, delete account; Google sign-in if wanted | |
 

@@ -38,6 +38,8 @@ describe('hosting config (Azure Static Web Apps)', () => {
     expect(directive(csp, 'object-src')).toEqual(["'none'"]);
     // The app talks to our server and nothing else.
     expect(directive(csp, 'connect-src')).toEqual(["'self'", 'https://api.annapurna.my.id']);
+    // Food photos are served by our server.
+    expect(directive(csp, 'img-src')).toContain('https://api.annapurna.my.id');
     expect(directive(csp, 'frame-ancestors')).toEqual(["'none'"]);
   });
 

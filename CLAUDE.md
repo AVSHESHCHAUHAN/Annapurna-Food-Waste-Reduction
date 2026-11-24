@@ -85,7 +85,9 @@ cd web && npm run typecheck && npm test && npm run build
 npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 22 phone checks + screenshots (needs Playwright)
 node scripts/verify-auth.cjs       # 19 sign-in checks against a real local server (see its header)
-node scripts/verify-verification.cjs  # 15 verification + admin-queue checks (see its header)
+node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
+node scripts/verify-market-live.cjs   # 8 post/find/reserve/handover checks on a real local server
+node scripts/verify-market.cjs        # 12 marketplace checks in test mode (preview build)
 
 # Legacy Expo app — no new features
 cd resqfood && npm run typecheck
@@ -102,14 +104,17 @@ server, so its cookie can't reach them); `main` builds with
 `VITE_API_URL=https://api.annapurna.my.id` (`deploy-web.yml`).
 The server with no `MONGODB_URI` uses an in-memory store (refused in production).
 
-**Marketplace screens (2026-11-24, built for the partner demo):** discover,
-listing, post food, pickups (QR + 4-digit code), business dashboard, support
-(UPI QR from `web/public/donate-qr.png`), pricing. They run on test data in
-previews only: `MARKET_ENABLED` (`services/api/market.ts`) is off in
-production until the server's `/v1/listings` and `/v1/claims` routes exist —
-the client calls for them are already written (`realMarket`). Fees live in
-ONE place, `web/src/lib/fees.ts` (10% of a sale, min ₹5; NGOs without a
-Darpan ID: 2 free donations, then ₹29 per pickup — proposed, not charged yet).
+**Marketplace (2026-11-24):** discover, listing, post food, pickups (QR +
+4-digit code), business dashboard, support (UPI QR from
+`web/public/donate-qr.png`), pricing. Previews run it on test data; production
+talks to the server's `/v1/listings`, `/v1/claims` and `/v1/media/photo(s)`
+(`services/market.ts`, `routes/market.ts`, `routes/photos.ts`). Claims are
+accepted at once (first come, first served); the pickup code and private
+address are written in that same guarded update. Food photos live in the
+private container `listing-photos` (same storage account) and are served by
+the server. Fees live in ONE place, `web/src/lib/fees.ts` (10% of a sale, min
+₹5; NGOs without a Darpan ID: 2 free donations, then ₹29 per pickup — proposed,
+not charged yet; payments come later).
 
 ## How to work with us
 

@@ -13,7 +13,7 @@
   ],
   "globalHeaders": {
     "cache-control": "no-cache",
-    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-TiYaLWnbSW9L7OTWO8/C2pxmm0Cno6L9vhx0B9h6iUs='; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.annapurna.my.id; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+    "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-TiYaLWnbSW9L7OTWO8/C2pxmm0Cno6L9vhx0B9h6iUs='; style-src 'self'; img-src 'self' data: blob: https://api.annapurna.my.id; font-src 'self'; connect-src 'self' https://api.annapurna.my.id; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",
     "referrer-policy": "strict-origin-when-cross-origin",
