@@ -82,7 +82,8 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   await n.screenshot({ path: OUT + '/p6-pickup-code.png', fullPage: true });
   await n.goto(BASE + '/pricing'); check('Pricing page shows the fees', await n.getByText('10% of each sale (at least ₹5)', { exact: false }).isVisible());
   await n.goto(BASE + '/support'); await n.waitForTimeout(500);
-  check('Support page says the QR is coming (no fake QR)', await n.getByText('The payment QR code will appear here soon.').isVisible());
+  check('Support page (test site): sample QR and bank details, marked "do not pay"', await n.getByText('Sample details – do not pay').isVisible() && await n.getByRole('img', { name: 'Sample QR code (not a payment code)' }).isVisible() && await n.getByText('SAMPLE00000').isVisible());
+  await n.screenshot({ path: OUT + '/m-support-sample-en.png', fullPage: true });
   // Hindi + dark discover
   const h = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, locale: 'hi-IN', colorScheme: 'dark', geolocation: { latitude: 28.4595, longitude: 77.0266 }, permissions: ['geolocation'] });
   const hp = await h.newPage(); await hp.goto(BASE + '/'); await hp.waitForURL('**/language'); await hp.locator('input[value="hi"]').check(); await hp.locator('main button').last().click();

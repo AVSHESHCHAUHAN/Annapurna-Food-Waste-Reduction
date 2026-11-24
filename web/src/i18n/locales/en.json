@@ -484,10 +484,25 @@
   "support": {
     "title": "Support Annapurna",
     "intro": "Annapurna is free for donors and NGOs. Your support keeps it running.",
-    "qrMissing": "The payment QR code will appear here soon.",
+    "qrMissing": "The payment QR code and bank details will appear here soon.",
     "qrAlt": "UPI QR code to support Annapurna",
     "scan": "Scan with any UPI app",
-    "note": "Payments go to the Annapurna team."
+    "note": "Payments go to the Annapurna team.",
+    "upiTitle": "Pay by UPI",
+    "bankTitle": "Bank transfer",
+    "bank": {
+      "accountName": "Account name",
+      "accountNumber": "Account number",
+      "ifsc": "IFSC",
+      "bankName": "Bank"
+    },
+    "sample": {
+      "badge": "Sample details – do not pay",
+      "note": "This is the test site, so these details are samples. The real QR code and bank details will appear here before launch.",
+      "qrAlt": "Sample QR code (not a payment code)",
+      "accountName": "Annapurna (sample)",
+      "bankName": "Sample Bank"
+    }
   },
   "pricing": {
     "link": "How Annapurna earns",

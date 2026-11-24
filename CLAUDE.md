@@ -88,7 +88,7 @@ npm run admin:grant -- someone@example.com [--revoke]   # real database
 # Web app (the product) — all three must pass before any commit
 cd web && npm run typecheck && npm test && npm run build
 npm run preview                    # serves the production build on :8900
-node scripts/verify-phone.cjs      # 27 phone checks + screenshots (needs Playwright)
+node scripts/verify-phone.cjs      # 28 phone checks + screenshots (needs Playwright)
 node scripts/verify-auth.cjs       # 20 sign-in checks against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 8 post/find/reserve/handover checks on a real local server
@@ -111,7 +111,9 @@ The server with no `MONGODB_URI` uses an in-memory store (refused in production)
 
 **Marketplace (2026-11-24):** discover, listing, post food, pickups (QR +
 4-digit code), business dashboard, support (UPI QR from
-`web/public/donate-qr.png`), pricing. Previews run it on test data; production
+`web/public/donate-qr.png`, bank details in `web/src/config/donation.ts`,
+filled only from the team's own papers; the test site shows samples that
+cannot move money, `donation.test.ts`), pricing. Previews run it on test data; production
 talks to the server's `/v1/listings`, `/v1/claims` and `/v1/media/photo(s)`
 (`services/market.ts`, `routes/market.ts`, `routes/photos.ts`). Claims are
 accepted at once (first come, first served); the pickup code and private

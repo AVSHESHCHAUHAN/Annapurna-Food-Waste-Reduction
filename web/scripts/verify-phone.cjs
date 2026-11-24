@@ -137,6 +137,15 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   check('Tapping play opens FSSAI\'s film in YouTube\'s privacy-enhanced player', film.startsWith('https://www.youtube-nocookie.com/embed/660RdeA9xCQ'), film);
   await ctx.close();
 
+  // 2c — the live site never shows sample payment details
+  ctx = await phone(); page = await ctx.newPage();
+  await page.goto(BASE + '/'); await page.waitForURL('**/language');
+  await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
+  await page.goto(BASE + '/support'); await page.getByRole('heading', { name: 'Support Annapurna' }).waitFor();
+  await page.waitForTimeout(500);
+  check('Live site support page: "coming soon", no sample payment details', (await page.getByText('will appear here soon', { exact: false }).count()) > 0 && (await page.getByText('Sample', { exact: false }).count()) === 0);
+  await ctx.close();
+
   // 3 — Hindi phone
   ctx = await phone({ locale: 'hi-IN' }); page = await ctx.newPage();
   await page.goto(BASE + '/'); await page.waitForURL('**/language');

@@ -120,7 +120,7 @@ export function QrCode({ value, label }: { value: string; label: string }) {
     for (let c = 0; c < size; c += 1) if (qr.isDark(r, c)) cells.push(`M${c} ${r}h1v1h-1z`);
   }
   return (
-    <svg role="img" aria-label={label} viewBox={`-2 -2 ${size + 4} ${size + 4}`} className="size-44 rounded-control bg-white p-1 text-black">
+    <svg role="img" aria-label={label} viewBox={`-2 -2 ${size + 4} ${size + 4}`} className="size-44 rounded-control bg-qr-bg p-1 text-qr-ink">
       <path d={cells.join('')} fill="currentColor" />
     </svg>
   );

@@ -46,6 +46,10 @@
      scrim is at least 70% opaque: white text stays above 7:1 even over a
      pure-white part of the photo (measured). */
   --scrim: #04140a;
+  /* QR codes: black on white in both themes. Scanners expect dark modules
+     on a light background; light-on-dark fails on some phones. */
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
 }
 
 [data-theme="dark"] {
@@ -79,6 +83,8 @@
   --on-hero-muted: #d1fae5;
   --hero-accent: #fcd34d;
   --scrim: #04140a;
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
 }
 
 /* Remove Tailwind's default palette so `bg-red-500` and friends do not
@@ -118,6 +124,8 @@
   --color-on-hero-muted: var(--on-hero-muted);
   --color-hero-accent: var(--hero-accent);
   --color-scrim: var(--scrim);
+  --color-qr-bg: var(--qr-bg);
+  --color-qr-ink: var(--qr-ink);
 }
 
 @theme {
