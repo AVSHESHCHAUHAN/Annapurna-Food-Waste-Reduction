@@ -36,6 +36,8 @@ export type AppOptions = {
   mailer?: Mailer;
   /** The current time. Tests move it forward to expire codes and tokens. */
   clock?: () => Date;
+  /** Addresses made admin when proved. Defaults to ADMIN_EMAILS. */
+  adminEmails?: readonly string[];
   /** Where verification documents go. Defaults to DOCUMENTS_PROVIDER. */
   documents?: DocumentStore;
   /** Proxies to trust for the visitor's IP. Defaults to TRUST_PROXY. */
@@ -100,6 +102,7 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
       emailLimit: options.emailRateLimit,
       mailer,
       now,
+      adminEmails: options.adminEmails ?? env.adminEmails,
     })
   );
   v1.use('/verification', verificationRoutes(repos, verification));

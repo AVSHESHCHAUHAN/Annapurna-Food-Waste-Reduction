@@ -4,7 +4,7 @@ import type { AccountType } from '../services/api/types';
  * The server's rules (server/src/routes/auth.ts), checked before sending so
  * mistakes show at once, in the person's language. The server checks again.
  */
-export type FieldName = 'name' | 'businessName' | 'email' | 'phone' | 'password' | 'code';
+export type FieldName = 'name' | 'businessName' | 'email' | 'phone' | 'password' | 'code' | 'fssaiNumber' | 'registrationId' | 'document' | 'reason';
 export type FieldError =
   | 'nameShort'
   | 'nameLong'
@@ -15,7 +15,13 @@ export type FieldError =
   | 'passwordShort'
   | 'passwordLong'
   | 'passwordMissing'
-  | 'codeInvalid';
+  | 'codeInvalid'
+  | 'fssaiInvalid'
+  | 'darpanInvalid'
+  | 'documentMissing'
+  | 'documentType'
+  | 'documentTooLarge'
+  | 'reasonShort';
 export type FieldErrors = Partial<Record<FieldName, FieldError>>;
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -90,4 +96,36 @@ export function validateCode(input: { email: string; code: string }): FieldError
 
 export function validateReset(input: { email: string; code: string; password: string }): FieldErrors {
   return clean({ email: email(input.email), code: code(input.code), password: newPassword(input.password) });
+}
+
+/** The same limits as the server (services/verification.ts). */
+export const MAX_DOCUMENT_BYTES = 3 * 1024 * 1024;
+export const DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'] as const;
+
+/** "1234 5678 9012 34" -> "12345678901234"; "dl/2017/0123456" -> "DL/2017/0123456". */
+export const normaliseFssai = (value: string) => value.replace(/\s+/g, '');
+export const normaliseDarpan = (value: string) => value.replace(/\s+/g, '').toUpperCase();
+
+export function validateVerification(input: {
+  accountType: AccountType;
+  number: string;
+  file: { type: string; size: number } | null;
+}): FieldErrors {
+  const numberField: FieldName = input.accountType === 'business' ? 'fssaiNumber' : 'registrationId';
+  const numberOk =
+    input.accountType === 'business'
+      ? /^\d{14}$/.test(normaliseFssai(input.number))
+      : /^[A-Z]{2}\/\d{4}\/\d{7}$/.test(normaliseDarpan(input.number));
+  let document: FieldError | undefined;
+  if (!input.file) document = 'documentMissing';
+  else if (!(DOCUMENT_TYPES as readonly string[]).includes(input.file.type)) document = 'documentType';
+  else if (input.file.size > MAX_DOCUMENT_BYTES) document = 'documentTooLarge';
+  return clean({
+    [numberField]: numberOk ? undefined : input.accountType === 'business' ? 'fssaiInvalid' : 'darpanInvalid',
+    document,
+  });
+}
+
+export function validateReason(reason: string): FieldErrors {
+  return clean({ reason: reason.trim().length < 5 ? 'reasonShort' : undefined });
 }

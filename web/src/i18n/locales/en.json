@@ -103,7 +103,13 @@
       "wrongPassword": "That email or password is not right.",
       "codeRejected": "That code is wrong or has expired. Check the latest email, or ask for a new code.",
       "invalid": "Some of that does not look right. Please check and try again.",
-      "server": "Something went wrong on our side. Please try again in a little while."
+      "server": "Something went wrong on our side. Please try again in a little while.",
+      "fssaiInvalid": "An FSSAI licence number has 14 digits.",
+      "darpanInvalid": "Enter the NGO Darpan ID like DL/2017/0123456.",
+      "documentMissing": "Choose a photo or PDF of the document.",
+      "documentType": "Send a PDF, JPG or PNG.",
+      "documentTooLarge": "That file is over 3 MB. Take the photo again or send a smaller PDF.",
+      "reasonShort": "Write a reason of at least 5 characters, so they can fix it."
     },
     "signUp": {
       "title": "Create your account",
@@ -166,7 +172,7 @@
       "phoneNone": "Not added",
       "statusLabel": "Verification",
       "status": {
-        "unverified": "Not verified yet. Sending documents for checking comes in the next update.",
+        "unverified": "Not verified yet. Send your details to get verified.",
         "pending": "Your documents are being checked.",
         "verified": "Verified.",
         "rejected": "Your documents were not accepted."
@@ -175,11 +181,50 @@
       "logOutEverywhere": "Log out on all devices",
       "loading": "Loading…",
       "failed": "Could not check whether you are signed in.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "getVerified": "Get verified",
+      "reason": "Reason: {{reason}}",
+      "review": "Review applications"
     },
     "header": {
       "account": "Your account",
       "logIn": "Log in"
     }
+  },
+  "verification": {
+    "title": "Get verified",
+    "introBusiness": "Send your FSSAI licence number and a photo or PDF of the licence. We check it against the government's FSSAI records.",
+    "introNgo": "Send your NGO Darpan ID and a photo or PDF of your registration certificate. We check it against the government's NGO Darpan records.",
+    "fssaiLabel": "FSSAI licence number (14 digits)",
+    "darpanLabel": "NGO Darpan ID",
+    "darpanHint": "It looks like DL/2017/0123456.",
+    "documentLabelBusiness": "Your FSSAI licence (photo or PDF)",
+    "documentLabelNgo": "Your registration certificate (photo or PDF)",
+    "documentHint": "PDF, JPG or PNG, up to 3 MB. Only our checking team can see it.",
+    "submit": "Send for checking",
+    "alreadyPending": "Your details are already being checked."
+  },
+  "admin": {
+    "title": "Applications to check",
+    "intro": "Check each number on the government site, compare it with the document, then approve or reject.",
+    "loading": "Loading…",
+    "failed": "Could not load the applications.",
+    "retry": "Try again",
+    "empty": "Nothing to check right now.",
+    "notAdmin": "Only admins can see this page.",
+    "submitted": "Sent {{date}}",
+    "fssai": "FSSAI licence",
+    "darpan": "NGO Darpan ID",
+    "checkFssai": "Check on FoSCoS (FSSAI)",
+    "checkDarpan": "Check on NGO Darpan",
+    "download": "Download document",
+    "approve": "Approve",
+    "reject": "Reject",
+    "reasonLabel": "Why? They will see this.",
+    "confirmReject": "Send rejection",
+    "cancel": "Cancel",
+    "approved": "{{name}} is verified.",
+    "rejected": "{{name}} was rejected.",
+    "notPending": "Someone already decided this one."
   }
 }

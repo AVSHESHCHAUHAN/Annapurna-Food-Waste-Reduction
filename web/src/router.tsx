@@ -4,7 +4,9 @@ import { RootLayout } from './app/RootLayout';
 import { HomePage } from './pages/HomePage';
 import { LanguagePage } from './pages/LanguagePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { AdminPage } from './pages/admin/AdminPage';
 import { AccountPage } from './pages/auth/AccountPage';
+import { GetVerifiedPage } from './pages/auth/GetVerifiedPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LogInPage } from './pages/auth/LogInPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
@@ -25,6 +27,8 @@ export const router = createBrowserRouter([
       { path: 'forgot', Component: ForgotPasswordPage },
       { path: 'reset', Component: ResetPasswordPage },
       { path: 'account', Component: AccountPage },
+      { path: 'get-verified', Component: GetVerifiedPage },
+      { path: 'admin', Component: AdminPage },
       { path: '*', Component: NotFoundPage },
     ],
   },

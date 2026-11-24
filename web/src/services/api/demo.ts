@@ -47,6 +47,9 @@ export function createDemoAuthApi(delayMs = 300): AuthApi {
           businessName: input.businessName,
           verificationStatus: 'unverified',
           emailVerified: false,
+          // Test mode: every account may open the admin queue, so the whole
+          // flow can be tried in a preview. The real server decides for real.
+          isAdmin: true,
           language: input.language,
           createdAt: new Date().toISOString(),
         },

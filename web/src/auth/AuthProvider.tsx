@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { storage, STORAGE_KEYS } from '../lib/storage';
 import { authApi } from '../services/api/auth';
-import { createSessionStore } from '../services/api/session';
+import { currentSession as sessions } from '../services/api/currentSession';
 import { AuthError, type AuthSession, type User } from '../services/api/types';
 import { AuthContext, type AuthState, type AuthStatus } from './context';
-
-const sessions = createSessionStore(authApi);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
@@ -63,14 +61,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signedOut();
   }, [signedOut]);
 
+  /** After the server returns a changed account (e.g. sent for verification). */
+  const updateUser = useCallback((next: User) => {
+    const session = sessions.session;
+    if (session) sessions.set({ ...session, user: next });
+    setUser(next);
+  }, []);
+
   const retry = useCallback(() => {
     setStatus('loading');
     setAttempt((n) => n + 1);
   }, []);
 
   const value = useMemo<AuthState>(
-    () => ({ status, user, signedIn, logOut, logOutEverywhere, retry }),
-    [status, user, signedIn, logOut, logOutEverywhere, retry]
+    () => ({ status, user, signedIn, updateUser, logOut, logOutEverywhere, retry }),
+    [status, user, signedIn, updateUser, logOut, logOutEverywhere, retry]
   );
   return <AuthContext value={value}>{children}</AuthContext>;
 }

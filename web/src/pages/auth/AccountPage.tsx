@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Navigate } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText, useSubmit } from '../../auth/useSubmit';
 import { FormAlert } from '../../components/Field';
@@ -60,10 +60,24 @@ export function AccountPage() {
               <div>
                 <dt className="text-caption text-text-2">{t('auth.account.statusLabel')}</dt>
                 <dd className="font-semibold">{t(`auth.account.status.${user.verificationStatus}`)}</dd>
+                {user.verificationStatus === 'rejected' && user.verificationNote && (
+                  <dd className="mt-1 text-danger">{t('auth.account.reason', { reason: user.verificationNote })}</dd>
+                )}
               </div>
             )}
           </dl>
         </section>
+
+        {user.accountType !== 'buyer' && (user.verificationStatus === 'unverified' || user.verificationStatus === 'rejected') && (
+          <Link to="/get-verified" className={buttonClass.primary}>
+            {t('auth.account.getVerified')}
+          </Link>
+        )}
+        {user.isAdmin && (
+          <Link to="/admin" className={buttonClass.secondary}>
+            {t('auth.account.review')}
+          </Link>
+        )}
 
         {error && <FormAlert>{errorText(error)}</FormAlert>}
         <button type="button" disabled={busy} onClick={() => void run(logOut)} className={buttonClass.secondary}>

@@ -294,3 +294,18 @@ describe('where documents may be kept', () => {
     assert.match(ok.stdout, /docs\s+Azure, https:\/\/annapurnadocs\.blob\.core\.windows\.net\/verification-docs/);
   });
 });
+
+describe('ADMIN_EMAILS on sign-up', () => {
+  test('a listed address becomes admin when it proves its email; others do not', async () => {
+    const repos = createMemoryRepositories();
+    const mailer = new MemoryMailer();
+    const app = createApp(repos, { mailer, documents: new MemoryDocumentStore(), adminEmails: ['boss@example.com'], authRateLimit: 10_000, emailRateLimit: 10_000 });
+    for (const email of ['boss@example.com', 'someone@example.com']) {
+      await request(app).post('/v1/auth/register').send({ name: 'Test', email, password: 'longenough', accountType: 'buyer' });
+      const code = /\b(\d{6})\b/.exec(mailer.latestTo(email)!.text)![1];
+      const res = await request(app).post('/v1/auth/verify-email').send({ email, code });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      assert.equal(res.body.user.isAdmin, email === 'boss@example.com' ? true : undefined, email);
+    }
+  });
+});

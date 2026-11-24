@@ -88,6 +88,8 @@ export type AuthRouteOptions = {
   emailLimit?: number;
   mailer: Mailer;
   now: () => Date;
+  /** ADMIN_EMAILS: these become admins the moment they prove their email. */
+  adminEmails?: readonly string[];
 };
 
 /**
@@ -157,7 +159,14 @@ export function authRoutes(repos: Repositories, options: AuthRouteOptions): Rout
   router.post('/verify-email', attemptLimiter, async (req, res, next) => {
     try {
       const input = verifySchema.parse(req.body);
-      await signIn(req, res, await verifyEmail(deps, input.email, input.code));
+      const verified = await verifyEmail(deps, input.email, input.code);
+      // An address on ADMIN_EMAILS becomes admin as soon as its owner has
+      // proved it, so the first admin needs no server restart.
+      const admin =
+        !verified.isAdmin && options.adminEmails?.includes(verified.email)
+          ? await repos.users.setAdmin(verified.id, true)
+          : null;
+      await signIn(req, res, admin ?? verified);
     } catch (err) {
       next(err);
     }
