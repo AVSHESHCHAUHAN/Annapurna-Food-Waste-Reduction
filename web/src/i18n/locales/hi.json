@@ -223,7 +223,13 @@
       "guestTitle": "स्वागत है",
       "guestIntro": "खाना पोस्ट करने, लेने या ख़रीदने के लिए लॉग इन करें।",
       "guestLogIn": "लॉग इन करें",
-      "guestSignUp": "खाता बनाएँ"
+      "guestSignUp": "खाता बनाएँ",
+      "adminBadge": "एडमिन",
+      "shortcuts": "शॉर्टकट",
+      "links": {
+        "listings": "आपकी लिस्टिंग और कमाई",
+        "orders": "आपके ऑर्डर और पिकअप"
+      }
     },
     "header": {
       "account": "आपका खाता",
@@ -554,11 +560,15 @@
   "settings": {
     "title": "सेटिंग",
     "language": "भाषा",
-    "theme": "हल्का या गहरा",
+    "theme": "थीम",
     "themes": {
       "system": "फ़ोन के जैसा",
       "light": "हल्का",
-      "dark": "गहरा"
+      "dark": "गहरा",
+      "ocean": "समुद्री",
+      "saffron": "केसरिया",
+      "royal": "शाही",
+      "midnight": "आधी रात"
     }
   }
 }

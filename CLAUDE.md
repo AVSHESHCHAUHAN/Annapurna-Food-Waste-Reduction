@@ -66,7 +66,10 @@ https://agreeable-stone-0ae9ae300.5.azurestaticapps.net), every
 pull request to its own preview address (`.github/workflows/deploy-web.yml`).
 Headers, CSP and page fallback: `web/public/staticwebapp.config.json`. The
 CSP allows one inline script by hash; `tests/hosting.test.ts` fails if
-`index.html`'s inline script changes without updating the hash. A new
+`index.html`'s inline script changes without updating the hash. That script
+lists the colour themes (Settings): a new theme goes in `styles.css`,
+`theme/theme.ts` and that script; `tests/themes.test.ts` checks every
+colour pair in every theme and that the script picks what the app picks. A new
 third-party host (API, maps, photos) must be added to the CSP. The only
 framed site is YouTube's privacy-enhanced player (`frame-src`), for FSSAI's
 film on the home page; it loads only after a tap (`web/src/lib/film.ts`).

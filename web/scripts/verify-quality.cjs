@@ -4,6 +4,7 @@
  *
  *   cd web && VITE_DEMO_MODE=true npm run build && npm run preview
  *   node scripts/verify-quality.cjs [screenshot-dir]
+ *   ALL_THEMES=1 node scripts/verify-quality.cjs      # also the colour themes
  *
  * Flags, per screen:
  *   - text spilling out of its box (a label wider than its card, say)
@@ -29,6 +30,8 @@ const DEVICES = {
 const STYLES = [
   { name: 'en-light', language: 'en', theme: 'light' },
   { name: 'hi-dark', language: 'hi', theme: 'dark' },
+  // ALL_THEMES=1 also checks every colour theme (Settings), in English.
+  ...(process.env.ALL_THEMES ? ['ocean', 'saffron', 'royal', 'midnight'].map((theme) => ({ name: `en-${theme}`, language: 'en', theme })) : []),
 ];
 const PDF = { name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') };
 // A small, valid JPEG-like PNG is enough: the app only needs a decodable image.

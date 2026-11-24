@@ -3,9 +3,13 @@ import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText, useSubmit } from '../../auth/useSubmit';
 import { FormAlert } from '../../components/Field';
+import { BagIcon, CheckBadgeIcon, ClockIcon, GridIcon, HeartIcon, PlusIcon, QrIcon, SearchIcon, StoreIcon } from '../../components/icons';
+import { Badge } from '../../components/market';
 import { Preferences } from '../../components/Preferences';
+import { Avatar } from '../../components/SideNav';
 import { buttonClass } from '../../components/ui';
 import { MARKET_ENABLED } from '../../services/api/market';
+import type { AccountType } from '../../services/api/types';
 import { Page } from '../../components/Page';
 import { tapLinkClass } from './AuthCard';
 
@@ -70,14 +74,21 @@ export function AccountPage() {
       {/* Laptops: the account on the left, settings on the right. */}
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="grid gap-4">
-          <section className="rounded-card border border-border bg-card p-4">
-            <h2 className="text-h2 font-bold">{user.businessName || user.name}</h2>
-            {user.businessName && <p className="text-text-2">{user.name}</p>}
-            <dl className="mt-4 grid gap-3">
-              <div>
-                <dt className="text-caption text-text-2">{t('auth.account.typeLabel')}</dt>
-                <dd className="font-semibold">{t(`auth.account.type.${user.accountType}`)}</dd>
+          <section aria-labelledby="who" className="rounded-card border border-border bg-card p-5">
+            <div className="flex items-center gap-4">
+              <Avatar name={user.businessName || user.name} />
+              <div className="min-w-0">
+                <h2 id="who" className="text-h2 font-bold break-words">
+                  {user.businessName || user.name}
+                </h2>
+                {user.businessName && <p className="text-text-2">{user.name}</p>}
+                <div className="mt-1 flex flex-wrap gap-2">
+                  <Badge tone="neutral">{t(`auth.account.type.${user.accountType}`)}</Badge>
+                  {user.isAdmin && <Badge tone="neutral">{t('auth.account.adminBadge')}</Badge>}
+                </div>
               </div>
+            </div>
+            <dl className="mt-4 grid gap-3 border-t border-border pt-4">
               <div>
                 <dt className="text-caption text-text-2">{t('auth.account.email')}</dt>
                 <dd className="font-semibold break-all">{user.email}</dd>
@@ -86,41 +97,104 @@ export function AccountPage() {
                 <dt className="text-caption text-text-2">{t('auth.account.phone')}</dt>
                 <dd className="font-semibold">{user.phone || t('auth.account.phoneNone')}</dd>
               </div>
-              {user.accountType !== 'buyer' && (
-                <div>
-                  <dt className="text-caption text-text-2">{t('auth.account.statusLabel')}</dt>
-                  <dd className="font-semibold">{t(`auth.account.status.${user.verificationStatus}`)}</dd>
-                  {user.verificationStatus === 'rejected' && user.verificationNote && (
-                    <dd className="mt-1 text-danger">{t('auth.account.reason', { reason: user.verificationNote })}</dd>
-                  )}
-                </div>
-              )}
             </dl>
           </section>
 
-          {user.accountType !== 'buyer' && (user.verificationStatus === 'unverified' || user.verificationStatus === 'rejected') && (
-            <Link to="/get-verified" className={buttonClass.primary}>
-              {t('auth.account.getVerified')}
-            </Link>
+          {user.accountType !== 'buyer' && <Verification />}
+
+          {MARKET_ENABLED && (
+            <nav aria-labelledby="shortcuts-title" className="overflow-hidden rounded-card border border-border bg-card">
+              <h2 id="shortcuts-title" className="px-5 pt-4 pb-1 text-title font-bold">
+                {t('auth.account.shortcuts')}
+              </h2>
+              <ul className="divide-y divide-border">
+                {[...SHORTCUTS[user.accountType], ...(user.isAdmin ? [ADMIN_SHORTCUT] : []), ...EVERYONE].map(({ to, key, Icon }) => (
+                  <li key={to}>
+                    <Link to={to} className="flex min-h-touch items-center gap-3 px-5 py-3 font-semibold hover:bg-muted">
+                      <Icon className="size-5 shrink-0 text-primary-ink" />
+                      <span className="min-w-0 flex-1">{t(key)}</span>
+                      <span aria-hidden="true" className="text-text-2">
+                        ›
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           )}
-          {user.isAdmin && (
-            <Link to="/admin" className={buttonClass.secondary}>
-              {t('auth.account.review')}
-            </Link>
-          )}
-          {MARKET_ENABLED && <MoreLinks />}
 
           {error && <FormAlert>{errorText(error)}</FormAlert>}
-          <button type="button" disabled={busy} onClick={() => void run(leave(logOut))} className={buttonClass.secondary}>
-            {busy ? t('auth.busy') : t('auth.account.logOut')}
-          </button>
-          <button type="button" disabled={busy} onClick={() => void run(leave(logOutEverywhere))} className={buttonClass.secondary}>
-            {t('auth.account.logOutEverywhere')}
-          </button>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button type="button" disabled={busy} onClick={() => void run(leave(logOut))} className={buttonClass.secondary}>
+              {busy ? t('auth.busy') : t('auth.account.logOut')}
+            </button>
+            <button type="button" disabled={busy} onClick={() => void run(leave(logOutEverywhere))} className={buttonClass.secondary}>
+              {t('auth.account.logOutEverywhere')}
+            </button>
+          </div>
         </div>
         <Preferences />
       </div>
     </Page>
+  );
+}
+
+type Shortcut = {
+  to: string;
+  key: 'auth.account.links.listings' | 'nav.post' | 'orders.titleBusiness' | 'auth.account.links.orders' | 'nav.discover' | 'auth.account.review' | 'nav.support' | 'pricing.link';
+  Icon: typeof GridIcon;
+};
+/** Where each role goes most, one tap from the profile (rule 5: config). */
+const SHORTCUTS: Record<AccountType, Shortcut[]> = {
+  business: [
+    { to: '/dashboard', key: 'auth.account.links.listings', Icon: GridIcon },
+    { to: '/post', key: 'nav.post', Icon: PlusIcon },
+    { to: '/orders', key: 'orders.titleBusiness', Icon: QrIcon },
+  ],
+  ngo: [
+    { to: '/orders', key: 'auth.account.links.orders', Icon: QrIcon },
+    { to: '/discover', key: 'nav.discover', Icon: SearchIcon },
+  ],
+  buyer: [
+    { to: '/orders', key: 'auth.account.links.orders', Icon: BagIcon },
+    { to: '/discover', key: 'nav.discover', Icon: SearchIcon },
+  ],
+};
+const ADMIN_SHORTCUT: Shortcut = { to: '/admin', key: 'auth.account.review', Icon: CheckBadgeIcon };
+const EVERYONE: Shortcut[] = [
+  { to: '/support', key: 'nav.support', Icon: HeartIcon },
+  { to: '/pricing', key: 'pricing.link', Icon: StoreIcon },
+];
+
+/** Where a business or NGO stands, and the one next step. */
+function Verification() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  if (!user) return null;
+  const status = user.verificationStatus;
+  const tone = {
+    verified: 'border-primary bg-primary-soft text-primary-ink',
+    pending: 'border-warn bg-warn-soft text-warn',
+    rejected: 'border-urgent bg-urgent-soft text-urgent',
+    unverified: 'border-border-strong bg-card text-text',
+  }[status];
+  return (
+    <section aria-labelledby="verification-title" className={`grid gap-2 rounded-card border-2 p-5 ${tone}`}>
+      <h2 id="verification-title" className="text-caption font-semibold">
+        {t('auth.account.statusLabel')}
+      </h2>
+      <p className="flex items-center gap-2 font-bold">
+        {status === 'verified' && <CheckBadgeIcon className="size-5 shrink-0" />}
+        {status === 'pending' && <ClockIcon className="size-5 shrink-0" />}
+        {t(`auth.account.status.${status}`)}
+      </p>
+      {status === 'rejected' && user.verificationNote && <p>{t('auth.account.reason', { reason: user.verificationNote })}</p>}
+      {(status === 'unverified' || status === 'rejected') && (
+        <Link to="/get-verified" className={`${buttonClass.primary} mt-1`}>
+          {t('auth.account.getVerified')}
+        </Link>
+      )}
+    </section>
   );
 }
 

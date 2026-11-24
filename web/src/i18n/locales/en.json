@@ -223,7 +223,13 @@
       "guestTitle": "Welcome",
       "guestIntro": "Log in to post, claim or buy food.",
       "guestLogIn": "Log in",
-      "guestSignUp": "Create an account"
+      "guestSignUp": "Create an account",
+      "adminBadge": "Admin",
+      "shortcuts": "Shortcuts",
+      "links": {
+        "listings": "Your listings and earnings",
+        "orders": "Your orders and pickups"
+      }
     },
     "header": {
       "account": "Your account",
@@ -554,11 +560,15 @@
   "settings": {
     "title": "Settings",
     "language": "Language",
-    "theme": "Light or dark",
+    "theme": "Theme",
     "themes": {
       "system": "Same as phone",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "ocean": "Ocean",
+      "saffron": "Saffron",
+      "royal": "Royal",
+      "midnight": "Midnight"
     }
   }
 }
