@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
+import { container } from '../components/Page';
 import { buttonClass } from '../components/ui';
 import { rememberLanguage } from '../i18n';
 import { DEFAULT_LANGUAGE, LANGUAGES, isSupported, type LanguageCode } from '../i18n/languages';
@@ -23,7 +24,7 @@ export function LanguagePage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-8">
+    <div className={`${container('narrow')} py-8 lg:py-12`}>
       {/* The question is asked in every offered language, not only the current one. */}
       <h1 lang={current} className="text-h1 font-extrabold">
         {t('language.title')}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { FormAlert } from '../../components/Field';
+import { Page } from '../../components/Page';
 import { ClockIcon } from '../../components/icons';
 import { Badge, KindBadge, Price, useTimeLeft, type Loadable } from '../../components/market';
 import { buttonClass } from '../../components/ui';
@@ -49,11 +50,8 @@ export function DashboardPage() {
   const earlier = data.listings.filter((l) => !live.includes(l));
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-28 lg:px-8 lg:pb-12">
-      <h1 className="text-h1 font-extrabold">{t('dashboard.hello', { name: user?.businessName || user?.name || '' })}</h1>
-      <p className="text-text-2">{t('dashboard.subtitle')}</p>
-
-      <div className="mt-4 grid gap-3 empty:hidden">
+    <Page width="wide" title={t('dashboard.hello', { name: user?.businessName || user?.name || '' })} subtitle={t('dashboard.subtitle')}>
+      <div className="mb-5 grid gap-3 empty:hidden">
         {params.get('posted') && <FormAlert tone="info">{t('dashboard.posted')}</FormAlert>}
         {user && user.verificationStatus !== 'verified' && (
           <FormAlert tone="info">
@@ -76,7 +74,7 @@ export function DashboardPage() {
       {/* Phone: one column in this order. Laptop: pickups on the right.
           Failed is its own state (rule 9): only the error and "Try again". */}
       {load.state !== 'failed' && (
-        <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <section aria-labelledby="impact-title" className="rounded-card bg-hero p-5 text-on-hero lg:col-start-1">
             <h2 id="impact-title" className="text-caption font-semibold text-on-hero-muted">
               {t('dashboard.impactTitle')}
@@ -177,7 +175,7 @@ export function DashboardPage() {
           )}
         </div>
       )}
-    </div>
+    </Page>
   );
 }
 

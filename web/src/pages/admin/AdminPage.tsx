@@ -8,7 +8,8 @@ import { FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { AuthError } from '../../services/api/types';
 import { verificationApi, type QueueItem } from '../../services/api/verification';
-import { AuthCard, linkClass } from '../auth/AuthCard';
+import { Page } from '../../components/Page';
+import { tapLinkClass } from '../auth/AuthCard';
 
 type Load = { state: 'loading' } | { state: 'failed'; error: AuthError } | { state: 'ready'; items: QueueItem[] };
 
@@ -47,24 +48,24 @@ export function AdminPage() {
 
   if (status === 'loading') {
     return (
-      <AuthCard title={t('admin.title')}>
+      <Page width="wide" title={t('admin.title')}>
         <p role="status" className="text-text-2">
           {t('admin.loading')}
         </p>
-      </AuthCard>
+      </Page>
     );
   }
   if (status !== 'signedIn' || !user) return <Navigate to="/login" replace />;
   if (!isAdmin) {
     return (
-      <AuthCard title={t('admin.title')}>
+      <Page width="wide" title={t('admin.title')}>
         <FormAlert>{t('admin.notAdmin')}</FormAlert>
-      </AuthCard>
+      </Page>
     );
   }
 
   return (
-    <AuthCard title={t('admin.title')} intro={t('admin.intro')}>
+    <Page width="wide" title={t('admin.title')} subtitle={t('admin.intro')}>
       <div className="grid gap-4">
         {notice && <FormAlert tone="info">{notice}</FormAlert>}
         {load.state === 'loading' && (
@@ -83,10 +84,15 @@ export function AdminPage() {
           </>
         )}
         {load.state === 'ready' && load.items.length === 0 && <p className="text-text-2">{t('admin.empty')}</p>}
-        {load.state === 'ready' &&
-          load.items.map((item) => <Application key={item.id} item={item} onDone={done} />)}
+        {load.state === 'ready' && load.items.length > 0 && (
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+            {load.items.map((item) => (
+              <Application key={item.id} item={item} onDone={done} />
+            ))}
+          </div>
+        )}
       </div>
-    </AuthCard>
+    </Page>
   );
 }
 
@@ -186,7 +192,7 @@ function Application({ item, onDone }: { item: QueueItem; onDone: (id: string, m
       {business || darpan ? (
         <p className="mt-3">
           <a
-            className={linkClass}
+            className={tapLinkClass}
             href={business ? 'https://foscos.fssai.gov.in/' : 'https://ngodarpan.gov.in/'}
             target="_blank"
             rel="noopener noreferrer"

@@ -6,6 +6,7 @@ import binSmall from '../assets/home/food-bin-640.webp';
 import thaliLarge from '../assets/home/thali-1200.webp';
 import thaliSmall from '../assets/home/thali-640.webp';
 import { useAuth } from '../auth/context';
+import { container } from '../components/Page';
 import { homeFor } from '../components/BottomNav';
 import { BagIcon, CameraIcon, HandIcon, HeartIcon, PlayIcon, QrIcon, StoreIcon } from '../components/icons';
 import { FILM_EMBED_URL, FILM_WATCH_URL } from '../lib/film';
@@ -60,7 +61,7 @@ export function HomePage() {
     <div className="pb-24">
       {/* 1. One message, and the food it is about */}
       <section className="overflow-hidden bg-hero text-on-hero">
-        <div className="mx-auto grid w-full max-w-5xl items-center gap-10 px-4 py-12 md:grid-cols-[1.1fr_1fr] md:py-20">
+        <div className={`${container('wide')} grid items-center gap-10 py-12 md:grid-cols-[1.1fr_1fr] md:py-20`}>
           <div>
             <p className="inline-flex rounded-full border border-on-hero-muted/40 px-3 py-1 text-caption font-semibold text-on-hero-muted">
               {t('home.eyebrow')}
@@ -94,7 +95,7 @@ export function HomePage() {
       </section>
 
       {/* 2. Why it matters: the numbers, and the film they come from */}
-      <section aria-labelledby="why-title" className="mx-auto w-full max-w-5xl px-4 pt-12">
+      <section aria-labelledby="why-title" className={`${container('wide')} pt-12`}>
         <h2 id="why-title" className="text-h2 font-bold">
           {t('home.whyTitle')}
         </h2>
@@ -115,7 +116,7 @@ export function HomePage() {
       </section>
 
       {/* 3. How it works */}
-      <section aria-labelledby="how-title" className="mx-auto w-full max-w-5xl px-4 pt-12">
+      <section aria-labelledby="how-title" className={`${container('wide')} pt-12`}>
         <h2 id="how-title" className="text-h2 font-bold">
           {t('home.howTitle')}
         </h2>
@@ -136,7 +137,7 @@ export function HomePage() {
       </section>
 
       {/* 4. Who it is for */}
-      <section aria-labelledby="who-title" className="mx-auto w-full max-w-5xl px-4 pt-12">
+      <section aria-labelledby="who-title" className={`${container('wide')} pt-12`}>
         <h2 id="who-title" className="text-h2 font-bold">
           {t('home.whoTitle')}
         </h2>
@@ -153,7 +154,7 @@ export function HomePage() {
 
       {/* 5. One invitation */}
       {!signedIn && (
-        <section className="mx-auto w-full max-w-5xl px-4 pt-12">
+        <section className={`${container('wide')} pt-12`}>
           <div className="flex flex-col items-start gap-4 rounded-card bg-primary-soft p-6 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-h2 font-bold text-primary-ink">{t('home.ctaTitle')}</h2>
@@ -166,7 +167,7 @@ export function HomePage() {
         </section>
       )}
 
-      <footer className="mx-auto mt-12 w-full max-w-5xl px-4 text-caption text-text-2">
+      <footer className={`${container('wide')} mt-12 text-caption text-text-2`}>
         <div className="flex flex-wrap items-center gap-x-6">
           <Link to="/pricing" className="inline-flex min-h-touch items-center underline underline-offset-4">
             {t('pricing.link')}

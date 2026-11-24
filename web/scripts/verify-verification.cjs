@@ -64,6 +64,8 @@ async function phone(browser, o = {}) {
   await biz.locator('#document').setInputFiles(PDF);
   await biz.getByRole('button', { name: 'Send for checking' }).click();
   await biz.waitForURL('**/account');
+  // The address changes before the account screen is drawn: wait for it.
+  await biz.getByText('Your documents are being checked.').waitFor({ timeout: 8000 }).catch(() => {});
   check('After sending: "being checked"', await biz.getByText('Your documents are being checked.').isVisible());
   check('Business is not admin (no review link)', !(await biz.getByRole('link', { name: 'Review applications' }).count()));
   // Admin

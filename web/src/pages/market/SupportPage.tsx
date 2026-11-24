@@ -5,7 +5,8 @@ import { FormAlert } from '../../components/Field';
 import { QrCode } from '../../components/market';
 import { ENV } from '../../config/env';
 import { LIVE_BANK, SAMPLE } from '../../config/donation';
-import { AuthCard, linkClass } from '../auth/AuthCard';
+import { Page } from '../../components/Page';
+import { linkClass } from '../auth/AuthCard';
 
 /**
  * Support Annapurna by UPI or bank transfer.
@@ -23,7 +24,7 @@ export function SupportPage() {
   const nothingYet = !sample && qrMissing && !bank;
 
   return (
-    <AuthCard title={t('support.title')} intro={t('support.intro')}>
+    <Page width="medium" title={t('support.title')} subtitle={t('support.intro')}>
       <div className="grid gap-4">
         {sample && (
           <p role="note" className="rounded-control border-2 border-warn bg-warn-soft p-3 text-center font-bold text-warn">
@@ -34,7 +35,7 @@ export function SupportPage() {
         {nothingYet ? (
           <FormAlert tone="info">{t('support.qrMissing')}</FormAlert>
         ) : (
-          <>
+          <div className="grid gap-4 md:grid-cols-2 md:items-start">
             <section aria-labelledby="upi-title" className="grid justify-items-center gap-3 rounded-card border border-border bg-card p-5 text-center">
               <h2 id="upi-title" className="text-title font-bold">
                 {t('support.upiTitle')}
@@ -67,7 +68,7 @@ export function SupportPage() {
                 </dl>
               </section>
             )}
-          </>
+          </div>
         )}
 
         <p className="text-center text-caption text-text-2">{t('support.note')}</p>
@@ -78,7 +79,7 @@ export function SupportPage() {
           </Link>
         </p>
       </div>
-    </AuthCard>
+    </Page>
   );
 }
 

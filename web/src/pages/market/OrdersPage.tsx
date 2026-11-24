@@ -4,7 +4,9 @@ import { Link, Navigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText } from '../../auth/useSubmit';
 import { Field, FormAlert } from '../../components/Field';
+import { RefreshIcon } from '../../components/icons';
 import { Badge, QrCode, useTimeLeft, type Loadable } from '../../components/market';
+import { Page } from '../../components/Page';
 import { buttonClass } from '../../components/ui';
 import { rupees } from '../../lib/fees';
 import { marketApi, MARKET_ENABLED, type Claim } from '../../services/api/market';
@@ -41,19 +43,27 @@ export function OrdersPage() {
   const fresh = params.get('new');
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 pt-5 pb-28">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-h1 font-extrabold">{business ? t('orders.titleBusiness') : t('orders.title')}</h1>
-        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="text-caption font-semibold text-primary-ink underline">
+    <Page
+      width="wide"
+      title={business ? t('orders.titleBusiness') : t('orders.title')}
+      actions={
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className={buttonClass.secondary}>
+          <RefreshIcon className="size-5" />
           {t('orders.refresh')}
         </button>
-      </div>
-      {fresh && <div className="mt-4"><FormAlert tone="info">{t('orders.created')}</FormAlert></div>}
-      <div className="mt-4 grid gap-4">
+      }
+    >
+      {fresh && (
+        <div className="mb-4">
+          <FormAlert tone="info">{t('orders.created')}</FormAlert>
+        </div>
+      )}
+      {/* Phones: one column. Wider: cards side by side. */}
+      <div className="grid gap-4 md:grid-cols-2 md:items-start xl:grid-cols-3">
         {load.state === 'loading' && <p role="status">{t('discover.loading')}</p>}
         {load.state === 'failed' && <FormAlert>{t('orders.failed')}</FormAlert>}
         {load.state === 'ready' && load.data.length === 0 && (
-          <div className="grid gap-3 rounded-card border border-border bg-card p-4">
+          <div className="grid gap-3 rounded-card border border-border bg-card p-4 md:col-span-2 md:max-w-md">
             <p className="text-text-2">{business ? t('orders.emptyBusiness') : t('orders.empty')}</p>
             <Link to={business ? '/post' : '/discover'} className={buttonClass.primary}>
               {business ? t('nav.post') : t('nav.discover')}
@@ -63,7 +73,7 @@ export function OrdersPage() {
         {load.state === 'ready' &&
           load.data.map((c) => (business ? <IncomingCard key={c.id} claim={c} onChange={replace} /> : <MyClaimCard key={c.id} claim={c} highlight={c.id === fresh} onChange={replace} />))}
       </div>
-    </div>
+    </Page>
   );
 }
 

@@ -154,3 +154,14 @@ export function CheckBadgeIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function RefreshIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M20 11a8 8 0 0 0-14.5-4.6L4 8" />
+      <path d="M4 4v4h4" />
+      <path d="M4 13a8 8 0 0 0 14.5 4.6L20 16" />
+      <path d="M20 20v-4h-4" />
+    </Svg>
+  );
+}

@@ -10,7 +10,7 @@ import { authApi } from '../../services/api/auth';
 import { AuthError } from '../../services/api/types';
 import { homeFor } from '../../components/BottomNav';
 import { MARKET_ENABLED } from '../../services/api/market';
-import { AuthCard, linkClass } from './AuthCard';
+import { AuthCard, linkClass, tapLinkClass } from './AuthCard';
 
 export function LogInPage() {
   const { t } = useTranslation();
@@ -91,7 +91,7 @@ export function LogInPage() {
           {busy ? t('auth.busy') : t('auth.logIn.submit')}
         </button>
         <p className="text-center">
-          <Link to="/forgot" state={{ email: email.trim() }} className={linkClass}>
+          <Link to="/forgot" state={{ email: email.trim() }} className={tapLinkClass}>
             {t('auth.logIn.forgot')}
           </Link>
         </p>

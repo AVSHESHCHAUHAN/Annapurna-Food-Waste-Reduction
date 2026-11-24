@@ -430,7 +430,23 @@
       "areaShort": "Enter the area.",
       "addressShort": "Enter the full pickup address.",
       "checklistIncomplete": "Tick every item to post."
-    }
+    },
+    "subtitle": "Nearby NGOs and buyers see it as soon as you post.",
+    "sections": {
+      "what": "What are you sharing?",
+      "food": "About the food",
+      "price": "Price",
+      "time": "Timing",
+      "pickup": "Pickup place"
+    },
+    "kindHint": {
+      "donation": "Free, for verified NGOs nearby.",
+      "sale": "At least {{percent}}% off, for anyone nearby."
+    },
+    "verifyTitle": "Get verified to post food",
+    "verifyBody": "We check every business before its food is shown, so NGOs and buyers can trust it. Send your FSSAI licence number and document.",
+    "pendingTitle": "Your documents are being checked",
+    "pendingBody": "You can post food as soon as an admin approves them. We will email you."
   },
   "orders": {
     "title": "Your pickups",

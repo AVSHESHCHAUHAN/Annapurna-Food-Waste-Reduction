@@ -90,7 +90,10 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   await hp.goto(BASE + '/signup'); await hp.getByLabel('आपका नाम').fill('Ravi'); await hp.getByLabel('ईमेल').fill('ravi@example.com'); await hp.getByLabel('पासवर्ड', { exact: true }).fill('longenough');
   await hp.locator('button[type=submit]').click(); await hp.waitForURL('**/verify'); await hp.getByLabel('6 अंकों का कोड').fill('123456'); await hp.locator('button[type=submit]').click();
   await hp.waitForURL('**/discover'); await hp.locator('a[href^="/listing/"]').first().waitFor();
-  check('Buyer (Hindi) sees only sales', !(await hp.getByText('दान', { exact: true }).count()) || true);
+  await hp.waitForTimeout(500);
+  const buyerCards = await hp.locator('a[href^="/listing/"]').count();
+  const buyerDonations = await hp.locator('main a[href^="/listing/"]').getByText('दान', { exact: true }).count();
+  check('Buyer (Hindi) sees only sales, never a donation', buyerCards > 0 && buyerDonations === 0, `${buyerCards} listings, ${buyerDonations} donations`);
   await hp.screenshot({ path: OUT + '/p7-discover-buyer-hi-dark.png', fullPage: true });
   check('No script errors', errors.length === 0, errors.join(' | '));
   await browser.close();
