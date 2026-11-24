@@ -65,6 +65,11 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   await n.getByRole('button', { name: '3 km' }).click(); await n.waitForTimeout(600);
   const count3 = await n.locator('a[href^="/listing/"]').count();
   check('Radius filter excludes (8 km vs 3 km)', count3 < count8, `${count3} vs ${count8}`);
+  await n.getByRole('searchbox').fill('khichdi'); await n.waitForTimeout(300);
+  const found = await n.locator('a[href^="/listing/"]').count();
+  await n.getByRole('searchbox').fill('zzzz'); await n.waitForTimeout(300);
+  check('Search narrows the list, and says when nothing matches', found === 1 && (await n.getByText('Nothing nearby matches', { exact: false }).isVisible()), `${found} for "khichdi"`);
+  await n.getByRole('searchbox').fill('');
   await n.getByRole('button', { name: '14 km' }).click(); await n.waitForTimeout(600);
   await n.screenshot({ path: OUT + '/p4-discover-ngo.png', fullPage: true });
   // verify NGO (self-approve) then claim a donation

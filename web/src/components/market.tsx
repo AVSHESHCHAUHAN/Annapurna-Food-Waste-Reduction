@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { rupees } from '../lib/fees';
+import { CheckBadgeIcon } from './icons';
 import { freshness, timeLeft } from '../lib/listingRules';
 import type { FoodType, ListingKind, NearbyListing } from '../services/api/market';
 import { DEFAULT_CENTER, type LatLng } from '../utils/geo';
@@ -85,8 +86,15 @@ export function ListingCard({ listing }: { listing: NearbyListing }) {
           <FreshnessBadge until={listing.availableUntil} />
         </div>
         <h3 className="text-title font-bold">{listing.title}</h3>
-        <p className="text-caption text-text-2">
-          {listing.ownerName} · {t('market.kmAway', { km: listing.distanceKm.toFixed(1) })}
+        <p className="flex min-w-0 items-center gap-1 text-caption text-text-2">
+          <span className="truncate">{listing.ownerName}</span>
+          {listing.ownerVerified && (
+            <>
+              <CheckBadgeIcon className="size-4 shrink-0 text-primary" />
+              <span className="sr-only">{t('listing.verified')}</span>
+            </>
+          )}
+          <span className="shrink-0">· {t('market.kmAway', { km: listing.distanceKm.toFixed(1) })}</span>
         </p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Price price={listing.price} originalPrice={listing.originalPrice} />

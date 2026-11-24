@@ -346,7 +346,15 @@
     "ngoUnverified": "You can see donations, but you can claim them once your NGO is verified.",
     "loading": "Loading…",
     "failed": "Could not load food nearby.",
-    "empty": "No food within {{km}} km right now. Try a bigger distance."
+    "empty": "No food within {{km}} km right now. Try a bigger distance.",
+    "search": "Search food, place or business",
+    "sortLabel": "Sort",
+    "sort": {
+      "nearest": "Nearest",
+      "endingSoon": "Ending soon",
+      "cheapest": "Lowest price"
+    },
+    "noMatch": "Nothing nearby matches “{{query}}”."
   },
   "listing": {
     "failed": "Could not load this food.",
