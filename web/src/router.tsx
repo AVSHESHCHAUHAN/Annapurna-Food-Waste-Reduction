@@ -5,6 +5,13 @@ import { HomePage } from './pages/HomePage';
 import { LanguagePage } from './pages/LanguagePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { AdminPage } from './pages/admin/AdminPage';
+import { DashboardPage } from './pages/market/DashboardPage';
+import { DiscoverPage } from './pages/market/DiscoverPage';
+import { ListingPage } from './pages/market/ListingPage';
+import { OrdersPage } from './pages/market/OrdersPage';
+import { PostPage } from './pages/market/PostPage';
+import { PricingPage } from './pages/market/PricingPage';
+import { SupportPage } from './pages/market/SupportPage';
 import { AccountPage } from './pages/auth/AccountPage';
 import { GetVerifiedPage } from './pages/auth/GetVerifiedPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
@@ -29,6 +36,13 @@ export const router = createBrowserRouter([
       { path: 'account', Component: AccountPage },
       { path: 'get-verified', Component: GetVerifiedPage },
       { path: 'admin', Component: AdminPage },
+      { path: 'discover', Component: DiscoverPage },
+      { path: 'listing/:id', Component: ListingPage },
+      { path: 'post', Component: PostPage },
+      { path: 'orders', Component: OrdersPage },
+      { path: 'dashboard', Component: DashboardPage },
+      { path: 'support', Component: SupportPage },
+      { path: 'pricing', Component: PricingPage },
       { path: '*', Component: NotFoundPage },
     ],
   },

@@ -1,5 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { BottomNav } from '../components/BottomNav';
 import { DemoBanner } from '../components/DemoBanner';
+import { MARKET_ENABLED } from '../services/api/market';
 import { Header } from '../components/Header';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { UpdatePrompt } from '../components/UpdatePrompt';
@@ -25,6 +27,7 @@ export function RootLayout() {
         <OfflineBanner />
         <UpdatePrompt />
       </div>
+      {MARKET_ENABLED && <BottomNav />}
     </div>
   );
 }

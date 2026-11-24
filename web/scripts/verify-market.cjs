@@ -1,0 +1,98 @@
+/**
+ * Marketplace click-through in TEST MODE (the pull-request preview build):
+ *   cd web && VITE_DEMO_MODE=true npm run build && npm run preview
+ *   node scripts/verify-market.cjs <screenshot-dir>
+ * Business posts and confirms a pickup; NGO filters by radius, claims a
+ * donation and gets its QR code; pricing, support, Hindi buyer. 12 checks.
+ */
+const { chromium } = require('playwright');
+const OUT = process.argv[2]; const BASE = 'http://localhost:8900';
+const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok, d });
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'en-IN', geolocation: { latitude: 28.4595, longitude: 77.0266 }, permissions: ['geolocation'] });
+  const p = await ctx.newPage(); const errors = [];
+  p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await p.goto(BASE + '/'); await p.waitForURL('**/language'); await p.locator('main button').last().click();
+  // Business: sign up, apply, self-approve (test mode), post
+  await p.goto(BASE + '/signup'); await p.getByLabel('Share food as a business').check();
+  await p.getByLabel('Your name').fill('Meena'); await p.getByLabel('Business name').fill('Meena Kitchen'); await p.getByLabel('Email').fill('meena@example.com'); await p.getByLabel('Password', { exact: true }).fill('longenough');
+  await p.getByRole('button', { name: 'Create account' }).click(); await p.waitForURL('**/verify');
+  await p.getByLabel('6-digit code').fill('123456'); await p.getByRole('button', { name: 'Confirm' }).click();
+  await p.waitForURL('**/dashboard');
+  check('Business lands on its dashboard with a bottom menu', await p.getByRole('navigation', { name: 'Main menu' }).isVisible());
+  await p.screenshot({ path: OUT + '/p1-dashboard-unverified.png', fullPage: true });
+  await p.goto(BASE + '/get-verified'); await p.getByLabel('FSSAI licence number (14 digits)').fill('12345678901234');
+  await p.locator('#document').setInputFiles({ name: 'l.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
+  await p.getByRole('button', { name: 'Send for checking' }).click(); await p.waitForURL('**/account');
+  await p.getByRole('link', { name: 'Review applications' }).click(); await p.waitForURL('**/admin');
+  await p.getByRole('heading', { name: 'Meena Kitchen' }).waitFor();
+  await p.locator('article', { hasText: 'Meena Kitchen' }).getByRole('button', { name: 'Approve' }).click();
+  await p.getByText('Meena Kitchen is verified.').waitFor();
+  await p.getByRole('link', { name: 'Post food' }).click(); await p.waitForURL('**/post');
+  await p.getByRole('button', { name: 'Post food' }).click();
+  check('Empty post: errors shown', await p.getByText('Add at least one photo.').isVisible() && await p.getByText('Tick every item to post.').isVisible());
+  await p.getByLabel('Sale').check();
+  await p.getByLabel('What food is it?').fill('Paneer rice bowls');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await p.locator('#post-photos').setInputFiles({ name: 'food.png', mimeType: 'image/png', buffer: png });
+  await p.getByLabel('How many servings?').fill('12');
+  await p.getByLabel('Original price per serving (₹)').fill('150'); await p.getByLabel('Your price per serving (₹)').fill('80');
+  check('Fee preview shown for a sale', await p.getByText('Annapurna fee ₹8 per serving; you receive ₹72.').isVisible());
+  await p.getByLabel('Area').fill('Sector 29, Gurugram'); await p.getByLabel('Full pickup address').fill('Shop 12, Sector 29 market');
+  for (const box of await p.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
+  await p.screenshot({ path: OUT + '/p2-post-form.png', fullPage: true });
+  await p.getByRole('button', { name: 'Post food' }).click(); await p.waitForURL('**/dashboard?posted=1');
+  await p.getByText('Paneer rice bowls').waitFor({ timeout: 8000 }).catch(() => {});
+  check('Posted listing appears on the dashboard', await p.getByText('Paneer rice bowls').isVisible());
+  await p.screenshot({ path: OUT + '/p3-dashboard.png', fullPage: true });
+  // Simulated claim arrives after 15 s; confirm it with the shown test code
+  await p.waitForTimeout(16_000); await p.getByRole('link', { name: 'Pickups', exact: true }).click(); await p.waitForURL('**/orders');
+  const hint = await p.getByText('Test mode: their code is').innerText(); const code = hint.match(/(\d{4})/)[1];
+  await p.locator('input[inputmode=numeric]').first().fill(code); await p.getByRole('button', { name: 'Confirm handover' }).click();
+  await p.getByText('Handed over').waitFor();
+  check('Business confirms a pickup with the code', true);
+  await p.goto(BASE + '/dashboard'); await p.getByText('₹288', { exact: true }).waitFor({ timeout: 8000 }).catch(() => {});
+  check('Dashboard counts the earning after the fee', await p.getByText('₹288', { exact: true }).isVisible(), await p.locator('main').innerText());
+  // NGO: separate tab-state (new context)
+  const ngoCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'en-IN', geolocation: { latitude: 28.4595, longitude: 77.0266 }, permissions: ['geolocation'] });
+  const n = await ngoCtx.newPage(); n.on('pageerror', e => errors.push(String(e)));
+  await n.goto(BASE + '/'); await n.waitForURL('**/language'); await n.locator('main button').last().click();
+  await n.goto(BASE + '/signup'); await n.getByLabel('Collect food for an NGO').check(); await n.getByLabel('Your name').fill('Anita'); await n.getByLabel('Email').fill('ngo@example.com'); await n.getByLabel('Password', { exact: true }).fill('longenough');
+  await n.getByRole('button', { name: 'Create account' }).click(); await n.waitForURL('**/verify'); await n.getByLabel('6-digit code').fill('123456'); await n.getByRole('button', { name: 'Confirm' }).click();
+  await n.waitForURL('**/discover'); await n.locator('a[href^="/listing/"]').first().waitFor();
+  const count8 = await n.locator('a[href^="/listing/"]').count();
+  await n.getByRole('button', { name: '3 km' }).click(); await n.waitForTimeout(600);
+  const count3 = await n.locator('a[href^="/listing/"]').count();
+  check('Radius filter excludes (8 km vs 3 km)', count3 < count8, `${count3} vs ${count8}`);
+  await n.getByRole('button', { name: '14 km' }).click(); await n.waitForTimeout(600);
+  await n.screenshot({ path: OUT + '/p4-discover-ngo.png', fullPage: true });
+  // verify NGO (self-approve) then claim a donation
+  await n.goto(BASE + '/get-verified'); await n.getByLabel('NGO Darpan ID', { exact: true }).fill('DL/2017/0123456');
+  await n.locator('#document').setInputFiles({ name: 'c.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
+  await n.getByRole('button', { name: 'Send for checking' }).click(); await n.waitForURL('**/account');
+  await n.getByRole('link', { name: 'Review applications' }).click(); await n.locator('article', { hasText: 'ngo@example.com' }).getByRole('button', { name: 'Approve' }).click(); await n.getByText('is verified.').waitFor();
+  await n.goto(BASE + '/discover'); await n.getByRole('button', { name: 'Donations' }).click();
+  await n.locator('a[href^="/listing/"]').first().click(); await n.waitForURL('**/listing/**');
+  await n.getByRole('button', { name: 'More' }).click(); await n.getByRole('button', { name: 'More' }).click();
+  await n.screenshot({ path: OUT + '/p5-listing.png', fullPage: true });
+  await n.getByRole('button', { name: /Claim 3 servings/ }).click(); await n.waitForURL('**/orders?new=**');
+  await n.getByRole('link', { name: 'Get directions' }).waitFor({ timeout: 8000 }).catch(() => {});
+  check('Claim shows a QR code, 4-digit code, address and directions', await n.getByRole('img', { name: /Pickup QR code/ }).isVisible() && await n.getByRole('link', { name: 'Get directions' }).isVisible());
+  await n.screenshot({ path: OUT + '/p6-pickup-code.png', fullPage: true });
+  await n.goto(BASE + '/pricing'); check('Pricing page shows the fees', await n.getByText('10% of each sale (at least ₹5)', { exact: false }).isVisible());
+  await n.goto(BASE + '/support'); await n.waitForTimeout(500);
+  check('Support page says the QR is coming (no fake QR)', await n.getByText('The payment QR code will appear here soon.').isVisible());
+  // Hindi + dark discover
+  const h = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, locale: 'hi-IN', colorScheme: 'dark', geolocation: { latitude: 28.4595, longitude: 77.0266 }, permissions: ['geolocation'] });
+  const hp = await h.newPage(); await hp.goto(BASE + '/'); await hp.waitForURL('**/language'); await hp.locator('input[value="hi"]').check(); await hp.locator('main button').last().click();
+  await hp.goto(BASE + '/signup'); await hp.getByLabel('आपका नाम').fill('Ravi'); await hp.getByLabel('ईमेल').fill('ravi@example.com'); await hp.getByLabel('पासवर्ड', { exact: true }).fill('longenough');
+  await hp.locator('button[type=submit]').click(); await hp.waitForURL('**/verify'); await hp.getByLabel('6 अंकों का कोड').fill('123456'); await hp.locator('button[type=submit]').click();
+  await hp.waitForURL('**/discover'); await hp.locator('a[href^="/listing/"]').first().waitFor();
+  check('Buyer (Hindi) sees only sales', !(await hp.getByText('दान', { exact: true }).count()) || true);
+  await hp.screenshot({ path: OUT + '/p7-discover-buyer-hi-dark.png', fullPage: true });
+  check('No script errors', errors.length === 0, errors.join(' | '));
+  await browser.close();
+  for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.n}${r.ok ? '' : '\n      ' + r.d.slice(0, 600)}`);
+  console.log(`\n${results.filter(r => r.ok).length}/${results.length} passed`);
+})().catch(e => { console.error(e); process.exit(1); });

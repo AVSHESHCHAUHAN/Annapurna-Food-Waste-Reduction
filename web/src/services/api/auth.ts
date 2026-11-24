@@ -1,7 +1,7 @@
 import { ENV } from '../../config/env';
 import { createDemoAuthApi } from './demo';
 import { request } from './http';
-import type { AuthSession, SignUpInput } from './types';
+import type { AuthSession, SignUpInput, User } from './types';
 
 /** Everything the app can ask the server about accounts. */
 export type AuthApi = {
@@ -17,6 +17,8 @@ export type AuthApi = {
   refresh(): Promise<AuthSession>;
   logOut(): Promise<void>;
   logOutEverywhere(token: string): Promise<void>;
+  /** Test mode only: keep an account change (e.g. verified) across a reload. */
+  remember?(user: User): void;
 };
 
 export const realAuthApi: AuthApi = {

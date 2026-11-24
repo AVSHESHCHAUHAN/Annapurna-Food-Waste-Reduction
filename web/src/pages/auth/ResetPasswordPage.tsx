@@ -7,6 +7,8 @@ import { clearField, normaliseCode, validateReset, type FieldErrors } from '../.
 import { Field, FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { authApi } from '../../services/api/auth';
+import { homeFor } from '../../components/BottomNav';
+import { MARKET_ENABLED } from '../../services/api/market';
 import { AuthCard, stateValue } from './AuthCard';
 
 export function ResetPasswordPage() {
@@ -33,8 +35,9 @@ export function ResetPasswordPage() {
       return;
     }
     void run(async () => {
-      signedIn(await authApi.resetPassword(email.trim().toLowerCase(), normaliseCode(code), password));
-      navigate('/account', { replace: true });
+      const session = await authApi.resetPassword(email.trim().toLowerCase(), normaliseCode(code), password);
+      signedIn(session);
+      navigate(homeFor(session.user.accountType, MARKET_ENABLED), { replace: true });
     });
   };
 

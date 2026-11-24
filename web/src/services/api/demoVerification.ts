@@ -1,4 +1,5 @@
 import { currentSession } from './currentSession';
+import { demoStore } from './demoStore';
 import { AuthError, type DocumentType, type User } from './types';
 import type { QueueItem, VerificationApi } from './verification';
 
@@ -16,8 +17,11 @@ export function createDemoVerificationApi(
   currentUser: () => User | undefined = () => currentSession.session?.user
 ): VerificationApi {
   const wait = () => new Promise((r) => setTimeout(r, delayMs));
-  const uploads = new Map<string, DocumentType>();
-  const queue: QueueItem[] = [
+  const STORE = 'annapurna.demo.verification';
+  const saved = demoStore.load<{ uploads: [string, DocumentType][]; queue: QueueItem[] }>(STORE);
+  const uploads = new Map<string, DocumentType>(saved?.uploads ?? []);
+  const save = () => demoStore.save(STORE, { uploads: [...uploads.entries()], queue });
+  const queue: QueueItem[] = saved?.queue ?? [
     {
       id: 'demo-business',
       accountType: 'business',
@@ -44,7 +48,9 @@ export function createDemoVerificationApi(
   const take = (id: string): QueueItem => {
     const index = queue.findIndex((q) => q.id === id);
     if (index < 0) throw new AuthError('invalid', undefined, 'not_pending');
-    return queue.splice(index, 1)[0] as QueueItem;
+    const [item] = queue.splice(index, 1);
+    save();
+    return item as QueueItem;
   };
 
   const asUser = (item: QueueItem, patch: Partial<User>): User => ({
@@ -67,6 +73,7 @@ export function createDemoVerificationApi(
       if (!type) throw new AuthError('invalid', 'document', 'document_type');
       const key = `demo/${crypto.randomUUID()}`;
       uploads.set(key, type);
+      save();
       return { key, type };
     },
 
@@ -103,6 +110,7 @@ export function createDemoVerificationApi(
         documentType: type,
         submittedAt,
       });
+      save();
       return next;
     },
 
@@ -119,12 +127,16 @@ export function createDemoVerificationApi(
     async approve(id) {
       await wait();
       const item = take(id);
+      const own = currentUser();
+      if (own && own.id === id) return { ...own, verificationStatus: 'verified', verificationNote: undefined };
       return asUser(item, { verificationStatus: 'verified' });
     },
 
     async reject(id, reason) {
       await wait();
       const item = take(id);
+      const own = currentUser();
+      if (own && own.id === id) return { ...own, verificationStatus: 'rejected', verificationNote: reason };
       return asUser(item, { verificationStatus: 'rejected', verificationNote: reason });
     },
   };

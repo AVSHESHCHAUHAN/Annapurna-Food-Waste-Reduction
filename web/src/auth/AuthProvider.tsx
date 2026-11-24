@@ -65,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback((next: User) => {
     const session = sessions.session;
     if (session) sessions.set({ ...session, user: next });
+    authApi.remember?.(next);
     setUser(next);
   }, []);
 

@@ -102,6 +102,15 @@ server, so its cookie can't reach them); `main` builds with
 `VITE_API_URL=https://api.annapurna.my.id` (`deploy-web.yml`).
 The server with no `MONGODB_URI` uses an in-memory store (refused in production).
 
+**Marketplace screens (2026-11-24, built for the partner demo):** discover,
+listing, post food, pickups (QR + 4-digit code), business dashboard, support
+(UPI QR from `web/public/donate-qr.png`), pricing. They run on test data in
+previews only: `MARKET_ENABLED` (`services/api/market.ts`) is off in
+production until the server's `/v1/listings` and `/v1/claims` routes exist —
+the client calls for them are already written (`realMarket`). Fees live in
+ONE place, `web/src/lib/fees.ts` (10% of a sale, min ₹5; NGOs without a
+Darpan ID: 2 free donations, then ₹29 per pickup — proposed, not charged yet).
+
 ## How to work with us
 
 - Reply in English. Short, direct, honest. If we are wrong, say so and why.

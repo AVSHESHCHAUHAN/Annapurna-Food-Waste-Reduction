@@ -4,7 +4,8 @@ import { useAuth } from '../../auth/context';
 import { useErrorText, useSubmit } from '../../auth/useSubmit';
 import { FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
-import { AuthCard } from './AuthCard';
+import { MARKET_ENABLED } from '../../services/api/market';
+import { AuthCard, linkClass } from './AuthCard';
 
 export function AccountPage() {
   const { t } = useTranslation();
@@ -77,6 +78,16 @@ export function AccountPage() {
           <Link to="/admin" className={buttonClass.secondary}>
             {t('auth.account.review')}
           </Link>
+        )}
+        {MARKET_ENABLED && (
+          <p className="flex flex-wrap justify-center gap-4">
+            <Link to="/support" className={linkClass}>
+              {t('nav.support')}
+            </Link>
+            <Link to="/pricing" className={linkClass}>
+              {t('pricing.link')}
+            </Link>
+          </p>
         )}
 
         {error && <FormAlert>{errorText(error)}</FormAlert>}

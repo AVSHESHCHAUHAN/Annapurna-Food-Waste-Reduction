@@ -8,6 +8,8 @@ import { Field, FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { authApi } from '../../services/api/auth';
 import { AuthError } from '../../services/api/types';
+import { homeFor } from '../../components/BottomNav';
+import { MARKET_ENABLED } from '../../services/api/market';
 import { AuthCard, linkClass } from './AuthCard';
 
 export function LogInPage() {
@@ -35,8 +37,9 @@ export function LogInPage() {
     const address = email.trim().toLowerCase();
     void run(async () => {
       try {
-        signedIn(await authApi.logIn(address, password));
-        navigate('/account', { replace: true });
+        const session = await authApi.logIn(address, password);
+        signedIn(session);
+        navigate(homeFor(session.user.accountType, MARKET_ENABLED), { replace: true });
       } catch (err) {
         // Right password, email not confirmed yet: the server has sent a code.
         if (err instanceof AuthError && err.code === 'emailUnverified') {

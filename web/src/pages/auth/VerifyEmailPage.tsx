@@ -7,6 +7,8 @@ import { clearField, normaliseCode, validateCode, type FieldErrors } from '../..
 import { Field, FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { authApi } from '../../services/api/auth';
+import { homeFor } from '../../components/BottomNav';
+import { MARKET_ENABLED } from '../../services/api/market';
 import { AuthCard, stateValue } from './AuthCard';
 
 /** The server sends at most one code a minute per account. */
@@ -46,8 +48,9 @@ export function VerifyEmailPage() {
       return;
     }
     void submit.run(async () => {
-      signedIn(await authApi.verifyEmail(email.trim().toLowerCase(), normaliseCode(code)));
-      navigate('/account', { replace: true });
+      const session = await authApi.verifyEmail(email.trim().toLowerCase(), normaliseCode(code));
+      signedIn(session);
+      navigate(homeFor(session.user.accountType, MARKET_ENABLED), { replace: true });
     });
   };
 

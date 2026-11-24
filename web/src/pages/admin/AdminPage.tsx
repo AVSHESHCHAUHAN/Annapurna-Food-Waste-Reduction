@@ -92,6 +92,7 @@ export function AdminPage() {
 
 function Application({ item, onDone }: { item: QueueItem; onDone: (id: string, message: string) => void }) {
   const { t, i18n } = useTranslation();
+  const { user, updateUser } = useAuth();
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AuthError | null>(null);
@@ -128,7 +129,8 @@ function Application({ item, onDone }: { item: QueueItem; onDone: (id: string, m
 
   const approve = () =>
     act(async () => {
-      await verificationApi.approve(item.id);
+      const decided = await verificationApi.approve(item.id);
+      if (decided.id === user?.id) updateUser(decided);
       onDone(item.id, t('admin.approved', { name: display }));
     });
 
@@ -139,7 +141,8 @@ function Application({ item, onDone }: { item: QueueItem; onDone: (id: string, m
       return;
     }
     void act(async () => {
-      await verificationApi.reject(item.id, reason.trim());
+      const decided = await verificationApi.reject(item.id, reason.trim());
+      if (decided.id === user?.id) updateUser(decided);
       onDone(item.id, t('admin.rejected', { name: display }));
     });
   };
