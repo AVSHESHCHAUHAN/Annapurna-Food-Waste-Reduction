@@ -9,6 +9,8 @@ import { MemoryDocumentStore, type DocumentStore } from './services/documents/in
 import { AzureDocumentStore } from './services/documents/azure.js';
 import { adminRoutes } from './routes/admin.js';
 import { verificationRoutes } from './routes/verification.js';
+import { claimRoutes, listingRoutes } from './routes/market.js';
+import { photoRoutes } from './routes/photos.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/auth.js';
 import { inventoryRoutes } from './routes/inventory.js';
@@ -40,6 +42,8 @@ export type AppOptions = {
   adminEmails?: readonly string[];
   /** Where verification documents go. Defaults to DOCUMENTS_PROVIDER. */
   documents?: DocumentStore;
+  /** Where food photos go. Same storage account, its own container. */
+  photos?: DocumentStore;
   /** Proxies to trust for the visitor's IP. Defaults to TRUST_PROXY. */
   trustProxyHops?: number;
 };
@@ -48,6 +52,12 @@ function defaultMailer(): Mailer {
   return env.email.provider === 'acs'
     ? AzureMailer.fromConnectionString(env.email.connectionString, env.email.sender)
     : new LogMailer();
+}
+
+function defaultPhotos(): DocumentStore {
+  return env.documents.provider === 'azure'
+    ? AzureDocumentStore.fromAccountUrl(env.documents.accountUrl, env.documents.photosContainer)
+    : new MemoryDocumentStore();
 }
 
 function defaultDocuments(): DocumentStore {
@@ -106,6 +116,10 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
     })
   );
   v1.use('/verification', verificationRoutes(repos, verification));
+  v1.use('/listings', listingRoutes(repos, { repos, now }));
+  v1.use('/claims', claimRoutes(repos, { repos, now }));
+  // Before /media: photos are served without sign-in (an <img> sends no token).
+  v1.use('/media', photoRoutes(repos, options.photos ?? defaultPhotos(), now));
   v1.use('/admin', adminRoutes(repos, verification));
   v1.use('/inventory', inventoryRoutes(repos));
   v1.use('/ai', aiRoutes(repos));

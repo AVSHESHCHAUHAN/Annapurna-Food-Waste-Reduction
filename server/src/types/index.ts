@@ -130,6 +130,9 @@ export type ActivityEvent = {
 export type Coordinates = { lat: number; lng: number };
 
 export type ListingKind = 'donation' | 'sale';
+export type FoodType = 'veg' | 'egg' | 'nonveg';
+export type Allergen = 'nuts' | 'dairy' | 'gluten' | 'soy' | 'seafood';
+export type Temperature = 'hot' | 'chilled' | 'room';
 export type Fulfilment = 'pickup' | 'delivery' | 'both';
 export type ListingStatus = 'active' | 'reserved' | 'collected' | 'expired';
 
@@ -156,6 +159,18 @@ export type Listing = {
   imageUrl?: string;
   status: ListingStatus;
   createdAt: string;
+  /* Cooked-food details (phase 2, 2026-11-24). Optional so older records
+     still read. The exact pickup address is NOT here: listings are public,
+     the address goes only onto a claim (see ListingRepository.pickupAddress). */
+  foodType?: FoodType;
+  allergens?: Allergen[];
+  temperature?: Temperature;
+  /** Packed by the business, or the receiver brings containers. */
+  packed?: boolean;
+  cookedAt?: string;
+  pickupUntil?: string;
+  /** Our own photo URLs (/v1/media/photos/…), never data URIs (rule 11). */
+  photos?: string[];
 };
 
 /** Distance belongs to the viewer, not the listing — added per request. */
@@ -191,6 +206,9 @@ export type Claim = {
   collectedAt?: string;
   createdAt: string;
   updatedAt: string;
+  /** The listing's first photo and pickup deadline, copied at claim time. */
+  photo?: string;
+  pickupUntil?: string;
 };
 
 /**

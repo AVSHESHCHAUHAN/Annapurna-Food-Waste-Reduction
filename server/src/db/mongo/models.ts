@@ -188,6 +188,16 @@ const listingSchema = new Schema(
     availableUntil: { type: String, required: true, index: true },
     imageUrl: String,
     status: { type: String, enum: LISTING_STATUSES, default: 'active', index: true },
+    foodType: { type: String, enum: ['veg', 'egg', 'nonveg'] },
+    allergens: { type: [String], default: undefined },
+    temperature: { type: String, enum: ['hot', 'chilled', 'room'] },
+    packed: Boolean,
+    cookedAt: String,
+    pickupUntil: String,
+    photos: { type: [String], default: undefined },
+    // Private: copied onto a claim when it is accepted, never returned with
+    // the listing (toListing does not map it).
+    pickupAddress: String,
   },
   { timestamps: { createdAt: true, updatedAt: false }, toJSON }
 );
@@ -238,6 +248,8 @@ const claimSchema = new Schema(
     pickupLocation: { _id: false, lat: Number, lng: Number },
     pickupAddress: String,
     pickupCode: { type: String, match: /^\d{4}$/ },
+    photo: String,
+    pickupUntil: String,
     collectedAt: String,
   },
   { timestamps: true, toJSON }

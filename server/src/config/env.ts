@@ -53,7 +53,7 @@ function databaseName(): string {
   return name;
 }
 
-export type DocumentsConfig = { provider: 'memory' } | { provider: 'azure'; accountUrl: string; container: string };
+export type DocumentsConfig = { provider: 'memory' } | { provider: 'azure'; accountUrl: string; container: string; photosContainer: string };
 
 /**
  * Where verification documents are kept (services/documents).
@@ -73,7 +73,11 @@ function documentsConfig(): DocumentsConfig {
     if (!/^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){2,62}$/.test(container)) {
       throw new Error(`DOCUMENTS_CONTAINER "${container}" is not a valid container name.`);
     }
-    return { provider, accountUrl, container };
+    const photosContainer = optional('PHOTOS_CONTAINER', 'listing-photos');
+    if (!/^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){2,62}$/.test(photosContainer)) {
+      throw new Error(`PHOTOS_CONTAINER "${photosContainer}" is not a valid container name.`);
+    }
+    return { provider, accountUrl, container, photosContainer };
   }
   if (provider === 'memory' && !isProduction) return { provider };
   throw new Error(

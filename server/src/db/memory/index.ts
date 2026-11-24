@@ -41,6 +41,8 @@ const OPEN: ClaimStatus[] = ['pending', 'accepted'];
 
 export function createMemoryRepositories(): Repositories {
   const users = new Map<string, StoredUser>();
+  /** Listing id -> private pickup address (never part of a Listing). */
+  const addresses = new Map<string, string>();
   const food = new Map<string, FoodItem>();
   const activity: ActivityEvent[] = [];
 
@@ -388,8 +390,10 @@ export function createMemoryRepositories(): Repositories {
     },
 
     async create(owner, input) {
+      // The address is private: kept apart so no read can return it.
+      const { pickupAddress, ...rest } = clone(input);
       const listing: Listing = {
-        ...clone(input),
+        ...rest,
         id: randomUUID(),
         ownerId: owner.id,
         ownerName: owner.name,
@@ -399,7 +403,12 @@ export function createMemoryRepositories(): Repositories {
         createdAt: new Date().toISOString(),
       };
       listings.set(listing.id, listing);
+      if (pickupAddress) addresses.set(listing.id, pickupAddress);
       return clone(listing);
+    },
+
+    async pickupAddress(id) {
+      return addresses.get(id) ?? null;
     },
 
     async removeForOwner(ownerId, id) {

@@ -186,7 +186,9 @@ export type ListingRepository = {
   findById(id: string): Promise<Listing | null>;
   listByOwner(ownerId: string): Promise<Listing[]>;
   /** `remainingQuantity` starts equal to `quantity`; status starts active. */
-  create(owner: ListingOwner, input: NewListing): Promise<Listing>;
+  create(owner: ListingOwner, input: NewListing & { pickupAddress?: string }): Promise<Listing>;
+  /** The private pickup address, for copying onto an accepted claim only. */
+  pickupAddress(id: string): Promise<string | null>;
   removeForOwner(ownerId: string, id: string): Promise<Listing | null>;
   /**
    * Takes `quantity` off the listing in one atomic conditional update, or

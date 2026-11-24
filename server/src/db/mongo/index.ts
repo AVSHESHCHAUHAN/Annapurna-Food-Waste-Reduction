@@ -259,6 +259,13 @@ function toListing(doc: Lean): Listing {
     imageUrl: doc.imageUrl,
     status: doc.status,
     createdAt: new Date(doc.createdAt as string).toISOString(),
+    foodType: doc.foodType,
+    allergens: Array.isArray(doc.allergens) ? (doc.allergens as unknown[]).map(String) : undefined,
+    temperature: doc.temperature,
+    packed: typeof doc.packed === 'boolean' ? doc.packed : undefined,
+    cookedAt: doc.cookedAt,
+    pickupUntil: doc.pickupUntil,
+    photos: Array.isArray(doc.photos) ? (doc.photos as unknown[]).map(String) : undefined,
   } as unknown as Listing);
 }
 
@@ -290,6 +297,8 @@ function toClaim(doc: Lean): Claim {
     pickupAddress: doc.pickupAddress,
     pickupCode: doc.pickupCode,
     collectedAt: doc.collectedAt,
+    photo: doc.photo,
+    pickupUntil: doc.pickupUntil,
     createdAt: new Date(doc.createdAt as string).toISOString(),
     updatedAt: new Date(doc.updatedAt as string).toISOString(),
   } as unknown as Claim);
@@ -604,6 +613,12 @@ export function createMongoRepositories(): Repositories {
         status: 'active',
       });
       return toListing(created.toObject() as Lean);
+    },
+
+    async pickupAddress(listingId) {
+      if (!isObjectId(listingId)) return null;
+      const doc = await ListingModel.findById(listingId).select({ pickupAddress: 1 }).lean<Lean>();
+      return typeof doc?.pickupAddress === 'string' ? doc.pickupAddress : null;
     },
 
     async removeForOwner(ownerId, listingId) {
