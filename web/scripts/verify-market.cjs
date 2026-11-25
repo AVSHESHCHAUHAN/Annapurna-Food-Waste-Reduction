@@ -19,8 +19,10 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   await p.getByLabel('Your name').fill('Meena'); await p.getByLabel('Business name').fill('Meena Kitchen'); await p.getByLabel('Email').fill('meena@example.com'); await p.getByLabel('Password', { exact: true }).fill('longenough');
   await p.getByRole('button', { name: 'Create account' }).click(); await p.waitForURL('**/verify');
   await p.getByLabel('6-digit code').fill('123456'); await p.getByRole('button', { name: 'Confirm' }).click();
+  // Test mode makes every account an admin (to approve itself), but it still starts on its own home.
   await p.waitForURL('**/dashboard');
-  check('Business lands on its dashboard with a bottom menu', await p.getByRole('navigation', { name: 'Main menu' }).isVisible());
+  await p.getByRole('navigation', { name: 'Main menu' }).waitFor({ timeout: 8000 }).catch(() => {});
+  check('Business dashboard with a bottom menu (admin item included)', (await p.getByRole('navigation', { name: 'Main menu' }).isVisible()) && (await p.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Admin' }).isVisible()));
   await p.screenshot({ path: OUT + '/p1-dashboard-unverified.png', fullPage: true });
   await p.goto(BASE + '/get-verified'); await p.getByLabel('FSSAI licence number (14 digits)').fill('12345678901234');
   await p.locator('#document').setInputFiles({ name: 'l.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import { useAuth } from '../auth/context';
+import { ENV } from '../config/env';
 import type { AccountType, User } from '../services/api/types';
 import { CheckBadgeIcon, GridIcon, HeartIcon, PlusIcon, QrIcon, SearchIcon, UserIcon } from './icons';
 
@@ -33,9 +34,13 @@ export function navFor(user: Pick<User, 'accountType' | 'isAdmin'>): Item[] {
   return items.includes(SUPPORT) ? items.map((i) => (i === SUPPORT ? ADMIN : i)) : [...items.slice(0, -1), ADMIN, items[items.length - 1] as Item];
 }
 
-/** Where a signed-in person starts: admins on the admin dashboard. */
+/**
+ * Where a signed-in person starts: admins on the admin dashboard. Not in test
+ * mode, where every account is an admin (to approve itself) and should still
+ * start on its own role's home.
+ */
 export function homeFor(accountType: AccountType | undefined, marketEnabled: boolean, isAdmin = false): string {
-  if (isAdmin) return '/admin';
+  if (isAdmin && !ENV.DEMO_MODE) return '/admin';
   if (!marketEnabled || !accountType) return '/account';
   return '/dashboard';
 }
