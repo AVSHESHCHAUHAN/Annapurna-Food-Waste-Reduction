@@ -165,27 +165,77 @@ Everything runs in the owner's own Azure subscription, resource group **`annapur
 - **A new outside host goes into the CSP,** for both production and staging (`web/scripts/staging-csp.cjs` rewrites the API address for staging).
 - **Every change goes through a PR.** Production changes only through a merged PR (`main` deploys). Never deploy by hand except when the owner asks.
 
-## 9. State when this prompt was written (2026-11-25)
+## 8b. Google Maps — how to integrate it correctly (the owner wants it next)
 
-- **Merged and live:** everything up to PR #9 (food alerts, this prompt).
-- **In progress:**
-  - PR #10, staging. The owner does the one-time Azure setup in `docs/STAGING.md`.
-  - The next PR: buyer dashboard (`/dashboard` for buyers: savings, ready-to-pick-up with code and directions, deals ending soon, best deals).
-- **The owner's chosen order:** buyer dashboard → business dashboard upgrade → NGO dashboard → admin dashboard. Then: expiry + no-show sweeper → report and block → terms, privacy, delete account → map view (OpenStreetMap).
+What exists today:
+- "Get directions" opens `https://www.google.com/maps/dir/?api=1&destination=lat,lng` (`directionsUrl` in `web/src/utils/geo.ts`). It needs no key and costs nothing. Keep it.
+- There is no in-app map yet.
+
+The goal is a map view on Find food (nearby listings as markers), and optionally a small map on a reserved pickup.
+
+**Steps, in this order. Each is its own PR.**
+
+1. **The owner sets up Google Cloud (you give the steps; they do it).**
+   - Create a project and attach a billing account. The Maps Platform requires billing even inside its free usage.
+   - Enable only the **Maps JavaScript API**. Add Places later, only if address search is wanted.
+   - Create an API key and restrict it twice:
+     - **Application restriction:** HTTP referrers, exactly `https://app.annapurna.my.id/*`, `https://staging.annapurna.my.id/*` and `http://localhost:8900/*`.
+     - **API restriction:** the Maps JavaScript API only.
+   - Set a **budget alert**, and a **daily quota cap** on map loads, so a bug or abuse cannot run up a bill.
+   - Check the current free monthly usage and prices on https://developers.google.com/maps/billing-and-pricing/pricing. **Do not quote numbers from memory**; they changed in 2025.
+2. **Where the key goes.**
+   - A Maps browser key is public by design; its referrer restriction is what protects it. It may therefore go in a build variable, `VITE_GOOGLE_MAPS_KEY`.
+   - Set it as a GitHub Actions **variable** (not a secret), read in `deploy-web.yml` and `deploy-staging.yml`, ideally with a separate key for staging.
+   - Never put a server key or any other secret in a `VITE_` variable.
+3. **The CSP (`web/public/staticwebapp.config.json`).**
+   - The Maps JavaScript API loads scripts, images, fonts, styles and workers from Google hosts. The current CSP blocks all of them.
+   - Read Google's own guide, https://developers.google.com/maps/documentation/javascript/content-security-policy, and add **exactly** the directives it lists, for both production and staging. `web/scripts/staging-csp.cjs` rewrites only the API host; keep the Google hosts identical in both.
+   - Update `web/tests/hosting.test.ts`. If the guide requires a nonce-based policy, design it with the hash-based inline script already in `index.html`.
+   - The CSP could not be checked from the cloud sandbox (Google's docs site was blocked there). Do not guess it.
+4. **Loading.**
+   - Load the API only on the map screen, never on every page. That keeps the app fast and costs down: a map load is billed.
+   - Use Google's recommended loader. Check https://developers.google.com/maps/documentation/javascript/load-maps-js-api; it is either the bootstrap snippet with `importLibrary` or `@googlemaps/js-api-loader`. Pin an exact version that is a few weeks old.
+   - Put the calls behind a small `services/maps.ts`, so screens don't touch the SDK directly (rule 2).
+   - In test mode (`VITE_DEMO_MODE`), or with no key, show the list without the map. Show a clear message, never a broken grey box.
+5. **Privacy (must keep).**
+   - Markers use the coordinates the server already sends. For anyone but the owner, those are **rounded to about 1 km** (`forViewer` in `server/src/routes/market.ts`). Never send exact points just to place markers nicely.
+   - Show the exact pickup point only on a reservation the person holds; the server already returns it only then.
+6. **Proving it.**
+   - Add the map to `verify-quality`: a screen per role, phone and laptop.
+   - Check there is no CSP error in the console (Playwright `console` events), and that the page still works when Google is blocked (`page.route('**/maps.googleapis.com/**', r => r.abort())`).
+   - Measure the page load on a slow phone (`verify-phone` already has a slow-phone check).
+   - Remember `[longitude, latitude]` in the database versus `{ lat, lng }` in Google's API. Convert only through the existing helpers; never add a third conversion.
+
+Alternatives, if cost or CSP is a problem:
+- The **Maps Embed API** (an iframe, one place, a key with the same restrictions; check its price on the pricing page). It needs a `frame-src` entry for Google's embed host.
+- **OpenStreetMap tiles with Leaflet** (no key). Its public tile server has a usage policy and is not for heavy production use.
+
+## 9. State when this prompt was written (2026-11-25, end of the day)
+
+- **Merged and live (PRs #1–#14):**
+  - accounts, verification and the admin queue
+  - marketplace, food alerts
+  - staging workflow (waiting for the owner's Azure setup)
+  - dashboards for buyer, NGO, business and admin
+  - no-show expiry sweeper; withdrawn listings cancel their reservations
+  - delete account; startup storage check; new top bar
+  
+  The full summary for reports is `docs/PROJECT-REPORT.md`.
+- **Live check after the last deploy:** `verify-phone` passed 28/28 against https://app.annapurna.my.id, `/health` returned `store: mongo`, and the new endpoints answered.
 - **Waiting on the owner:**
-  - VAPID keys for production alerts. The owner runs `npx web-push generate-vapid-keys` on their own computer and puts the keys into App Service settings.
-  - The `listing-photos` container, if not yet created.
-  - The real UPI QR and bank details: `web/public/donate-qr.png` and `web/src/config/donation.ts`, only from the team's own papers.
-- **Not built yet:**
-  - Google sign-in (needs an OAuth client)
-  - payments
-  - zod 4 upgrade
-  - database paid tier and backups
-  - spending caps on Azure logging
-  - SMS after DLT registration
-  - volunteers (v2)
-
-  Ask the owner which comes next; do not choose for them.
+  - Create the `listing-photos` container (private). Until then, posting food with a photo fails.
+  - Set `ADMIN_EMAILS` (the owner's admin address).
+  - Generate a fresh VAPID key pair on their own machine (one pair was pasted in chat, so treat it as exposed) and put it in App Service settings.
+  - Staging setup (`docs/STAGING.md`).
+  - Real UPI QR and bank details.
+  - A contact email for the Privacy page.
+- **Next, in the owner's order:**
+  1. Terms + Privacy pages (EN/HI; the contact email from the owner)
+  2. Report + block (report button, admin reports queue, block an account)
+  3. Google Maps map view (§8b)
+  4. Then: payments, Google sign-in, SMS after DLT, zod 4, database paid tier with backups, Azure logging caps, volunteers (v2)
+  
+  Ask the owner before starting anything not on this list.
 - **Budget:** under ₹4,000/month in total. Free tiers where good enough, but never at the cost of safety, security or reliability.
 
 If anything in this prompt disagrees with `CLAUDE.md`, `CLAUDE.md` wins. If the owner asks for something that breaks a rule above, say which rule and why, propose a safe way, and do what they decide.
