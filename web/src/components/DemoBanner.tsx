@@ -7,7 +7,7 @@ export function DemoBanner() {
   const { t } = useTranslation();
   if (!ENV.DEMO_MODE) return null;
   return (
-    <p role="note" className="border-b border-border bg-warn-soft px-4 py-2 text-center text-caption font-semibold text-text">
+    <p role="note" className="border-b border-border bg-warn-soft px-4 py-1.5 text-center text-caption font-semibold text-text">
       {t('auth.demoBanner', { code: DEMO_CODE })}
     </p>
   );

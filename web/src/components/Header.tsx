@@ -4,31 +4,52 @@ import { useAuth } from '../auth/context';
 import { MARKET_ENABLED } from '../services/api/market';
 import { UserIcon } from './icons';
 import { container } from './Page';
+import { Avatar } from './SideNav';
 import { iconButtonClass } from './ui';
 
-/** Logo and one button: the profile page, which also holds language and light/dark. */
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
+/**
+ * The top bar: the logo, and on the right who you are (your initials, to
+ * your account and settings) or, signed out, Log in and the settings.
+ */
 export function Header() {
   const { t } = useTranslation();
-  const { status } = useAuth();
-  const profileLabel = status === 'signedIn' ? t('auth.header.account') : t('auth.header.guest');
+  const { status, user } = useAuth();
+  const signedIn = status === 'signedIn' && !!user;
   // With the side menu (laptops, signed in) the logo lines up with the menu;
   // otherwise with the page content below.
-  const withSideMenu = MARKET_ENABLED && status === 'signedIn';
+  const withSideMenu = MARKET_ENABLED && signedIn;
 
   return (
-    <header className="safe-top sticky top-0 z-10 border-b border-border bg-bg">
-      <div className={`flex items-center gap-3 py-3 ${withSideMenu ? 'w-full px-4 sm:px-6 lg:px-5' : container('wide')}`}>
-        <Link to="/" className="flex min-w-0 items-center gap-3">
+    <header className="safe-top sticky top-0 z-10 border-b border-border bg-card shadow-sm">
+      <div className={`flex h-16 items-center gap-3 ${withSideMenu ? 'w-full px-4 sm:px-6 lg:px-5' : container('wide')}`}>
+        <Link to="/" className={`flex min-w-0 items-center gap-2.5 rounded-control ${focusRing}`}>
           {/* Decorative: the name is right next to it. */}
-          <img src="/logo-96.png" alt="" width={44} height={44} className="size-11 shrink-0 rounded-control border border-border bg-logo-tile" />
+          <img src="/logo-96.png" alt="" width={40} height={40} className="size-10 shrink-0 rounded-full border border-border bg-logo-tile" />
           <span className="min-w-0">
-            <span className="block truncate text-h2 font-extrabold">{t('app.name')}</span>
-            <span className="block truncate text-caption text-text-2">{t('app.tagline')}</span>
+            <span className="block truncate text-title font-extrabold tracking-tight">{t('app.name')}</span>
+            <span className="hidden truncate text-caption text-text-2 sm:block">{t('app.tagline')}</span>
           </span>
         </Link>
-        <Link to="/account" aria-label={profileLabel} title={profileLabel} className={`${iconButtonClass} ml-auto shrink-0`}>
-          <UserIcon />
-        </Link>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {signedIn ? (
+            <Link to="/account" aria-label={t('auth.header.account')} title={t('auth.header.account')} className={`rounded-full ${focusRing}`}>
+              <Avatar name={user.businessName || user.name} small />
+            </Link>
+          ) : (
+            <>
+              {status === 'signedOut' && (
+                <Link to="/login" className={`inline-flex min-h-touch items-center rounded-full bg-primary-soft px-4 font-bold text-primary-ink ${focusRing}`}>
+                  {t('auth.header.logIn')}
+                </Link>
+              )}
+              <Link to="/account" aria-label={t('auth.header.guest')} title={t('auth.header.guest')} className={`${iconButtonClass} rounded-full`}>
+                <UserIcon />
+              </Link>
+            </>
+          )}
+        </div>
       </div>
     </header>
   );
