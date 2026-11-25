@@ -50,7 +50,7 @@ export function VerifyEmailPage() {
     void submit.run(async () => {
       const session = await authApi.verifyEmail(email.trim().toLowerCase(), normaliseCode(code));
       signedIn(session);
-      navigate(homeFor(session.user.accountType, MARKET_ENABLED), { replace: true });
+      navigate(homeFor(session.user.accountType, MARKET_ENABLED, session.user.isAdmin), { replace: true });
     });
   };
 

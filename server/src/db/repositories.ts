@@ -323,6 +323,8 @@ export type Overview = {
 export type StatsRepository = {
   /** SYSTEM ONLY (admin overview): deliberately not scoped to a user. Never call from a non-admin route. */
   overview(nowIso: string, sinceIso: string): Promise<Overview>;
+  /** SYSTEM ONLY (admin charts): when accounts were created, and pickups collected, since `sinceIso`. */
+  recent(sinceIso: string): Promise<{ signups: string[]; pickups: { collectedAt: string; quantity: number }[] }>;
 };
 
 export type Repositories = {

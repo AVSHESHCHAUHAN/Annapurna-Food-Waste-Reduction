@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink } from 'react-router';
 import { useAuth } from '../auth/context';
 import type { AccountType } from '../services/api/types';
-import { ROLE_NAV } from './BottomNav';
+import { navFor } from './BottomNav';
 import { CheckBadgeIcon } from './icons';
 
 /** The one action each role is here for, kept in sight on laptops (rule 5: config, not per-role screens). */
@@ -51,7 +51,7 @@ export function SideNav() {
         </div>
         <nav aria-label={t('nav.label')}>
           <ul className="grid gap-1">
-            {ROLE_NAV[user.accountType].map(({ to, key, Icon }) => (
+            {navFor(user).map(({ to, key, Icon }) => (
               <li key={key}>
                 <NavLink
                   to={to}

@@ -122,7 +122,8 @@ export function createDemoVerificationApi(
     // Test mode keeps no accounts or pickups of its own: only the queue is real here.
     async overview() {
       await wait();
-      return { accounts: { buyer: 0, ngo: 0, business: 0 }, pendingVerifications: queue.length, listingsLive: 0, pickupsToday: 0, servingsRescued: 0 };
+      const week = Array.from({ length: 7 }, (_, i) => ({ day: new Date(Date.now() - (6 - i) * 86_400_000).toISOString().slice(0, 10), signups: 0, pickups: 0, servings: 0 }));
+      return { accounts: { buyer: 0, ngo: 0, business: 0 }, pendingVerifications: queue.length, listingsLive: 0, pickupsToday: 0, servingsRescued: 0, week };
     },
 
     async downloadDocument() {

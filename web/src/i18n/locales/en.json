@@ -309,8 +309,18 @@
       "buyers": "Buyers",
       "ngos": "NGOs",
       "businesses": "Businesses",
-      "queue": "Verification requests"
-    }
+      "queue": "Verification requests",
+      "signupsTitle": "New accounts, last 7 days",
+      "signupsTotal_one": "{{count}} new account",
+      "signupsTotal_other": "{{count}} new accounts",
+      "signupsEmpty": "New sign-ups each day show here.",
+      "servingsTitle": "Servings picked up, last 7 days",
+      "servingsTotal_one": "{{count}} serving",
+      "servingsTotal_other": "{{count}} servings",
+      "servingsEmpty": "Servings picked up each day show here."
+    },
+    "dashboardTitle": "Admin dashboard",
+    "dashboardIntro": "How Annapurna is doing, and who is waiting to be checked."
   },
   "nav": {
     "label": "Main menu",
@@ -320,7 +330,7 @@
     "post": "Post food",
     "support": "Support us",
     "account": "Account",
-    "review": "Review",
+    "review": "Admin",
     "verified": "Verified",
     "ctaTitle": "Have extra food?"
   },

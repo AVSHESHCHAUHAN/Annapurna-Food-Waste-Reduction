@@ -309,8 +309,18 @@
       "buyers": "खरीदार",
       "ngos": "एनजीओ",
       "businesses": "व्यवसाय",
-      "queue": "सत्यापन अनुरोध"
-    }
+      "queue": "सत्यापन अनुरोध",
+      "signupsTitle": "नए खाते, पिछले 7 दिन",
+      "signupsTotal_one": "{{count}} नया खाता",
+      "signupsTotal_other": "{{count}} नए खाते",
+      "signupsEmpty": "हर दिन के नए साइन-अप यहाँ दिखेंगे।",
+      "servingsTitle": "उठाई गई सर्विंग, पिछले 7 दिन",
+      "servingsTotal_one": "{{count}} सर्विंग",
+      "servingsTotal_other": "{{count}} सर्विंग",
+      "servingsEmpty": "हर दिन उठाई गई सर्विंग यहाँ दिखेंगी।"
+    },
+    "dashboardTitle": "एडमिन डैशबोर्ड",
+    "dashboardIntro": "अन्नपूर्णा कैसा चल रहा है, और किसकी जाँच बाकी है।"
   },
   "nav": {
     "label": "मुख्य मेन्यू",
@@ -320,7 +330,7 @@
     "post": "खाना डालें",
     "support": "सहयोग करें",
     "account": "खाता",
-    "review": "जाँच",
+    "review": "एडमिन",
     "verified": "सत्यापित",
     "ctaTitle": "खाना बचा है?"
   },

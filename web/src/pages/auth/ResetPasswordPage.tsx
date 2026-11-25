@@ -36,7 +36,7 @@ export function ResetPasswordPage() {
     void run(async () => {
       const session = await authApi.resetPassword(email.trim().toLowerCase(), normaliseCode(code), password);
       signedIn(session);
-      navigate(homeFor(session.user.accountType, MARKET_ENABLED), { replace: true });
+      navigate(homeFor(session.user.accountType, MARKET_ENABLED, session.user.isAdmin), { replace: true });
     });
   };
 

@@ -28,6 +28,8 @@ export type Overview = {
   listingsLive: number;
   pickupsToday: number;
   servingsRescued: number;
+  /** The last 7 days by Indian calendar day, today last. */
+  week: { day: string; signups: number; pickups: number; servings: number }[];
 };
 
 export type VerificationApi = {

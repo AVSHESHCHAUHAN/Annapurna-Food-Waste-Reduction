@@ -38,7 +38,7 @@ export function LogInPage() {
       try {
         const session = await authApi.logIn(address, password);
         signedIn(session);
-        navigate(homeFor(session.user.accountType, MARKET_ENABLED), { replace: true });
+        navigate(homeFor(session.user.accountType, MARKET_ENABLED, session.user.isAdmin), { replace: true });
       } catch (err) {
         // Right password, email not confirmed yet: the server has sent a code.
         if (err instanceof AuthError && err.code === 'emailUnverified') {

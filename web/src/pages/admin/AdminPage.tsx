@@ -7,7 +7,9 @@ import { validateReason } from '../../auth/validate';
 import { FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { AuthError } from '../../services/api/types';
-import { StatCard } from '../../components/market';
+import type { ComponentType } from 'react';
+import { BarChart } from '../../components/BarChart';
+import { BagIcon, ClockIcon, HandIcon, HeartIcon, QrIcon, StoreIcon, UserIcon } from '../../components/icons';
 import { verificationApi, type Overview, type QueueItem } from '../../services/api/verification';
 import { Page } from '../../components/Page';
 import { tapLinkClass } from '../auth/AuthCard';
@@ -73,7 +75,7 @@ export function AdminPage() {
   }
 
   return (
-    <Page width="wide" title={t('admin.title')} subtitle={t('admin.intro')}>
+    <Page width="wide" title={t('admin.dashboardTitle')} subtitle={t('admin.dashboardIntro')}>
       <div className="grid gap-4">
         {notice && <FormAlert tone="info">{notice}</FormAlert>}
         {load.state === 'loading' && (
@@ -92,20 +94,27 @@ export function AdminPage() {
           </>
         )}
         {load.state === 'ready' && (
-          <section aria-labelledby="overview-title" className="grid gap-3">
-            <h2 id="overview-title" className="text-h2 font-bold">
+          <section aria-labelledby="overview-title" className="grid gap-4">
+            <h2 id="overview-title" className="sr-only">
               {t('admin.overview.title')}
             </h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <StatCard label={t('admin.overview.waiting')} value={load.overview.pendingVerifications} />
-              <StatCard label={t('admin.overview.live')} value={load.overview.listingsLive} />
-              <StatCard label={t('admin.overview.pickupsToday')} value={load.overview.pickupsToday} />
-              <StatCard label={t('admin.overview.rescued')} value={load.overview.servingsRescued} />
-              <StatCard label={t('admin.overview.buyers')} value={load.overview.accounts.buyer} />
-              <StatCard label={t('admin.overview.ngos')} value={load.overview.accounts.ngo} />
-              <StatCard label={t('admin.overview.businesses')} value={load.overview.accounts.business} />
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Stat Icon={ClockIcon} label={t('admin.overview.waiting')} value={load.overview.pendingVerifications} strong={load.overview.pendingVerifications > 0} />
+              <Stat Icon={StoreIcon} label={t('admin.overview.live')} value={load.overview.listingsLive} />
+              <Stat Icon={QrIcon} label={t('admin.overview.pickupsToday')} value={load.overview.pickupsToday} />
+              <Stat Icon={HeartIcon} label={t('admin.overview.rescued')} value={load.overview.servingsRescued} />
+            </div>
+            <div className="grid gap-3 lg:grid-cols-2">
+              <WeekChart id="signups-chart" week={load.overview.week} pick="signups" />
+              <WeekChart id="servings-chart" week={load.overview.week} pick="servings" />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <Stat Icon={BagIcon} label={t('admin.overview.buyers')} value={load.overview.accounts.buyer} />
+              <Stat Icon={HandIcon} label={t('admin.overview.ngos')} value={load.overview.accounts.ngo} />
+              <Stat Icon={UserIcon} label={t('admin.overview.businesses')} value={load.overview.accounts.business} />
             </div>
             <h2 className="mt-3 text-h2 font-bold">{t('admin.overview.queue')}</h2>
+            <p className="-mt-2 text-text-2">{t('admin.intro')}</p>
           </section>
         )}
         {load.state === 'ready' && load.items.length === 0 && <p className="text-text-2">{t('admin.empty')}</p>}
@@ -280,5 +289,37 @@ function Application({ item, onDone }: { item: QueueItem; onDone: (id: string, m
         )}
       </div>
     </article>
+  );
+}
+
+function Stat({ Icon, label, value, strong = false }: { Icon: ComponentType<{ className?: string }>; label: string; value: number; strong?: boolean }) {
+  return (
+    <div className={`flex min-w-0 items-center gap-3 rounded-card border bg-card p-4 ${strong ? 'border-2 border-primary' : 'border-border'}`}>
+      <span aria-hidden="true" className="hidden size-11 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink sm:inline-flex">
+        <Icon className="size-5" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-h2 font-extrabold">{value}</p>
+        <p className="text-caption text-text-2">{label}</p>
+      </div>
+    </div>
+  );
+}
+
+function WeekChart({ id, week, pick }: { id: string; week: Overview['week']; pick: 'signups' | 'servings' }) {
+  const { t, i18n } = useTranslation();
+  const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short', timeZone: 'UTC' });
+  const total = week.reduce((n, d) => n + d[pick], 0);
+  return (
+    <BarChart
+      id={id}
+      title={t(`admin.overview.${pick}Title`)}
+      summary={t(`admin.overview.${pick}Total`, { count: total })}
+      empty={t(`admin.overview.${pick}Empty`)}
+      bars={week.map((d) => {
+        const label = weekday.format(new Date(`${d.day}T00:00:00Z`));
+        return { key: d.day, label, value: d[pick], srLabel: `${label}: ${d[pick]}` };
+      })}
+    />
   );
 }
