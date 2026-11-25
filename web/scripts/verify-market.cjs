@@ -3,7 +3,7 @@
  *   cd web && VITE_DEMO_MODE=true npm run build && npm run preview
  *   node scripts/verify-market.cjs <screenshot-dir>
  * Business posts and confirms a pickup; NGO filters by radius, claims a
- * donation and gets its QR code; pricing, support, Hindi buyer. 12 checks.
+ * donation and gets its QR code; pricing, support, Hindi buyer. 14 checks.
  */
 const { chromium } = require('playwright');
 const OUT = process.argv[2]; const BASE = 'http://localhost:8900';

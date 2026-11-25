@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from '../../config/env.js';
-import { ActivityModel, ClaimModel, CodeModel, FoodModel, ListingModel, SessionModel, UserModel } from './models.js';
+import { ActivityModel, ClaimModel, CodeModel, FoodModel, ListingModel, PushSubscriptionModel, SessionModel, UserModel } from './models.js';
 import {
   DUPLICATE_OPEN_CLAIM,
   type ActivityRepository,
@@ -12,6 +12,8 @@ import {
   type Session,
   type SessionRepository,
   type ListingRepository,
+  type PushRepository,
+  type PushSubscriptionRecord,
   type Repositories,
   type UserRepository,
 } from '../repositories.js';
@@ -72,7 +74,7 @@ export async function connectMongo(uri: string = env.mongodbUri, dbName: string 
 }
 
 /** Every model. The server, the seed import and the checks all use this list. */
-export const ALL_MODELS = [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel, CodeModel, SessionModel];
+export const ALL_MODELS = [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel, CodeModel, SessionModel, PushSubscriptionModel];
 
 /** The slice of a Mongoose model ensureIndexes needs, so tests can pass fakes. */
 export type Indexable = {
@@ -728,5 +730,87 @@ export function createMongoRepositories(): Repositories {
     },
   };
 
-  return { users, codes, sessions, food, activity, listings, claims, kind: 'mongo' };
+  const toPush = (d: Lean): PushSubscriptionRecord => {
+    const keys = (d.keys ?? {}) as { p256dh?: unknown; auth?: unknown };
+    return {
+      id: id(d._id),
+      userId: id(d.userId),
+      endpoint: String(d.endpoint),
+      keys: { p256dh: String(keys.p256dh), auth: String(keys.auth) },
+      location: fromGeoPoint(d.location),
+      radiusKm: Number(d.radiusKm),
+      donations: d.donations === true,
+      sales: d.sales === true,
+      vegOnly: d.vegOnly === true,
+      language: d.language === 'hi' ? 'hi' : 'en',
+      createdAt: String(d.createdAt),
+      ...(d.lastSentAt ? { lastSentAt: String(d.lastSentAt) } : {}),
+    };
+  };
+
+  /** Devices that asked to hear about food nearby. Single-document updates only. */
+  const push: PushRepository = {
+    async upsert(input, nowIso) {
+      const doc = await PushSubscriptionModel.findOneAndUpdate(
+        { endpoint: input.endpoint },
+        {
+          $set: {
+            userId: input.userId,
+            keys: input.keys,
+            location: toGeoPoint(input.location),
+            radiusKm: input.radiusKm,
+            donations: input.donations,
+            sales: input.sales,
+            vegOnly: input.vegOnly,
+            language: input.language,
+          },
+          $setOnInsert: { createdAt: nowIso },
+        },
+        { upsert: true, new: true, runValidators: true }
+      ).lean<Lean>();
+      if (!doc) throw new Error('push subscription upsert returned nothing');
+      return toPush(doc);
+    },
+
+    async remove(userId, endpoint) {
+      if (!isObjectId(userId)) return false;
+      const result = await PushSubscriptionModel.deleteOne({ userId, endpoint });
+      return result.deletedCount === 1;
+    },
+
+    async listForUser(userId) {
+      if (!isObjectId(userId)) return [];
+      const docs = await PushSubscriptionModel.find({ userId }).lean<Lean[]>();
+      return docs.map(toPush);
+    },
+
+    async near(point, maxKm) {
+      const docs = await PushSubscriptionModel.aggregate<Lean & { distanceM: number }>([
+        // key: 'location' is required on Cosmos vCore (Azure gotcha 1).
+        { $geoNear: { near: toGeoPoint(point), key: 'location', distanceField: 'distanceM', maxDistance: maxKm * 1000, spherical: true } },
+        { $limit: 5000 },
+      ]);
+      return docs.map((d) => ({ ...toPush(d), distanceKm: d.distanceM / 1000 }));
+    },
+
+    async claimSendSlot(subscriptionId, nowIso, notBeforeIso) {
+      if (!isObjectId(subscriptionId)) return false;
+      const result = await PushSubscriptionModel.updateOne(
+        { _id: subscriptionId, $or: [{ lastSentAt: null }, { lastSentAt: { $lt: notBeforeIso } }] },
+        { $set: { lastSentAt: nowIso } }
+      );
+      return result.modifiedCount === 1;
+    },
+
+    async removeEndpoint(endpoint) {
+      await PushSubscriptionModel.deleteOne({ endpoint });
+    },
+
+    async removeForUser(userId) {
+      if (!isObjectId(userId)) return;
+      await PushSubscriptionModel.deleteMany({ userId });
+    },
+  };
+
+  return { users, codes, sessions, food, activity, listings, claims, push, kind: 'mongo' };
 }

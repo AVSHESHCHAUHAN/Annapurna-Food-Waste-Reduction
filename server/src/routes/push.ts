@@ -1,0 +1,110 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import type { PushSubscriptionRecord, Repositories } from '../db/repositories.js';
+import { currentUser, requireAuth } from '../middleware/auth.js';
+import { requirePermission } from '../middleware/permissions.js';
+import { RADII } from '../services/market.js';
+import { deliver, isPushEndpoint, testMessage, type PushDeps } from '../services/push/index.js';
+import { ApiError } from '../utils/errors.js';
+
+/** Devices per person (phone, laptop, …); the oldest goes when a sixth signs up. */
+const MAX_DEVICES = 5;
+/** One test alert per person per this many seconds. */
+const TEST_GAP_SECONDS = 30;
+
+// Browsers send keys as base64url, normally unpadded; web-push reads either.
+const base64url = (min: number, max: number) => z.string().regex(new RegExp(`^[A-Za-z0-9_-]{${min},${max}}={0,2}$`));
+
+// No z.array anywhere (zod advisory, CLAUDE.md): kinds are two booleans.
+const subscriptionBody = z.object({
+  endpoint: z.string().max(1000).refine(isPushEndpoint, { message: 'That is not a push service address.' }),
+  keys: z.object({ p256dh: base64url(40, 200), auth: base64url(8, 100) }),
+  location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+  radiusKm: z.number().refine((n) => (RADII as readonly number[]).includes(n), { message: 'Choose 3, 5, 8, 11 or 14 km.' }),
+  donations: z.boolean(),
+  sales: z.boolean(),
+  vegOnly: z.boolean(),
+  language: z.enum(['en', 'hi']),
+});
+
+const endpointBody = z.object({ endpoint: z.string().max(1000) });
+
+/** What the app sees of a device: its settings, never its keys or point. */
+function publicDevice(d: PushSubscriptionRecord) {
+  return { endpoint: d.endpoint, radiusKm: d.radiusKm, donations: d.donations, sales: d.sales, vegOnly: d.vegOnly, language: d.language };
+}
+
+/** Food alerts (Web Push). `publicKey` is null when the server has no VAPID keys. */
+export function pushRoutes(repos: Repositories, deps: PushDeps & { publicKey: string | null }): Router {
+  const router = Router();
+  const lastTest = new Map<string, number>();
+  const pushOff = () => new ApiError('Alerts are not set up on this server yet.', 503, undefined, 'push_off');
+
+  // Public: the browser needs it to subscribe. It is a public key.
+  router.get('/key', (_req, res, next) => {
+    if (!deps.publicKey) return next(pushOff());
+    res.json({ publicKey: deps.publicKey });
+  });
+
+  router.use(requireAuth(repos, deps.now));
+  router.use(requirePermission('get_food_alerts'));
+
+  router.get('/subscriptions', async (req, res, next) => {
+    try {
+      res.json({ items: (await repos.push.listForUser(currentUser(req).id)).map(publicDevice) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/subscriptions', async (req, res, next) => {
+    try {
+      if (!deps.sender) throw pushOff();
+      const input = subscriptionBody.parse(req.body);
+      const user = currentUser(req);
+      if (input.donations && user.accountType !== 'ngo') throw new ApiError('Donations go only to NGOs.', 400, 'donations', 'donations_ngo_only');
+      if (!input.donations && !input.sales) throw new ApiError('Choose donations, sales or both.', 400, 'sales', 'nothing_chosen');
+      const mine = await repos.push.listForUser(user.id);
+      if (!mine.some((d) => d.endpoint === input.endpoint) && mine.length >= MAX_DEVICES) {
+        const oldest = [...mine].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+        if (oldest) await repos.push.remove(user.id, oldest.endpoint);
+      }
+      // About 1 km: enough to match "food within 3 km", never where someone lives.
+      const location = { lat: Number(input.location.lat.toFixed(2)), lng: Number(input.location.lng.toFixed(2)) };
+      const saved = await repos.push.upsert({ ...input, location, userId: user.id }, deps.now().toISOString());
+      res.status(201).json(publicDevice(saved));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/subscriptions', async (req, res, next) => {
+    try {
+      const { endpoint } = endpointBody.parse(req.body);
+      await repos.push.remove(currentUser(req).id, endpoint);
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/test', async (req, res, next) => {
+    try {
+      if (!deps.sender) throw pushOff();
+      const user = currentUser(req);
+      const now = deps.now().getTime();
+      if (now - (lastTest.get(user.id) ?? 0) < TEST_GAP_SECONDS * 1000) throw new ApiError('Wait a moment before another test.', 429, undefined, 'too_soon');
+      for (const [id, at] of lastTest) if (now - at >= TEST_GAP_SECONDS * 1000) lastTest.delete(id);
+      lastTest.set(user.id, now);
+      let sent = 0;
+      for (const device of await repos.push.listForUser(user.id)) {
+        if (await deliver(deps, device, testMessage(device.language), 300)) sent += 1;
+      }
+      res.json({ sent });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+}

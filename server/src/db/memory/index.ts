@@ -12,6 +12,8 @@ import {
   type UnverifiedSignUp,
   type ClaimRepository,
   type ListingRepository,
+  type PushRepository,
+  type PushSubscriptionRecord,
   type FoodItemPatch,
   type FoodRepository,
   type NewFoodItem,
@@ -487,6 +489,42 @@ export function createMemoryRepositories(): Repositories {
     },
   };
 
+  const pushSubs = new Map<string, PushSubscriptionRecord>();
+  const pushRepo: PushRepository = {
+    async upsert(input, nowIso) {
+      const existing = [...pushSubs.values()].find((p) => p.endpoint === input.endpoint);
+      const record: PushSubscriptionRecord = { ...clone(input), id: existing?.id ?? randomUUID(), createdAt: existing?.createdAt ?? nowIso, lastSentAt: existing?.lastSentAt };
+      pushSubs.set(record.id, record);
+      return clone(record);
+    },
+    async remove(userId, endpoint) {
+      const found = [...pushSubs.values()].find((p) => p.endpoint === endpoint && p.userId === userId);
+      return found ? pushSubs.delete(found.id) : false;
+    },
+    async listForUser(userId) {
+      return [...pushSubs.values()].filter((p) => p.userId === userId).map(clone);
+    },
+    async near(point, maxKm) {
+      return [...pushSubs.values()]
+        .map((p) => ({ ...clone(p), distanceKm: haversineKm(point, p.location) }))
+        .filter((p) => p.distanceKm <= maxKm)
+        .sort((a, b) => a.distanceKm - b.distanceKm);
+    },
+    async claimSendSlot(id, nowIso, notBeforeIso) {
+      const found = pushSubs.get(id);
+      if (!found || (found.lastSentAt && found.lastSentAt >= notBeforeIso)) return false;
+      found.lastSentAt = nowIso;
+      return true;
+    },
+    async removeEndpoint(endpoint) {
+      for (const p of pushSubs.values()) if (p.endpoint === endpoint) pushSubs.delete(p.id);
+    },
+
+    async removeForUser(userId) {
+      for (const p of pushSubs.values()) if (p.userId === userId) pushSubs.delete(p.id);
+    },
+  };
+
   return {
     users: userRepo,
     codes: codeRepo,
@@ -495,6 +533,7 @@ export function createMemoryRepositories(): Repositories {
     activity: activityRepo,
     listings: listingRepo,
     claims: claimRepo,
+    push: pushRepo,
     kind: 'memory',
   };
 }

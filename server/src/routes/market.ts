@@ -94,7 +94,9 @@ export function listingRoutes(repos: Repositories, deps: MarketDeps): Router {
   router.post('/', async (req, res, next) => {
     try {
       const input = listingBody.parse(req.body);
-      res.status(201).json(await postListing(deps, currentUser(req), input));
+      const listing = await postListing(deps, currentUser(req), input);
+      res.status(201).json(listing);
+      deps.onPosted?.(listing);
     } catch (err) {
       next(err);
     }

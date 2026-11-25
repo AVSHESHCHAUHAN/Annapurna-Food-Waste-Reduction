@@ -257,6 +257,48 @@ export type ClaimRepository = {
   expiredPending(nowIso: string, limit?: number): Promise<Claim[]>;
 };
 
+/**
+ * One device that asked to hear about food posted nearby (Web Push).
+ * `location` is already rounded to about 1 km by the route: we never need,
+ * so never keep, where someone is exactly.
+ */
+export type PushSubscriptionRecord = {
+  id: string;
+  userId: string;
+  /** The push service's URL for this device: one of the known services only. */
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  location: Coordinates;
+  radiusKm: number;
+  donations: boolean;
+  sales: boolean;
+  vegOnly: boolean;
+  language: 'en' | 'hi';
+  createdAt: string;
+  lastSentAt?: string;
+};
+
+export type NewPushSubscription = Omit<PushSubscriptionRecord, 'id' | 'createdAt' | 'lastSentAt'>;
+
+export type PushRepository = {
+  /** Saves this device's settings; an endpoint seen before (even for another user) is replaced. */
+  upsert(input: NewPushSubscription, nowIso: string): Promise<PushSubscriptionRecord>;
+  /** Scoped to the user: guessing someone else's endpoint removes nothing. */
+  remove(userId: string, endpoint: string): Promise<boolean>;
+  listForUser(userId: string): Promise<PushSubscriptionRecord[]>;
+  /** Devices within `maxKm` of the point, nearest first, with the distance (computed per call). */
+  near(point: Coordinates, maxKm: number): Promise<(PushSubscriptionRecord & { distanceKm: number })[]>;
+  /**
+   * One guarded update: marks a send now, only if the last one was before
+   * `notBeforeIso` (or never). Two listings at once cannot both pass.
+   */
+  claimSendSlot(id: string, nowIso: string, notBeforeIso: string): Promise<boolean>;
+  /** The push service said this device is gone (404/410). */
+  removeEndpoint(endpoint: string): Promise<void>;
+  /** Every device of this person: logging out everywhere, or a password reset. */
+  removeForUser(userId: string): Promise<void>;
+};
+
 export type Repositories = {
   users: UserRepository;
   codes: CodeRepository;
@@ -265,6 +307,7 @@ export type Repositories = {
   activity: ActivityRepository;
   listings: ListingRepository;
   claims: ClaimRepository;
+  push: PushRepository;
   /** What the server is actually running on, for the startup banner. */
   readonly kind: 'mongo' | 'memory';
 };

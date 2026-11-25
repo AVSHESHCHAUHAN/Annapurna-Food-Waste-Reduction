@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { createMemoryRepositories } from '../src/db/memory/index.js';
 import { connectMongo, createMongoRepositories, disconnectMongo } from '../src/db/mongo/index.js';
-import { ClaimModel, ListingModel } from '../src/db/mongo/models.js';
+import { ClaimModel, ListingModel, PushSubscriptionModel } from '../src/db/mongo/models.js';
 import { env } from '../src/config/env.js';
-import { DUPLICATE_OPEN_CLAIM, type NewListing, type Repositories } from '../src/db/repositories.js';
+import { DUPLICATE_OPEN_CLAIM, type NewListing, type NewPushSubscription, type Repositories } from '../src/db/repositories.js';
 import { ApiError } from '../src/utils/errors.js';
 import { claimExpiresAt } from '../src/config/marketplace.js';
 import type { Listing } from '../src/types/index.js';
@@ -85,13 +85,14 @@ async function clearTestDb() {
   assert.equal(mongoose.connection.db?.databaseName, TEST_DB);
   await ListingModel.deleteMany({});
   await ClaimModel.deleteMany({});
+  await PushSubscriptionModel.deleteMany({});
 }
 
 before(async () => {
   if (!USE_MONGO) return;
   if (!env.mongodbUri) throw new Error('test:mongo needs MONGODB_URI in .env');
   await connectMongo(env.mongodbUri, TEST_DB);
-  for (const M of [ListingModel, ClaimModel]) {
+  for (const M of [ListingModel, ClaimModel, PushSubscriptionModel]) {
     await M.createCollection().catch(() => {});
     await M.createIndexes();
   }
@@ -289,5 +290,67 @@ describe('claims', () => {
       if (won) await repos.listings.release(l.id, won.quantity);
     }
     assert.equal((await repos.listings.findById(l.id))?.remainingQuantity, 10);
+  });
+});
+
+describe('push devices (food alerts)', () => {
+  const device = (userId: string, n: number, location = BALLABGARH): NewPushSubscription => ({
+    userId,
+    endpoint: `https://fcm.googleapis.com/fcm/send/device-${n}`,
+    keys: { p256dh: 'B'.repeat(87), auth: 'A'.repeat(22) },
+    location,
+    radiusKm: 8,
+    donations: true,
+    sales: true,
+    vegOnly: false,
+    language: 'en',
+  });
+
+  test('one record per endpoint: saving again updates it (a shared phone changes owner), never a duplicate', async () => {
+    const first = await repos.push.upsert(device(NGO1, 1), now());
+    const again = await repos.push.upsert({ ...device(NGO2, 1), radiusKm: 3 }, new Date(Date.now() + 60_000).toISOString());
+    assert.equal(again.id, first.id);
+    assert.equal(again.userId, NGO2);
+    assert.equal(again.radiusKm, 3);
+    assert.equal(again.createdAt, first.createdAt);
+    assert.equal((await repos.push.listForUser(NGO1)).length, 0);
+    assert.equal((await repos.push.listForUser(NGO2)).length, 1);
+  });
+
+  test('near: only within the distance, nearest first, with the distance in km', async () => {
+    await repos.push.upsert(device(NGO1, 1, SECTOR_21C), now());
+    await repos.push.upsert(device(NGO2, 2, BALLABGARH), now());
+    await repos.push.upsert(device(NGO3, 3, SURAJKUND), now());
+    const found = await repos.push.near(BALLABGARH, 14);
+    assert.deepEqual(
+      found.map((d) => d.userId),
+      [NGO2, NGO1]
+    );
+    assert.ok(found[1]!.distanceKm > 2 && found[1]!.distanceKm < 3, String(found[1]!.distanceKm));
+  });
+
+  test('one alert slot per device per gap, even when 20 alerts race for it', async () => {
+    const d = await repos.push.upsert(device(NGO1, 1), now());
+    const at = Date.now();
+    const iso = (ms: number) => new Date(ms).toISOString();
+    const gap = 10 * 60_000;
+    const wins = await Promise.all(Array.from({ length: 20 }, () => repos.push.claimSendSlot(d.id, iso(at), iso(at - gap))));
+    assert.equal(wins.filter(Boolean).length, 1);
+    assert.equal(await repos.push.claimSendSlot(d.id, iso(at + 5 * 60_000), iso(at + 5 * 60_000 - gap)), false, 'too soon');
+    assert.equal(await repos.push.claimSendSlot(d.id, iso(at + 11 * 60_000), iso(at + 11 * 60_000 - gap)), true, 'after the gap');
+  });
+
+  test('removing: only your own device, a device that is gone, or everything of one person', async () => {
+    await repos.push.upsert(device(NGO1, 1), now());
+    await repos.push.upsert(device(NGO1, 2), now());
+    await repos.push.upsert(device(NGO2, 3), now());
+    assert.equal(await repos.push.remove(NGO2, device(NGO1, 1).endpoint), false, "not someone else's");
+    assert.equal(await repos.push.remove(NGO1, device(NGO1, 1).endpoint), true);
+    await repos.push.removeEndpoint(device(NGO2, 3).endpoint);
+    assert.equal((await repos.push.listForUser(NGO2)).length, 0);
+    await repos.push.upsert(device(NGO2, 4), now());
+    await repos.push.removeForUser(NGO1);
+    assert.equal((await repos.push.listForUser(NGO1)).length, 0);
+    assert.equal((await repos.push.listForUser(NGO2)).length, 1);
   });
 });

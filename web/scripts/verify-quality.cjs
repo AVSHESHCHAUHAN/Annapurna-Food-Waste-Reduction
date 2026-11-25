@@ -141,7 +141,9 @@ function auditScreen() {
 
 (async () => {
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
-  const browser = await chromium.launch(proxy ? { proxy } : {});
+  // Full Chromium (new headless): the default headless shell reports
+  // notifications as blocked, which would hide the Food alerts settings.
+  const browser = await chromium.launch({ channel: 'chromium', ...(proxy ? { proxy } : {}) });
   const report = [];
 
   async function openAs(role, device) {
@@ -150,7 +152,7 @@ function auditScreen() {
       deviceScaleFactor: 1,
       locale: 'en-IN',
       geolocation: { latitude: 28.4595, longitude: 77.0266 },
-      permissions: ['geolocation'],
+      permissions: ['geolocation', 'notifications'],
     });
     const page = await ctx.newPage();
     page.consoleErrors = [];
@@ -213,11 +215,13 @@ function auditScreen() {
     return { ctx, page, extra };
   }
 
+  // The profile again, with Food alerts on (test mode keeps that on the device).
+  const ALERTS_ON = '/account?alerts=on';
   const PAGES = {
     visitor: ['/', '/language', '/signup', '/login', '/forgot', '/account', '/support', '/pricing', '/no-such-page'],
     business: ['/dashboard', '/post', '/orders', '/account', '/get-verified', '/admin', '/'],
-    ngo: (x) => ['/discover', x.listing, '/orders', '/account'],
-    buyer: (x) => ['/discover', x.listing, '/orders', '/account'],
+    ngo: (x) => ['/discover', x.listing, '/orders', '/account', ALERTS_ON],
+    buyer: (x) => ['/discover', x.listing, '/orders', '/account', ALERTS_ON],
   };
 
   for (const role of Object.keys(PAGES)) {
@@ -241,6 +245,10 @@ function auditScreen() {
           const where = `${role}/${device}/${style.name} ${url}`;
           page.consoleErrors.length = 0;
           try {
+            await page.evaluate(
+              ({ on, ngo }) => localStorage.setItem('annapurna.demoAlerts', on ? JSON.stringify({ radiusKm: 8, donations: ngo, sales: true, vegOnly: false }) : 'null'),
+              { on: url === ALERTS_ON, ngo: role === 'ngo' }
+            );
             await page.goto(BASE + url);
             await page.waitForLoadState('networkidle');
             // Bring lazy photos in, then back to the top.

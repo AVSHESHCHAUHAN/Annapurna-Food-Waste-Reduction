@@ -5,6 +5,7 @@ import { useErrorText, useSubmit } from '../../auth/useSubmit';
 import { FormAlert } from '../../components/Field';
 import { BagIcon, CheckBadgeIcon, ClockIcon, GridIcon, HeartIcon, PlusIcon, QrIcon, SearchIcon, StoreIcon } from '../../components/icons';
 import { Badge } from '../../components/market';
+import { FoodAlerts } from '../../components/FoodAlerts';
 import { Preferences } from '../../components/Preferences';
 import { Avatar } from '../../components/SideNav';
 import { buttonClass } from '../../components/ui';
@@ -133,7 +134,10 @@ export function AccountPage() {
             </button>
           </div>
         </div>
-        <Preferences />
+        <div className="grid gap-6">
+          <Preferences />
+          {MARKET_ENABLED && <FoodAlerts />}
+        </div>
       </div>
     </Page>
   );

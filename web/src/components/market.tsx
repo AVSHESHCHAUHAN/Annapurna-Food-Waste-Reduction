@@ -9,8 +9,9 @@ import type { FoodType, ListingKind, NearbyListing } from '../services/api/marke
 import { DEFAULT_CENTER, type LatLng } from '../utils/geo';
 
 /** A small coloured label. Colours are theme tokens (rule 1). */
-export function Badge({ tone, children }: { tone: 'donate' | 'sale' | 'urgent' | 'warn' | 'neutral'; children: ReactNode }) {
+export function Badge({ tone, children }: { tone: 'primary' | 'donate' | 'sale' | 'urgent' | 'warn' | 'neutral'; children: ReactNode }) {
   const classes = {
+    primary: 'bg-primary-soft text-primary-ink',
     donate: 'bg-donate-soft text-donate',
     sale: 'bg-sale-soft text-sale',
     urgent: 'bg-urgent-soft text-urgent',

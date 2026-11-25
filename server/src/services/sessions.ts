@@ -121,10 +121,11 @@ export async function endSession(deps: SessionDeps, refreshToken: string): Promi
   await deps.repos.sessions.revokeByHash(sha256(refreshToken), deps.now().toISOString());
 }
 
-/** Logout everywhere: every access token and every refresh token. */
+/** Logout everywhere: every access token, every refresh token, and every device's food alerts. */
 export async function endAllSessions(deps: SessionDeps, userId: string): Promise<void> {
   await deps.repos.users.bumpTokenVersion(userId);
   await deps.repos.sessions.revokeAllForUser(userId, deps.now().toISOString());
+  await deps.repos.push.removeForUser(userId);
 }
 
 function cookieOptions(): CookieOptions {

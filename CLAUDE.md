@@ -91,11 +91,12 @@ npm run admin:grant -- someone@example.com [--revoke]   # real database
 # Web app (the product) — all three must pass before any commit
 cd web && npm run typecheck && npm test && npm run build
 npm run preview                    # serves the production build on :8900
-node scripts/verify-phone.cjs      # 28 phone checks + screenshots (needs Playwright)
+node scripts/verify-phone.cjs      # 28 phone checks + screenshots (production build; needs Playwright)
 node scripts/verify-auth.cjs       # 20 sign-in checks against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
-node scripts/verify-market-live.cjs   # 8 post/find/reserve/handover checks on a real local server
-node scripts/verify-market.cjs        # 12 marketplace checks in test mode (preview build)
+node scripts/verify-market-live.cjs   # 10 post/find/reserve/handover/thank-you checks on a real local server
+node scripts/verify-alerts.cjs        # 12 food-alert checks on a real local server, throwaway VAPID keys (see its header)
+node scripts/verify-market.cjs        # 14 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -126,6 +127,21 @@ private container `listing-photos` (same storage account) and are served by
 the server. Fees live in ONE place, `web/src/lib/fees.ts` (10% of a sale, min
 ₹5; NGOs without a Darpan ID: 2 free donations, then ₹29 per pickup — proposed,
 not charged yet; payments come later).
+
+**Food alerts (2026-11-25):** Web Push for buyers and NGOs
+(`get_food_alerts`), turned on per device in the profile
+(`components/FoodAlerts.tsx`, `services/api/push.ts`). A device stores its
+endpoint, keys, settings and a point rounded to about 1 km. When food is
+posted (`onPosted`, after the poster has their answer) the server alerts
+devices within their own radius whose owner may take that food (the claim
+rules), never the poster, at most one alert per device per 10 minutes (ONE
+guarded update, `claimSendSlot`). It sends only to real push services
+(`isPushEndpoint`: our server makes the request, so anything else is SSRF)
+and forgets a device when its push service answers 404/410. The service
+worker part is `web/public/push-sw.js` (imported by Workbox); a tap opens
+only our own pages. Needs `VAPID_*` on the server (`server/README.md`);
+without them alerts are off. iPhone: only in the app added to the Home
+Screen (iOS 16.4+).
 
 ## How to work with us
 

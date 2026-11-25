@@ -166,6 +166,8 @@ export async function resetPassword(
   const updated = await deps.repos.users.setPassword(user.id, await bcrypt.hash(newPassword, BCRYPT_ROUNDS));
   if (!updated) throw codeRejected();
   await deps.repos.sessions.revokeAllForUser(user.id, deps.now().toISOString());
+  // Signed out everywhere, so a lost phone stops getting this person's alerts too.
+  await deps.repos.push.removeForUser(user.id);
   return updated;
 }
 
