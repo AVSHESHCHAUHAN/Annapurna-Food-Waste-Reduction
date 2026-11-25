@@ -96,7 +96,42 @@ Then the browser checks that touch your change. Each script's header says how to
 - **Add new checks to the relevant script** when you add a feature, and update the check counts in `CLAUDE.md` and the script header.
 - **Keep CLAUDE.md current.** When you add a feature or fix a bug worth remembering, add it to CLAUDE.md in the same style (e.g. a row in "Already fixed — do not reintroduce").
 
-## 6. Report format after each step
+## 6. How Claude worked — recommended method
+
+This is the working style that kept `main` green so far. Use it.
+
+**Before coding**
+- **Understand first.** Read the code you will touch and the code around it: the route, its service, its repository (memory AND Mongo), its tests, and the screen that calls it. Find the existing helper before writing a new one. Copy the patterns already there: the same naming, comments that say *why*, and the same file layout.
+- **Know the done-state.** For a feature, decide who may use it (the permission table), what each language says, and what loading, failed and empty look like. Decide how you will prove it before you start.
+- **Look things up.** Check a library's real API in `node_modules` or its docs, and pick a version that is a few weeks old, not brand new. Example: `web-push` 3.6.7 was chosen over 4.0.0 because 4.0.0 was only days old and changed module format.
+
+**While coding**
+- **Small, complete steps.** One feature per PR, wired end to end: server, permissions, both languages, every theme, phone and laptop, tests, docs.
+- **Fix root causes, not symptoms.** When something fails, find out *why* before changing anything: print the state, read the log, try the call by hand. Two real examples:
+  - A check said a push "failed". The real cause was that Google answered 410 for a made-up test device, and the server correctly forgot it. The app was right; the check was wrong.
+  - The profile page scrolled sideways. The cause was a `<fieldset>`'s default `min-width`, not the chips.
+- **Think about the failure paths:** a user with two tabs, a slow or dead outside service (add timeouts), a missing service worker (`navigator.serviceWorker.ready` waits forever), a shared phone after logout, keys that get changed later, two requests at the same instant.
+- **Security by default.**
+  - Validate every input with zod on the server.
+  - Allow-list any address the server will call (SSRF).
+  - Round or omit anything that reveals where someone lives.
+  - Never return keys or secrets, and never log them.
+  - Before committing, grep the diff for secrets.
+- **Fix the bugs you find on the way.** If you find one while working, fix it in the same PR and list it under "Found and fixed". Do not silently widen the scope beyond that.
+
+**Proving it**
+- **A test must be able to fail.** After writing a test or a browser check, break the code it guards and watch the test fail, then restore the code. Claude once had a check that passed without testing anything (it reused a stale value); only the mutation check caught it.
+- **Test the real thing where possible.** Run against a real local server, not just mocks. Use real encryption keys in stand-ins. Decrypt what the server sends using the RFC rather than the same library. Call the real outside service when it is safe (one request to Google's push endpoint).
+- **Measure, don't assume.** Measure contrast, page width (no sideways scroll), tap sizes, and counts at 8 km vs 14 km. Then open the screenshots and look at them yourself.
+- **Rerun everything on the final code.** After the last change, rerun all checks, not just the ones you think are affected.
+- **Review your own diff before committing,** as a strict reviewer would: unused code, missing translations, hard-coded colours, permission gaps, missing tests, stale doc counts.
+
+**Communicating**
+- **Report honestly.** Say what passed, with numbers. Say what was NOT tested and why (e.g. "a real phone cannot be simulated here"). Say what the owner must do. Never claim done early.
+- **Ask about decisions that are the owner's.** Providers, prices, what comes next, anything that costs money or changes the product. Ask with a recommendation. For everything else, make a sensible choice and mention it.
+- **Leave the project easier for the next person.** Update `CLAUDE.md`, `server/README.md`, script headers and check counts in the same PR.
+
+## 7. Report format after each step
 
 A few short lines:
 
@@ -107,7 +142,7 @@ A few short lines:
 
 Then stop and wait for "merge" or new instructions.
 
-## 7. State when this prompt was written (2026-11-25)
+## 8. State when this prompt was written (2026-11-25)
 
 - **PR #9, "Food alerts", may still be open.** If it is, the owner tries its preview and says "merge" before anything else. Do not start work that conflicts with it; branch from `main` only after it is merged.
 - **Waiting on the owner:**
