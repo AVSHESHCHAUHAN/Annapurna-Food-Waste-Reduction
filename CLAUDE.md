@@ -101,7 +101,7 @@ node scripts/verify-auth.cjs       # 20 sign-in checks against a real local serv
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 10 post/find/reserve/handover/thank-you checks on a real local server
 node scripts/verify-alerts.cjs        # 12 food-alert checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 16 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 17 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -141,7 +141,8 @@ from collected claims (`originalTotal`, copied from the listing's
 `originalPrice` at claim time), pickups ready with code and directions, deals
 ending soon and best deals within 14 km. NGO: meals collected, pickups
 ready, donations near it now, food for sale, a verify-first note. Business:
-impact, pickups waiting, live listings. No-shows: `sweepExpiredClaims` runs
+impact, pickups waiting, a 7-day chart of servings picked up
+(`lastSevenDays`, local days, from `collectedAt`), live listings. No-shows: `sweepExpiredClaims` runs
 every minute (`index.ts`) and cancels open claims past their pickup deadline,
 releasing stock only after winning the claim's guarded status change.
 
