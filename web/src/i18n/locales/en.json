@@ -291,7 +291,18 @@
       "society": "Society registration no.",
       "section8": "Section 8 company registration no."
     },
-    "noDarpan": "No NGO Darpan ID: there is no government lookup, so check the certificate carefully. They get 2 free donations, then pay."
+    "noDarpan": "No NGO Darpan ID: there is no government lookup, so check the certificate carefully. They get 2 free donations, then pay.",
+    "overview": {
+      "title": "Overview",
+      "waiting": "Waiting for review",
+      "live": "Food live now",
+      "pickupsToday": "Pickups today",
+      "rescued": "Servings rescued",
+      "buyers": "Buyers",
+      "ngos": "NGOs",
+      "businesses": "Businesses",
+      "queue": "Verification requests"
+    }
   },
   "nav": {
     "label": "Main menu",

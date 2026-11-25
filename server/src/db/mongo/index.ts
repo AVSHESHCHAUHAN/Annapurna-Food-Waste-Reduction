@@ -14,6 +14,7 @@ import {
   type ListingRepository,
   type PushRepository,
   type PushSubscriptionRecord,
+  type StatsRepository,
   type Repositories,
   type UserRepository,
 } from '../repositories.js';
@@ -813,5 +814,20 @@ export function createMongoRepositories(): Repositories {
     },
   };
 
-  return { users, codes, sessions, food, activity, listings, claims, push, kind: 'mongo' };
+  const stats: StatsRepository = {
+    async overview(nowIso, sinceIso) {
+      const [buyer, ngo, business, pendingVerifications, listingsLive, pickupsToday, rescued] = await Promise.all([
+        UserModel.countDocuments({ accountType: { $in: ['buyer', LEGACY_BUYER] } }),
+        UserModel.countDocuments({ accountType: 'ngo' }),
+        UserModel.countDocuments({ accountType: 'business' }),
+        UserModel.countDocuments({ verificationStatus: 'pending' }),
+        ListingModel.countDocuments({ status: 'active', availableUntil: { $gt: nowIso } }),
+        ClaimModel.countDocuments({ status: 'collected', collectedAt: { $gte: sinceIso } }),
+        ClaimModel.aggregate<{ total: number }>([{ $match: { status: 'collected' } }, { $group: { _id: null, total: { $sum: '$quantity' } } }]),
+      ]);
+      return { accounts: { buyer, ngo, business }, pendingVerifications, listingsLive, pickupsToday, servingsRescued: rescued[0]?.total ?? 0 };
+    },
+  };
+
+  return { users, codes, sessions, food, activity, listings, claims, push, stats, kind: 'mongo' };
 }

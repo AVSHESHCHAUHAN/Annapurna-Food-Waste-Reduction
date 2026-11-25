@@ -14,6 +14,7 @@ import {
   type ListingRepository,
   type PushRepository,
   type PushSubscriptionRecord,
+  type StatsRepository,
   type FoodItemPatch,
   type FoodRepository,
   type NewFoodItem,
@@ -525,6 +526,24 @@ export function createMemoryRepositories(): Repositories {
     },
   };
 
+  const statsRepo: StatsRepository = {
+    async overview(nowIso, sinceIso) {
+      const all = [...users.values()];
+      const collected = [...claims.values()].filter((c) => c.status === 'collected');
+      return {
+        accounts: {
+          buyer: all.filter((u) => u.accountType === 'buyer').length,
+          ngo: all.filter((u) => u.accountType === 'ngo').length,
+          business: all.filter((u) => u.accountType === 'business').length,
+        },
+        pendingVerifications: all.filter((u) => u.verificationStatus === 'pending').length,
+        listingsLive: [...listings.values()].filter((l) => l.status === 'active' && l.availableUntil > nowIso).length,
+        pickupsToday: collected.filter((c) => (c.collectedAt ?? '') >= sinceIso).length,
+        servingsRescued: collected.reduce((n, c) => n + c.quantity, 0),
+      };
+    },
+  };
+
   return {
     users: userRepo,
     codes: codeRepo,
@@ -534,6 +553,7 @@ export function createMemoryRepositories(): Repositories {
     listings: listingRepo,
     claims: claimRepo,
     push: pushRepo,
+    stats: statsRepo,
     kind: 'memory',
   };
 }

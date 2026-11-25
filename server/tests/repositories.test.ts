@@ -295,6 +295,23 @@ describe('claims', () => {
   });
 });
 
+describe('admin overview (listing and claim counts)', () => {
+  test('live food, pickups since a time, and servings rescued ever', async () => {
+    const live = await repos.listings.create(OWNER, listingInput({ quantity: 10 }));
+    await repos.listings.create(OWNER, listingInput({ availableUntil: inHours(-1) })); // not live: past safe time
+    const early = await repos.claims.create(claimInput(live, NGO1, 2));
+    await repos.claims.transition(early.id, { from: ['pending'] }, { status: 'collected', collectedAt: inHours(-30) });
+    const today = await repos.claims.create(claimInput(live, NGO2, 3));
+    await repos.claims.transition(today.id, { from: ['pending'] }, { status: 'collected', collectedAt: inHours(-1) });
+    await repos.claims.create(claimInput(live, NGO3, 4)); // still open: not rescued yet
+
+    const o = await repos.stats.overview(now(), inHours(-12));
+    assert.equal(o.listingsLive, 1);
+    assert.equal(o.pickupsToday, 1);
+    assert.equal(o.servingsRescued, 5);
+  });
+});
+
 describe('push devices (food alerts)', () => {
   const device = (userId: string, n: number, location = BALLABGARH): NewPushSubscription => ({
     userId,

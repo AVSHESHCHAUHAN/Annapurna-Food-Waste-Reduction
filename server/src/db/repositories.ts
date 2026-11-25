@@ -300,6 +300,23 @@ export type PushRepository = {
   removeForUser(userId: string): Promise<void>;
 };
 
+/** Counts for the admin's overview. Nothing personal: numbers only. */
+export type Overview = {
+  accounts: { buyer: number; ngo: number; business: number };
+  pendingVerifications: number;
+  /** Active and still safe to eat now. */
+  listingsLive: number;
+  /** Collected since `sinceIso` (the start of today). */
+  pickupsToday: number;
+  /** Every collected serving, ever. */
+  servingsRescued: number;
+};
+
+export type StatsRepository = {
+  /** SYSTEM ONLY (admin overview): deliberately not scoped to a user. Never call from a non-admin route. */
+  overview(nowIso: string, sinceIso: string): Promise<Overview>;
+};
+
 export type Repositories = {
   users: UserRepository;
   codes: CodeRepository;
@@ -309,6 +326,7 @@ export type Repositories = {
   listings: ListingRepository;
   claims: ClaimRepository;
   push: PushRepository;
+  stats: StatsRepository;
   /** What the server is actually running on, for the startup banner. */
   readonly kind: 'mongo' | 'memory';
 };

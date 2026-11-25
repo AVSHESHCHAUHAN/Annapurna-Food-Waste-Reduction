@@ -2,6 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { startOfIndianDay } from '../src/routes/admin.js';
 import { createMemoryRepositories } from '../src/db/memory/index.js';
 import { MemoryDocumentStore, sniffDocumentType } from '../src/services/documents/index.js';
 import { MemoryMailer } from '../src/services/email/index.js';
@@ -275,6 +276,30 @@ describe('the admin queue', () => {
     }
     assert.equal((await t.repos.users.findById(t.biz.id))?.verificationStatus, 'verified');
     assert.doesNotMatch(JSON.stringify(errors), /biz@example\.com/, 'the address is masked in the log');
+  });
+});
+
+describe('the admin overview', () => {
+  test('admins only; counts accounts by role and the queue, nothing personal', async () => {
+    const t = await setup();
+    const admin = await t.account('admin@example.com', 'buyer', { isAdmin: true });
+    await t.account('b2@example.com', 'buyer');
+    await t.account('ngo@example.com', 'ngo');
+    const biz = await t.account('biz@example.com', 'business');
+    const key = (await t.upload(biz.auth)).body.key;
+    await t.submit(biz.auth, { fssaiNumber: FSSAI, documentKey: key });
+
+    assert.equal((await request(t.app).get('/v1/admin/overview').set('authorization', biz.auth)).status, 403);
+    assert.equal((await request(t.app).get('/v1/admin/overview')).status, 401);
+    const res = await request(t.app).get('/v1/admin/overview').set('authorization', admin.auth);
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, { accounts: { buyer: 2, ngo: 1, business: 1 }, pendingVerifications: 1, listingsLive: 0, pickupsToday: 0, servingsRescued: 0 });
+    assert.ok(!JSON.stringify(res.body).includes('@'), 'no email addresses');
+  });
+
+  test('"today" starts at midnight in India (UTC+5:30), not midnight UTC', () => {
+    assert.equal(startOfIndianDay(new Date('2026-11-25T20:00:00Z')), '2026-11-25T18:30:00.000Z'); // 1:30 am on the 26th in India
+    assert.equal(startOfIndianDay(new Date('2026-11-25T10:00:00Z')), '2026-11-24T18:30:00.000Z'); // 3:30 pm on the 25th
   });
 });
 

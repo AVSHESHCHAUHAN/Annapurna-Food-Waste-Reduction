@@ -21,12 +21,22 @@ export type QueueItem = {
 
 export type Submission = { fssaiNumber?: string; registrationId?: string; registrationKind?: RegistrationKind; documentKey: string };
 
+/** The admin's overview (server: GET /v1/admin/overview). Counts only. */
+export type Overview = {
+  accounts: { buyer: number; ngo: number; business: number };
+  pendingVerifications: number;
+  listingsLive: number;
+  pickupsToday: number;
+  servingsRescued: number;
+};
+
 export type VerificationApi = {
   /** The document as a data URI; returns the private key to submit with. */
   uploadDocument(dataUri: string): Promise<{ key: string; type: DocumentType }>;
   submit(input: Submission): Promise<User>;
   /** Admin only — the server refuses everyone else. */
   listPending(): Promise<QueueItem[]>;
+  overview(): Promise<Overview>;
   downloadDocument(userId: string): Promise<Blob>;
   approve(userId: string): Promise<User>;
   reject(userId: string, reason: string): Promise<User>;
@@ -39,6 +49,7 @@ export const realVerificationApi: VerificationApi = {
   submit: async (input) => request('/v1/verification', { body: input, token: await requireToken() }),
   listPending: async () =>
     (await request<{ items: QueueItem[] }>('/v1/admin/verifications', { method: 'GET', token: await requireToken() })).items,
+  overview: async () => request<Overview>('/v1/admin/overview', { method: 'GET', token: await requireToken() }),
   downloadDocument: async (id) => requestFile(`${admin(id)}/document`, await requireToken()),
   approve: async (id) => request(`${admin(id)}/approve`, { token: await requireToken() }),
   reject: async (id, reason) => request(`${admin(id)}/reject`, { body: { reason }, token: await requireToken() }),
