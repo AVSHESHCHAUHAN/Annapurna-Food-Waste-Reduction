@@ -264,15 +264,17 @@ describe('claims', () => {
     assert.equal((await repos.claims.listFor(OWNER.id)).length, 1);
   });
 
-  test('expiredPending finds only pending claims past their hold', async () => {
+  test('expiredOpen finds open claims (pending or accepted) past their pickup deadline, nothing collected or fresh', async () => {
     const l = await repos.listings.create(OWNER, listingInput());
     const stale = await repos.claims.create({ ...claimInput(l, NGO1, 1), expiresAt: inHours(-1) });
     const fresh = await repos.claims.create(claimInput(l, NGO2, 1));
     const acceptedStale = await repos.claims.create({ ...claimInput(l, NGO3, 1), expiresAt: inHours(-1) });
     await repos.claims.transition(acceptedStale.id, { from: ['pending'], ownerId: OWNER.id }, { status: 'accepted' });
+    const collected = await repos.claims.create({ ...claimInput(l, STRANGER, 1), expiresAt: inHours(-1) });
+    await repos.claims.transition(collected.id, { from: ['pending'] }, { status: 'collected' });
 
-    const ids = (await repos.claims.expiredPending(now())).map((c) => c.id);
-    assert.deepEqual(ids, [stale.id]);
+    const ids = (await repos.claims.expiredOpen(now())).map((c) => c.id).sort();
+    assert.deepEqual(ids, [stale.id, acceptedStale.id].sort());
     assert.ok(!ids.includes(fresh.id));
   });
 

@@ -1,6 +1,9 @@
 # Deploys web/ to Azure Static Web Apps (Free plan).
 #   push to main   -> production (the main address)
-#   pull request   -> its own preview address, removed when the PR closes
+#   pull request   -> its own TEST-MODE preview address, removed when the PR
+#                     closes; only until staging exists (deploy-staging.yml,
+#                     repository variable STAGING_WEBAPP_NAME). After that,
+#                     steps are tried for real on https://staging.annapurna.my.id.
 # The app is built and tested here; Azure only receives the finished files.
 name: Deploy web
 
@@ -21,7 +24,7 @@ permissions:
 
 jobs:
   build_and_deploy:
-    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed')
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.action != 'closed' && vars.STAGING_WEBAPP_NAME == '')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +63,7 @@ jobs:
         run: echo "Deployed to $SITE_URL"
 
   close_preview:
-    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    if: github.event_name == 'pull_request' && github.event.action == 'closed' && vars.STAGING_WEBAPP_NAME == ''
     runs-on: ubuntu-latest
     steps:
       - uses: Azure/static-web-apps-deploy@v1

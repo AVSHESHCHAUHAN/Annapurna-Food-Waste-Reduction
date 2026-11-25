@@ -5,6 +5,7 @@ import { createApp } from '../src/app.js';
 import { createMemoryRepositories } from '../src/db/memory/index.js';
 import { MemoryDocumentStore } from '../src/services/documents/index.js';
 import { MemoryMailer } from '../src/services/email/index.js';
+import { sweepExpiredClaims } from '../src/services/market.js';
 import { startSession } from '../src/services/sessions.js';
 import type { AccountType, StoredUser } from '../src/types/index.js';
 import { defaultVerificationStatus } from '../src/utils/accounts.js';
@@ -194,12 +195,15 @@ describe('claiming and handing over', () => {
     assert.equal((await t.claim(t.biz.auth, listing.id, 1)).status, 403);
   });
 
-  test('a buyer reserves a sale and pays the listed price at pickup', async () => {
+  test('a buyer reserves a sale and pays the listed price at pickup; the order remembers the original price (for "you saved")', async () => {
     const t = await setup();
     const listing = (await t.post({ kind: 'sale', price: 60, originalPrice: 150 })).body;
     const res = await t.claim(t.buyer.auth, listing.id, 3);
     assert.equal(res.status, 201);
     assert.equal(res.body.total, 180);
+    assert.equal(res.body.originalTotal, 450);
+    const mine = await request(t.app).get('/v1/claims/mine').set('authorization', t.buyer.auth);
+    assert.equal(mine.body.items[0].originalTotal, 450);
   });
 
   test('more than is left: 409; a second open claim: 409 and the stock goes back', async () => {
@@ -253,5 +257,21 @@ describe('claiming and handing over', () => {
     assert.equal(after?.status, 'active');
     const mine = await request(t.app).get('/v1/claims/mine').set('authorization', t.ngo.auth);
     assert.equal(mine.body.items[0].status, 'cancelled');
+  });
+
+  test('no-shows: past the pickup time, the reservation is cancelled and its servings come back, exactly once', async () => {
+    const t = await setup();
+    const listing = (await t.post({ quantity: 6 })).body;
+    const noShow = (await t.claim(t.ngo.auth, listing.id, 4)).body;
+    assert.equal((await t.repos.listings.findById(listing.id))?.remainingQuantity, 2);
+
+    assert.equal(await sweepExpiredClaims({ repos: t.repos, now: () => new Date() }), 0, 'not before the deadline');
+    const later = () => new Date(Date.parse(noShow.pickupUntil) + 60_000);
+    const sweeps = await Promise.all([sweepExpiredClaims({ repos: t.repos, now: later }), sweepExpiredClaims({ repos: t.repos, now: later })]);
+    assert.equal(sweeps[0] + sweeps[1], 1, 'two sweeps at once release it once');
+    assert.equal((await t.repos.listings.findById(listing.id))?.remainingQuantity, 6);
+    const mine = await request(t.app).get('/v1/claims/mine').set('authorization', t.ngo.auth);
+    assert.equal(mine.body.items[0].status, 'cancelled');
+    assert.equal(await sweepExpiredClaims({ repos: t.repos, now: later }), 0, 'nothing left to sweep');
   });
 });

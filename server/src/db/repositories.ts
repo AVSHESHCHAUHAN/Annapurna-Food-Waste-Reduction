@@ -252,9 +252,10 @@ export type ClaimRepository = {
   transition(id: string, guard: ClaimGuard, patch: ClaimTransition): Promise<Claim | null>;
   /**
    * SYSTEM ONLY — deliberately not scoped to a user. For the sweeper that
-   * cancels pending claims past `expiresAt`. Never call from a route.
+   * cancels open claims (pending or accepted, i.e. not yet collected) past
+   * `expiresAt`, the pickup deadline: no-shows. Never call from a route.
    */
-  expiredPending(nowIso: string, limit?: number): Promise<Claim[]>;
+  expiredOpen(nowIso: string, limit?: number): Promise<Claim[]>;
 };
 
 /**

@@ -220,8 +220,8 @@ function auditScreen() {
   const PAGES = {
     visitor: ['/', '/language', '/signup', '/login', '/forgot', '/account', '/support', '/pricing', '/no-such-page'],
     business: ['/dashboard', '/post', '/orders', '/account', '/get-verified', '/admin', '/'],
-    ngo: (x) => ['/discover', x.listing, '/orders', '/account', ALERTS_ON],
-    buyer: (x) => ['/discover', x.listing, '/orders', '/account', ALERTS_ON],
+    ngo: (x) => ['/dashboard', '/discover', x.listing, '/orders', '/account', ALERTS_ON],
+    buyer: (x) => ['/dashboard', '/discover', x.listing, '/orders', '/account', ALERTS_ON],
   };
 
   for (const role of Object.keys(PAGES)) {

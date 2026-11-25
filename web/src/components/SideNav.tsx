@@ -11,7 +11,7 @@ const ROLE_CTA: Partial<Record<AccountType, { to: string; title: 'nav.ctaTitle';
 };
 
 /** Initials in a circle: we keep no profile photos. */
-export function Avatar({ name }: { name: string }) {
+export function Avatar({ name, small = false }: { name: string; small?: boolean }) {
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -19,7 +19,10 @@ export function Avatar({ name }: { name: string }) {
     .map((word) => [...word][0]?.toUpperCase() ?? '')
     .join('');
   return (
-    <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-title font-extrabold text-primary-ink">
+    <span
+      aria-hidden="true"
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-primary-soft font-extrabold text-primary-ink ${small ? 'size-11 text-body' : 'size-12 text-title'}`}
+    >
       {initials}
     </span>
   );

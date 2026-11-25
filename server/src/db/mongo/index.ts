@@ -287,6 +287,7 @@ function toClaim(doc: Lean): Claim {
     quantity: doc.quantity,
     unit: doc.unit,
     total: doc.total,
+    originalTotal: typeof doc.originalTotal === 'number' ? doc.originalTotal : undefined,
     status: doc.status,
     availableUntil: doc.availableUntil,
     expiresAt: doc.expiresAt,
@@ -722,8 +723,8 @@ export function createMongoRepositories(): Repositories {
       return doc ? toClaim(doc) : null;
     },
 
-    async expiredPending(nowIso, limit = 100) {
-      const docs = await ClaimModel.find({ status: 'pending', expiresAt: { $lte: nowIso } })
+    async expiredOpen(nowIso, limit = 100) {
+      const docs = await ClaimModel.find({ status: { $in: ['pending', 'accepted'] }, expiresAt: { $lte: nowIso } })
         .limit(limit)
         .lean<Lean[]>();
       return docs.map(toClaim);

@@ -3,7 +3,7 @@
  *   cd web && VITE_DEMO_MODE=true npm run build && npm run preview
  *   node scripts/verify-market.cjs <screenshot-dir>
  * Business posts and confirms a pickup; NGO filters by radius, claims a
- * donation and gets its QR code; pricing, support, Hindi buyer. 14 checks.
+ * donation and gets its QR code; pricing, support, Hindi buyer and their home, the NGO's home. 16 checks.
  */
 const { chromium } = require('playwright');
 const OUT = process.argv[2]; const BASE = 'http://localhost:8900';
@@ -60,7 +60,9 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   await n.goto(BASE + '/'); await n.waitForURL('**/language'); await n.locator('main button').last().click();
   await n.goto(BASE + '/signup'); await n.getByLabel('Collect food for an NGO').check(); await n.getByLabel('Your name').fill('Anita'); await n.getByLabel('Email').fill('ngo@example.com'); await n.getByLabel('Password', { exact: true }).fill('longenough');
   await n.getByRole('button', { name: 'Create account' }).click(); await n.waitForURL('**/verify'); await n.getByLabel('6-digit code').fill('123456'); await n.getByRole('button', { name: 'Confirm' }).click();
-  await n.waitForURL('**/discover'); await n.locator('a[href^="/listing/"]').first().waitFor();
+  await n.waitForURL('**/dashboard'); await n.getByRole('heading', { name: 'Donations near you now' }).waitFor({ timeout: 8000 }).catch(() => {});
+  check('An NGO starts on its own home: meals collected, donations near it now', (await n.getByText('Meals you collected').isVisible()) && (await n.getByRole('heading', { name: 'Donations near you now' }).isVisible()));
+  await n.goto(BASE + '/discover'); await n.locator('a[href^="/listing/"]').first().waitFor();
   const count8 = await n.locator('a[href^="/listing/"]').count();
   await n.getByRole('button', { name: '3 km' }).click(); await n.waitForTimeout(600);
   const count3 = await n.locator('a[href^="/listing/"]').count();
@@ -96,7 +98,9 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   const hp = await h.newPage(); await hp.goto(BASE + '/'); await hp.waitForURL('**/language'); await hp.locator('input[value="hi"]').check(); await hp.locator('main button').last().click();
   await hp.goto(BASE + '/signup'); await hp.getByLabel('आपका नाम').fill('Ravi'); await hp.getByLabel('ईमेल').fill('ravi@example.com'); await hp.getByLabel('पासवर्ड', { exact: true }).fill('longenough');
   await hp.locator('button[type=submit]').click(); await hp.waitForURL('**/verify'); await hp.getByLabel('6 अंकों का कोड').fill('123456'); await hp.locator('button[type=submit]').click();
-  await hp.waitForURL('**/discover'); await hp.locator('a[href^="/listing/"]').first().waitFor();
+  await hp.waitForURL('**/dashboard'); await hp.getByText('आपकी बचत').waitFor({ timeout: 8000 }).catch(() => {});
+  check('A buyer starts on their own home: savings, deals near them (Hindi)', (await hp.getByText('आपकी बचत').isVisible()) && (await hp.getByRole('heading', { name: 'आपके पास जल्द खत्म होने वाला' }).isVisible()));
+  await hp.goto(BASE + '/discover'); await hp.locator('a[href^="/listing/"]').first().waitFor();
   await hp.waitForTimeout(500);
   const buyerCards = await hp.locator('a[href^="/listing/"]').count();
   const buyerDonations = await hp.locator('main a[href^="/listing/"]').getByText('दान', { exact: true }).count();

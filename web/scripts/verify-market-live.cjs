@@ -67,7 +67,7 @@ async function signUp(page, { type, name, business, email }) {
   // Buyer
   const buyer = await phone(browser);
   await signUp(buyer, { name: 'Priya', email: 'priya@example.com' });
-  await buyer.waitForURL('**/discover'); await buyer.getByText('Veg thali boxes').waitFor({ timeout: 8000 });
+  await buyer.waitForURL('**/dashboard'); await buyer.goto(BASE + '/discover'); await buyer.getByText('Veg thali boxes').waitFor({ timeout: 8000 });
   check('Buyer finds it nearby on the real server', true);
   await buyer.getByText('Veg thali boxes').click(); await buyer.waitForURL('**/listing/**');
   check('Exact address hidden before reserving', !(await buyer.getByText('Shop 4, Sector 15 market').count()));

@@ -11,6 +11,7 @@ type Item = {
   Icon: ComponentType<{ className?: string }>;
 };
 
+const HOME: Item = { to: '/dashboard', key: 'dashboard', Icon: GridIcon };
 const DISCOVER: Item = { to: '/discover', key: 'discover', Icon: SearchIcon };
 const ORDERS: Item = { to: '/orders', key: 'orders', Icon: QrIcon };
 const SUPPORT: Item = { to: '/support', key: 'support', Icon: HeartIcon };
@@ -18,15 +19,15 @@ const ACCOUNT: Item = { to: '/account', key: 'account', Icon: UserIcon };
 
 /** One menu per role, from config (rule 5). Icons too: many users read little. */
 export const ROLE_NAV: Record<AccountType, Item[]> = {
-  buyer: [DISCOVER, ORDERS, SUPPORT, ACCOUNT],
-  ngo: [DISCOVER, ORDERS, SUPPORT, ACCOUNT],
-  business: [{ to: '/dashboard', key: 'dashboard', Icon: GridIcon }, { to: '/post', key: 'post', Icon: PlusIcon }, ORDERS, ACCOUNT],
+  buyer: [HOME, DISCOVER, ORDERS, SUPPORT, ACCOUNT],
+  ngo: [HOME, DISCOVER, ORDERS, SUPPORT, ACCOUNT],
+  business: [HOME, { to: '/post', key: 'post', Icon: PlusIcon }, ORDERS, ACCOUNT],
 };
 
 /** Where a signed-in person starts. */
 export function homeFor(accountType: AccountType | undefined, marketEnabled: boolean): string {
   if (!marketEnabled || !accountType) return '/account';
-  return accountType === 'business' ? '/dashboard' : '/discover';
+  return '/dashboard';
 }
 
 /** Phones and tablets: a bar at the bottom. Laptops get the side menu instead. */
@@ -36,7 +37,7 @@ export function BottomNav() {
   if (status !== 'signedIn' || !user) return null;
   return (
     <nav aria-label={t('nav.label')} className="safe-bottom fixed inset-x-0 bottom-0 z-10 border-t border-border bg-bg lg:hidden">
-      <ul className="mx-auto grid max-w-md grid-cols-4">
+      <ul className="mx-auto grid max-w-md auto-cols-fr grid-flow-col">
         {ROLE_NAV[user.accountType].map(({ to, key, Icon }) => (
           <li key={key}>
             <NavLink

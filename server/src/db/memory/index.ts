@@ -481,9 +481,9 @@ export function createMemoryRepositories(): Repositories {
       return clone(c);
     },
 
-    async expiredPending(nowIso, limit = 100) {
+    async expiredOpen(nowIso, limit = 100) {
       return [...claims.values()]
-        .filter((c) => c.status === 'pending' && c.expiresAt <= nowIso)
+        .filter((c) => (c.status === 'pending' || c.status === 'accepted') && c.expiresAt <= nowIso)
         .slice(0, limit)
         .map(clone);
     },

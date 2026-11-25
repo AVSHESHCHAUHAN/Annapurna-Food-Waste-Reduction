@@ -60,6 +60,8 @@ export type Claim = {
   quantity: number;
   /** Rupees the claimant pays at pickup; 0 for a donation. */
   total: number;
+  /** At the listing's original price, for sales that had one: "you saved" is the difference. */
+  originalTotal?: number;
   status: ClaimStatus;
   /** Shown to the claimant; the business types it at handover. */
   pickupCode: string;
@@ -120,6 +122,7 @@ type ServerClaim = {
   area: string;
   quantity: number;
   total: number;
+  originalTotal?: number;
   status: 'pending' | 'accepted' | 'collected' | 'cancelled' | 'rejected';
   availableUntil: string;
   pickupUntil?: string;
@@ -163,6 +166,7 @@ export function fromServerClaim(c: ServerClaim): Claim {
     ownerName: c.ownerName,
     quantity: c.quantity,
     total: c.total,
+    originalTotal: c.originalTotal,
     status: c.status === 'collected' ? 'collected' : c.status === 'cancelled' || c.status === 'rejected' ? 'cancelled' : 'reserved',
     pickupCode: c.pickupCode ?? '',
     area: c.area,

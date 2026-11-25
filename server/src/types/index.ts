@@ -192,6 +192,8 @@ export type Claim = {
   quantity: number;
   unit: string;
   total: number;
+  /** What it would have cost at the listing's original price (sales with one). For "you saved". */
+  originalTotal?: number;
   status: ClaimStatus;
   availableUntil: string;
   /** A pending claim stops holding stock after this. The sweeper cancels it. */

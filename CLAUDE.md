@@ -62,8 +62,13 @@ Contributor). Admins download them only via `/v1/admin/verifications/:id/documen
 Domain: **annapurna.my.id** (Hostinger DNS). App: https://app.annapurna.my.id.
 Web hosting: **Azure Static Web Apps, Free plan** — `main` deploys to
 production (https://app.annapurna.my.id, also
-https://agreeable-stone-0ae9ae300.5.azurestaticapps.net), every
-pull request to its own preview address (`.github/workflows/deploy-web.yml`).
+https://agreeable-stone-0ae9ae300.5.azurestaticapps.net). **Staging**
+(`docs/STAGING.md`, `.github/workflows/deploy-staging.yml`): every push to a
+work branch deploys the real app to https://staging.annapurna.my.id with its
+own server (`api-staging.annapurna.my.id`, same App Service plan), database
+`annapurna_staging`, storage containers and keys. Until the
+`STAGING_WEBAPP_NAME` variable is set, pull requests get a test-mode preview
+instead (`.github/workflows/deploy-web.yml`).
 Headers, CSP and page fallback: `web/public/staticwebapp.config.json`. The
 CSP allows one inline script by hash; `tests/hosting.test.ts` fails if
 `index.html`'s inline script changes without updating the hash. That script
@@ -96,7 +101,7 @@ node scripts/verify-auth.cjs       # 20 sign-in checks against a real local serv
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 10 post/find/reserve/handover/thank-you checks on a real local server
 node scripts/verify-alerts.cjs        # 12 food-alert checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 14 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 16 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -128,6 +133,18 @@ the server. Fees live in ONE place, `web/src/lib/fees.ts` (10% of a sale, min
 ₹5; NGOs without a Darpan ID: 2 free donations, then ₹29 per pickup — proposed,
 not charged yet; payments come later).
 
+**Dashboards (2026-11-25):** one address, `/dashboard`, and each role gets its
+own home (`DashboardPage` picks by `accountType`; everyone starts there).
+Buyers and NGOs share one config-driven page (`BuyerDashboard.tsx`). Buyer:
+money saved and servings rescued, computed on read
+from collected claims (`originalTotal`, copied from the listing's
+`originalPrice` at claim time), pickups ready with code and directions, deals
+ending soon and best deals within 14 km. NGO: meals collected, pickups
+ready, donations near it now, food for sale, a verify-first note. Business:
+impact, pickups waiting, live listings. No-shows: `sweepExpiredClaims` runs
+every minute (`index.ts`) and cancels open claims past their pickup deadline,
+releasing stock only after winning the claim's guarded status change.
+
 **Food alerts (2026-11-25):** Web Push for buyers and NGOs
 (`get_food_alerts`), turned on per device in the profile
 (`components/FoodAlerts.tsx`, `services/api/push.ts`). A device stores its
@@ -152,9 +169,10 @@ Screen (iOS 16.4+).
 - Do not guess API shapes, pricing or library behaviour. Look it up or say
   you are unsure.
 - `main` is always green and is production (it deploys on merge).
-- Each step gets its own pull request, opened by Claude. The pull request's
-  preview address is where the user tries the step; they say "merge", and
-  Claude merges once every check is green (agreed 2026-11-23).
+- Each step gets its own pull request, opened by Claude. The user tries the
+  step on staging (https://staging.annapurna.my.id; before staging existed,
+  the PR's test-mode preview); they say "merge", and Claude merges once every
+  check is green (agreed 2026-11-23, staging 2026-11-25).
 
 ## Rules — each one exists because breaking it caused a real bug
 
