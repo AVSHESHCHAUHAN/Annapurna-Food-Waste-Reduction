@@ -13,6 +13,20 @@ export class AzureDocumentStore implements DocumentStore {
 
   constructor(private readonly container: Pick<ContainerClient, 'getBlockBlobClient' | 'getBlobClient'>) {}
 
+  /**
+   * Startup check: does this private container exist, and can the server
+   * reach it? A missing one made every photo upload fail with only a
+   * generic error (2026-11-25). Never throws; the answer is for the log.
+   */
+  static async check(accountUrl: string, containerName: string): Promise<'ok' | 'missing' | 'unreachable'> {
+    try {
+      const service = new BlobServiceClient(accountUrl, new ManagedIdentityCredential());
+      return (await service.getContainerClient(containerName).exists()) ? 'ok' : 'missing';
+    } catch {
+      return 'unreachable';
+    }
+  }
+
   static fromAccountUrl(accountUrl: string, containerName: string): AzureDocumentStore {
     const service = new BlobServiceClient(accountUrl, new ManagedIdentityCredential());
     return new AzureDocumentStore(service.getContainerClient(containerName));

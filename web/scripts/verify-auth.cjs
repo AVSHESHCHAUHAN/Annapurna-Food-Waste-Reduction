@@ -1,6 +1,6 @@
 /**
  * Sign-in checks against a REAL server, not test data. Run after any change
- * to accounts (20 checks: sign-up, code, log-in, reset, log out, cookie).
+ * to accounts (22 checks: sign-up, code, log-in, reset, log out, cookie, delete account).
  *
  *   cd server && EMAIL_PROVIDER=log npm run dev > /tmp/annapurna-server.log 2>&1
  *   cd web && VITE_API_URL=http://localhost:4000 npm run build && npm run preview
@@ -107,6 +107,22 @@ const lastCode = (email) => { const text = fs.readFileSync(LOG, 'utf8'); const p
   await page.goto(BASE + '/login'); await page.getByLabel('Email').fill(email2); await page.getByLabel('Password', { exact: true }).fill('longenough2');
   await page.getByRole('button', { name: 'Log in', exact: true }).click(); await page.waitForURL('**/verify');
   check('Unconfirmed account: log in leads to the code screen', await page.getByText('Please confirm your email first', { exact: false }).isVisible());
+  // Delete account: wrong password refused; right one erases it for good.
+  await page.goto(BASE + '/login'); await page.getByLabel('Email').fill(email); await page.getByLabel('Password', { exact: true }).fill('brand-new-pass');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click(); await toAccount();
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await page.getByLabel('Your password, to confirm').fill('not-my-password');
+  await page.getByRole('button', { name: 'Delete my account for good' }).click();
+  await page.getByText('That email or password is not right.').waitFor({ timeout: 8000 }).catch(() => {});
+  check('Delete account: a wrong password is refused, the account stays', (await page.getByText('That email or password is not right.').isVisible()) && page.url().endsWith('/account'));
+  await page.screenshot({ path: OUT + '/e2e-5-delete-account.png', fullPage: true });
+  await page.getByLabel('Your password, to confirm').fill('brand-new-pass');
+  await page.getByRole('button', { name: 'Delete my account for good' }).click();
+  await page.waitForURL(BASE + '/');
+  await page.goto(BASE + '/login'); await page.getByLabel('Email').fill(email); await page.getByLabel('Password', { exact: true }).fill('brand-new-pass');
+  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await page.getByText('That email or password is not right.').waitFor({ timeout: 8000 }).catch(() => {});
+  check('Deleted for good: that email and password no longer log in', await page.getByText('That email or password is not right.').isVisible());
   check('No errors in the console', errors.length === 0, errors.join(' | '));
   // Hindi, dark
   const hctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, locale: 'hi-IN', colorScheme: 'dark' });

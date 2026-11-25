@@ -97,7 +97,7 @@ npm run admin:grant -- someone@example.com [--revoke]   # real database
 cd web && npm run typecheck && npm test && npm run build
 npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 28 phone checks + screenshots (production build; needs Playwright)
-node scripts/verify-auth.cjs       # 20 sign-in checks against a real local server (see its header)
+node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 10 post/find/reserve/handover/thank-you checks on a real local server
 node scripts/verify-alerts.cjs        # 12 food-alert checks on a real local server, throwaway VAPID keys (see its header)
@@ -147,6 +147,17 @@ only, `GET /v1/admin/overview`, `repos.stats`; "today" is midnight India time)
 above the verification queue. No-shows: `sweepExpiredClaims` runs
 every minute (`index.ts`) and cancels open claims past their pickup deadline,
 releasing stock only after winning the claim's guarded status change.
+Withdrawing a listing (`withdrawListing`) cancels its open reservations.
+
+**Delete account (2026-11-25):** Account > "Delete my account" asks for the
+password again, then `POST /v1/account/delete` (`services/accountDeletion.ts`)
+withdraws their listings, cancels their reservations, takes their name and
+phone off every order (`claims.forgetParty`), ends sessions and alerts,
+deletes the verification document and erases the user record
+(`users.erase`: nothing personal, `deletedAt` set, address free again). An
+erased record can never be revived by a sign-up or Google (guarded in the
+same update). At startup the server logs `[storage] container "…" is
+missing` if a storage container does not exist (photos once failed silently).
 
 **Food alerts (2026-11-25):** Web Push for buyers and NGOs
 (`get_food_alerts`), turned on per device in the profile

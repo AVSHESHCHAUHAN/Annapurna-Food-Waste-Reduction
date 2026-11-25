@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText, useSubmit } from '../../auth/useSubmit';
-import { FormAlert } from '../../components/Field';
+import { useState } from 'react';
+import { FormAlert, PasswordField } from '../../components/Field';
 import { BagIcon, CheckBadgeIcon, ClockIcon, GridIcon, HeartIcon, PlusIcon, QrIcon, SearchIcon, StoreIcon } from '../../components/icons';
 import { Badge } from '../../components/market';
 import { FoodAlerts } from '../../components/FoodAlerts';
@@ -133,6 +134,7 @@ export function AccountPage() {
               {t('auth.account.logOutEverywhere')}
             </button>
           </div>
+          <DeleteAccount />
         </div>
         <div className="grid gap-6">
           <Preferences />
@@ -213,5 +215,53 @@ function MoreLinks() {
         {t('pricing.link')}
       </Link>
     </p>
+  );
+}
+
+/** "Delete my account": explained first, then the password again, then gone for good. */
+function DeleteAccount() {
+  const { t } = useTranslation();
+  const { deleteAccount } = useAuth();
+  const { busy, error, run } = useSubmit();
+  const errorText = useErrorText();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={`${buttonClass.secondary} text-danger`}>
+        {t('auth.account.delete.open')}
+      </button>
+    );
+  }
+  return (
+    <section aria-labelledby="delete-title" className="grid gap-3 rounded-card border-2 border-danger bg-card p-4">
+      <h2 id="delete-title" className="text-title font-bold text-danger">
+        {t('auth.account.delete.title')}
+      </h2>
+      <p>{t('auth.account.delete.intro')}</p>
+      <form
+        className="grid gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void run(async () => {
+            await deleteAccount(password);
+            navigate('/', { replace: true });
+          });
+        }}
+      >
+        <PasswordField id="delete-password" label={t('auth.account.delete.password')} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        {error && <FormAlert>{errorText(error)}</FormAlert>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button type="submit" disabled={busy || !password} className={`${buttonClass.primary} bg-danger`}>
+            {busy ? t('auth.busy') : t('auth.account.delete.confirm')}
+          </button>
+          <button type="button" disabled={busy} onClick={() => setOpen(false)} className={buttonClass.secondary}>
+            {t('auth.account.delete.cancel')}
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }
