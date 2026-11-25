@@ -29,9 +29,9 @@ export function buyerImpact(claims: Claim[]): { saved: number; servings: number;
   };
 }
 
-/** Sales still open now: ending soonest first, and the biggest discounts. */
-export function dealStrips(listings: NearbyListing[], now = Date.now()) {
-  const open = listings.filter((l) => l.kind === 'sale' && l.status === 'active' && l.remainingQuantity > 0 && Date.parse(l.pickupUntil) > now);
+/** Listings of one kind still open now: ending soonest first, and (sales) the biggest discounts. */
+export function dealStrips(listings: NearbyListing[], kind: NearbyListing['kind'] = 'sale', now = Date.now()) {
+  const open = listings.filter((l) => l.kind === kind && l.status === 'active' && l.remainingQuantity > 0 && Date.parse(l.pickupUntil) > now);
   const off = (l: NearbyListing) => (l.originalPrice ? 1 - l.price / l.originalPrice : 0);
   return {
     endingSoon: [...open].sort((a, b) => Date.parse(a.pickupUntil) - Date.parse(b.pickupUntil)).slice(0, STRIP),
@@ -43,13 +43,16 @@ export function dealStrips(listings: NearbyListing[], now = Date.now()) {
 }
 
 /**
- * A buyer's home: what they saved, what is ready to pick up, and good food
- * near them now. Everything is computed from their orders and nearby
+ * The home of everyone who collects food (rule 5: one screen, per-role
+ * config). Buyers: what they saved, pickups ready, deals ending soon and the
+ * best discounts. NGOs: meals collected, pickups ready, donations near them
+ * now and food for sale. Everything is computed from their orders and nearby
  * listings on read; nothing is stored.
  */
 export function BuyerDashboard() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const ngo = user?.accountType === 'ngo';
   const { center, state: where } = usePosition();
   const [load, setLoad] = useState<Loadable<Data>>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -78,7 +81,7 @@ export function BuyerDashboard() {
     };
   }, []);
 
-  const title = t('dashboard.hello', { name: user?.name ?? '' });
+  const title = t('dashboard.hello', { name: user?.businessName || user?.name || '' });
   if (load.state === 'failed') {
     return (
       <Page width="wide" title={title}>
@@ -96,11 +99,23 @@ export function BuyerDashboard() {
   const claims = ready ? load.data.claims : [];
   const impact = buyerImpact(claims);
   const waiting = claims.filter((c) => c.status === 'reserved').sort((a, b) => Date.parse(a.pickupUntil) - Date.parse(b.pickupUntil));
-  const { endingSoon, bestDeals } = dealStrips(ready ? load.data.deals : []);
+  const deals = ready ? load.data.deals : [];
+  const sales = dealStrips(deals, 'sale');
+  const donations = dealStrips(deals, 'donation');
 
   return (
-    <Page width="wide" title={title} subtitle={t('buyerHome.subtitle')}>
+    <Page width="wide" title={title} subtitle={t(ngo ? 'ngoHome.subtitle' : 'buyerHome.subtitle')}>
       <div className="grid gap-8">
+        {ngo && user?.verificationStatus !== 'verified' && (
+          <FormAlert tone="info">
+            {t(user?.verificationStatus === 'pending' ? 'ngoHome.beingChecked' : 'ngoHome.verifyFirst')}{' '}
+            {user?.verificationStatus !== 'pending' && (
+              <Link to="/get-verified" className="underline">
+                {t('auth.account.getVerified')}
+              </Link>
+            )}
+          </FormAlert>
+        )}
         <Link
           to="/discover"
           className="flex min-h-touch items-center gap-3 rounded-full border-2 border-border-strong bg-card px-4 text-text-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -111,14 +126,19 @@ export function BuyerDashboard() {
 
         <section aria-labelledby="saved-title" className="rounded-card bg-primary p-5 text-on-primary">
           <h2 id="saved-title" className="text-caption font-bold tracking-wide uppercase">
-            {t('buyerHome.savedTitle')}
+            {t(ngo ? 'ngoHome.collectedTitle' : 'buyerHome.savedTitle')}
           </h2>
           {!ready ? (
             <p role="status" className="mt-2">
               {t('discover.loading')}
             </p>
           ) : impact.orders === 0 ? (
-            <p className="mt-2 text-title font-bold">{t('buyerHome.savedNone')}</p>
+            <p className="mt-2 text-title font-bold">{t(ngo ? 'ngoHome.collectedNone' : 'buyerHome.savedNone')}</p>
+          ) : ngo ? (
+            <>
+              <p className="mt-1 text-display font-extrabold">{impact.servings}</p>
+              <p className="mt-1 font-semibold">{t('ngoHome.collectedOn', { count: impact.orders })}</p>
+            </>
           ) : (
             <>
               <p className="mt-1 text-display font-extrabold">{rupees(impact.saved)}</p>
@@ -138,8 +158,17 @@ export function BuyerDashboard() {
           </section>
         )}
 
-        <DealStrip id="ending-title" title={t('buyerHome.endingSoon')} items={endingSoon} ready={ready} empty={t('buyerHome.noneNear')} />
-        {bestDeals.length > 0 && <DealStrip id="deals-title" title={t('buyerHome.bestDeals')} items={bestDeals} ready={ready} empty="" />}
+        {ngo ? (
+          <>
+            <DealStrip id="donations-title" title={t('ngoHome.donationsNear')} items={donations.endingSoon} ready={ready} empty={t('ngoHome.noDonations')} />
+            <DealStrip id="ending-title" title={t('ngoHome.salesNear')} items={sales.endingSoon} ready={ready} empty={t('buyerHome.noneNear')} />
+          </>
+        ) : (
+          <>
+            <DealStrip id="ending-title" title={t('buyerHome.endingSoon')} items={sales.endingSoon} ready={ready} empty={t('buyerHome.noneNear')} />
+            {sales.bestDeals.length > 0 && <DealStrip id="deals-title" title={t('buyerHome.bestDeals')} items={sales.bestDeals} ready={ready} empty="" />}
+          </>
+        )}
 
         {alertsOn === false && (
           <section aria-labelledby="alerts-nudge" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card p-4">

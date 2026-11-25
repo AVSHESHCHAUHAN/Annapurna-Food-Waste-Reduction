@@ -16,8 +16,7 @@ export function DashboardPage() {
   const { status, user } = useAuth();
   if (!MARKET_ENABLED) return <Navigate to="/account" replace />;
   if (status === 'signedOut') return <Navigate to="/login" replace />;
-  if (user?.accountType === 'buyer') return <BuyerDashboard />;
-  if (user && user.accountType !== 'business') return <Navigate to="/discover" replace />;
+  if (user?.accountType === 'buyer' || user?.accountType === 'ngo') return <BuyerDashboard />;
   return <BusinessDashboard />;
 }
 

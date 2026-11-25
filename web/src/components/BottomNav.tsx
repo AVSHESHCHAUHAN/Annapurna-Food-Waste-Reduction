@@ -20,14 +20,14 @@ const ACCOUNT: Item = { to: '/account', key: 'account', Icon: UserIcon };
 /** One menu per role, from config (rule 5). Icons too: many users read little. */
 export const ROLE_NAV: Record<AccountType, Item[]> = {
   buyer: [HOME, DISCOVER, ORDERS, SUPPORT, ACCOUNT],
-  ngo: [DISCOVER, ORDERS, SUPPORT, ACCOUNT],
+  ngo: [HOME, DISCOVER, ORDERS, SUPPORT, ACCOUNT],
   business: [HOME, { to: '/post', key: 'post', Icon: PlusIcon }, ORDERS, ACCOUNT],
 };
 
 /** Where a signed-in person starts. */
 export function homeFor(accountType: AccountType | undefined, marketEnabled: boolean): string {
   if (!marketEnabled || !accountType) return '/account';
-  return accountType === 'ngo' ? '/discover' : '/dashboard';
+  return '/dashboard';
 }
 
 /** Phones and tablets: a bar at the bottom. Laptops get the side menu instead. */

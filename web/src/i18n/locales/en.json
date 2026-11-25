@@ -649,5 +649,17 @@
     "alertsTitle": "Hear about food first",
     "alertsBody": "Get a notification when food is posted near you.",
     "alertsButton": "Turn on alerts"
+  },
+  "ngoHome": {
+    "subtitle": "Food waiting to be collected near you.",
+    "verifyFirst": "Get verified to collect donations. Until then you can buy food for sale.",
+    "beingChecked": "Your documents are being checked. You can collect donations once you are verified.",
+    "collectedTitle": "Meals you collected",
+    "collectedNone": "Your collected meals show here after your first pickup.",
+    "collectedOn_one": "servings, on {{count}} pickup",
+    "collectedOn_other": "servings, on {{count}} pickups",
+    "donationsNear": "Donations near you now",
+    "noDonations": "No donations near you right now. Turn on alerts to hear the moment one is posted.",
+    "salesNear": "Food for sale near you"
   }
 }

@@ -114,6 +114,24 @@ export async function postListing(deps: MarketDeps, user: StoredUser, input: Lis
   );
 }
 
+/**
+ * No-shows: cancels every open claim whose pickup deadline has passed and
+ * gives its servings back. Each claim's own guarded status change goes first
+ * and only its winner releases stock, so a sweep racing a cancel (or another
+ * sweep) can never give the same servings back twice. Returns how many.
+ */
+export async function sweepExpiredClaims(deps: Pick<MarketDeps, 'repos' | 'now'>): Promise<number> {
+  const nowIso = deps.now().toISOString();
+  let swept = 0;
+  for (const claim of await deps.repos.claims.expiredOpen(nowIso)) {
+    const won = await deps.repos.claims.transition(claim.id, { from: ['pending', 'accepted'] }, { status: 'cancelled' });
+    if (!won) continue;
+    await deps.repos.listings.release(claim.listingId, claim.quantity);
+    swept += 1;
+  }
+  return swept;
+}
+
 const pickupCode = () => String(randomInt(0, 10_000)).padStart(4, '0');
 
 export async function claimListing(deps: MarketDeps, user: StoredUser, listingId: string, quantity: number): Promise<Claim> {

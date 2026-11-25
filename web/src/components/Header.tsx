@@ -24,7 +24,7 @@ export function Header() {
   return (
     <header className="safe-top sticky top-0 z-10 border-b border-border bg-card shadow-sm">
       <div className={`flex h-16 items-center gap-3 ${withSideMenu ? 'w-full px-4 sm:px-6 lg:px-5' : container('wide')}`}>
-        <Link to="/" className={`flex min-w-0 items-center gap-2.5 rounded-control ${focusRing}`}>
+        <Link to="/" className={`flex min-h-touch min-w-0 items-center gap-2.5 rounded-control ${focusRing}`}>
           {/* Decorative: the name is right next to it. */}
           <img src="/logo-96.png" alt="" width={40} height={40} className="size-10 shrink-0 rounded-full border border-border bg-logo-tile" />
           <span className="min-w-0">

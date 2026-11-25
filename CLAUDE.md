@@ -101,7 +101,7 @@ node scripts/verify-auth.cjs       # 20 sign-in checks against a real local serv
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 10 post/find/reserve/handover/thank-you checks on a real local server
 node scripts/verify-alerts.cjs        # 12 food-alert checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 15 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 16 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -134,13 +134,16 @@ the server. Fees live in ONE place, `web/src/lib/fees.ts` (10% of a sale, min
 not charged yet; payments come later).
 
 **Dashboards (2026-11-25):** one address, `/dashboard`, and each role gets its
-own home (`DashboardPage` picks by `accountType`; buyers and businesses start
-there, NGOs on Find food until theirs is built). Buyer
-(`BuyerDashboard.tsx`): money saved and servings rescued, computed on read
+own home (`DashboardPage` picks by `accountType`; everyone starts there).
+Buyers and NGOs share one config-driven page (`BuyerDashboard.tsx`). Buyer:
+money saved and servings rescued, computed on read
 from collected claims (`originalTotal`, copied from the listing's
 `originalPrice` at claim time), pickups ready with code and directions, deals
-ending soon and best deals within 14 km. Business: impact, pickups waiting,
-live listings.
+ending soon and best deals within 14 km. NGO: meals collected, pickups
+ready, donations near it now, food for sale, a verify-first note. Business:
+impact, pickups waiting, live listings. No-shows: `sweepExpiredClaims` runs
+every minute (`index.ts`) and cancels open claims past their pickup deadline,
+releasing stock only after winning the claim's guarded status change.
 
 **Food alerts (2026-11-25):** Web Push for buyers and NGOs
 (`get_food_alerts`), turned on per device in the profile

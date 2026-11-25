@@ -723,8 +723,8 @@ export function createMongoRepositories(): Repositories {
       return doc ? toClaim(doc) : null;
     },
 
-    async expiredPending(nowIso, limit = 100) {
-      const docs = await ClaimModel.find({ status: 'pending', expiresAt: { $lte: nowIso } })
+    async expiredOpen(nowIso, limit = 100) {
+      const docs = await ClaimModel.find({ status: { $in: ['pending', 'accepted'] }, expiresAt: { $lte: nowIso } })
         .limit(limit)
         .lean<Lean[]>();
       return docs.map(toClaim);

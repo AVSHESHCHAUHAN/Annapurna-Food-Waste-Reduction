@@ -34,8 +34,10 @@ describe('buyer home', () => {
       listing({ id: 'reserved', status: 'reserved', pickupUntil: inMin(5) }),
       listing({ id: 'no-discount', originalPrice: undefined, pickupUntil: inMin(60) }),
     ];
-    const { endingSoon, bestDeals } = dealStrips(items, NOW);
+    const { endingSoon, bestDeals } = dealStrips(items, 'sale', NOW);
     expect(endingSoon.map((l) => l.id)).toEqual(['soon', 'no-discount', 'later']);
     expect(bestDeals.map((l) => l.id)).toEqual(['later', 'soon']);
+    // NGOs: the donations strip holds only open donations.
+    expect(dealStrips(items, 'donation', NOW).endingSoon.map((l) => l.id)).toEqual(['donation']);
   });
 });

@@ -4,6 +4,10 @@ import { createMemoryRepositories } from './db/memory/index.js';
 import { connectMongo, createMongoRepositories, disconnectMongo, ensureIndexes } from './db/mongo/index.js';
 import type { Repositories } from './db/repositories.js';
 import { applyAdminEmails } from './services/admin.js';
+import { sweepExpiredClaims } from './services/market.js';
+
+/** How often no-shows are released: within a minute of the pickup deadline. */
+const SWEEP_EVERY_MS = 60_000;
 
 async function main() {
   let repos: Repositories;
@@ -45,7 +49,23 @@ async function main() {
    * Without this a deploy can cut a request off mid-write, which for a claim
    * means the listing quantity is decremented and the claim never recorded.
    */
+  // No-shows: reservations past their pickup time give their food back.
+  // One sweep at a time; a failure is logged and the next minute tries again.
+  let sweeping = false;
+  const sweeper = setInterval(() => {
+    if (sweeping) return;
+    sweeping = true;
+    sweepExpiredClaims({ repos, now: () => new Date() })
+      .then((n) => n && console.log(`[sweeper] released ${n} expired reservation(s)`))
+      .catch((err: unknown) => console.error('[sweeper] failed', err))
+      .finally(() => {
+        sweeping = false;
+      });
+  }, SWEEP_EVERY_MS);
+  sweeper.unref();
+
   const shutdown = async (signal: string) => {
+    clearInterval(sweeper);
     console.log(`\n[${signal}] shutting down…`);
     server.close(async () => {
       if (env.mongodbUri) await disconnectMongo();
