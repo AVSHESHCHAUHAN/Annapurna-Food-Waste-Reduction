@@ -1,0 +1,112 @@
+# Staging: the real app (real server, real database "annapurna_staging", real
+# email, photos and alerts) at https://staging.annapurna.my.id, so a step can
+# be tried for real before it is merged. Production is untouched.
+#
+#   push to any branch except main  ->  check, build, deploy server + web
+#   "Run workflow" button            ->  the same, for the chosen branch
+#
+# The last branch pushed wins: one step is tried at a time.
+# Does nothing until the repository variable STAGING_WEBAPP_NAME is set.
+# Signs in to Azure with OpenID Connect through the GitHub environment
+# "staging" (federated credential subject repo:<owner>/<repo>:environment:staging).
+name: Deploy staging
+
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: true
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  server:
+    if: vars.STAGING_WEBAPP_NAME != ''
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm prune --omit=dev
+      - name: Package
+        run: |
+          mkdir -p "$RUNNER_TEMP/server-package"
+          cp -r dist node_modules package.json package-lock.json "$RUNNER_TEMP/server-package/"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy
+        id: deploy
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.STAGING_WEBAPP_NAME }}
+          package: ${{ runner.temp }}/server-package
+      - name: Smoke test
+        env:
+          SITE_URL: ${{ steps.deploy.outputs.webapp-url }}
+        run: |
+          for attempt in $(seq 1 30); do
+            body=$(curl -fsS --max-time 15 "$SITE_URL/health" 2>&1 || true)
+            echo "attempt $attempt: $body"
+            if echo "$body" | grep -q '"store":"mongo"'; then exit 0; fi
+            sleep 10
+          done
+          echo "The staging server did not come up on the real database within 5 minutes." >&2
+          exit 1
+      - name: Sign out of Azure
+        if: always()
+        run: az logout || true
+
+  web:
+    if: vars.STAGING_WEBAPP_NAME != ''
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run typecheck && npm test
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+        env:
+          VITE_DEMO_MODE: 'false'
+          VITE_API_URL: https://api-staging.annapurna.my.id
+      # Production's CSP names only the production server; staging's names
+      # only the staging one. Fails if the address is not where it is expected.
+      - name: Point the CSP at the staging server
+        working-directory: web
+        run: node scripts/staging-csp.cjs dist/staticwebapp.config.json
+      - name: Deploy
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_STAGING_TOKEN }}
+          action: upload
+          app_location: web/dist
+          api_location: ''
+          output_location: ''
+          skip_app_build: true

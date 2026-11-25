@@ -62,8 +62,13 @@ Contributor). Admins download them only via `/v1/admin/verifications/:id/documen
 Domain: **annapurna.my.id** (Hostinger DNS). App: https://app.annapurna.my.id.
 Web hosting: **Azure Static Web Apps, Free plan** — `main` deploys to
 production (https://app.annapurna.my.id, also
-https://agreeable-stone-0ae9ae300.5.azurestaticapps.net), every
-pull request to its own preview address (`.github/workflows/deploy-web.yml`).
+https://agreeable-stone-0ae9ae300.5.azurestaticapps.net). **Staging**
+(`docs/STAGING.md`, `.github/workflows/deploy-staging.yml`): every push to a
+work branch deploys the real app to https://staging.annapurna.my.id with its
+own server (`api-staging.annapurna.my.id`, same App Service plan), database
+`annapurna_staging`, storage containers and keys. Until the
+`STAGING_WEBAPP_NAME` variable is set, pull requests get a test-mode preview
+instead (`.github/workflows/deploy-web.yml`).
 Headers, CSP and page fallback: `web/public/staticwebapp.config.json`. The
 CSP allows one inline script by hash; `tests/hosting.test.ts` fails if
 `index.html`'s inline script changes without updating the hash. That script
@@ -152,9 +157,10 @@ Screen (iOS 16.4+).
 - Do not guess API shapes, pricing or library behaviour. Look it up or say
   you are unsure.
 - `main` is always green and is production (it deploys on merge).
-- Each step gets its own pull request, opened by Claude. The pull request's
-  preview address is where the user tries the step; they say "merge", and
-  Claude merges once every check is green (agreed 2026-11-23).
+- Each step gets its own pull request, opened by Claude. The user tries the
+  step on staging (https://staging.annapurna.my.id; before staging existed,
+  the PR's test-mode preview); they say "merge", and Claude merges once every
+  check is green (agreed 2026-11-23, staging 2026-11-25).
 
 ## Rules — each one exists because breaking it caused a real bug
 
