@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ActivityEvent, Claim, ClaimStatus, FoodItem, Listing, StoredUser } from '../../types/index.js';
+import { ERASED_NAME, erasedEmail } from '../../types/index.js';
 import { ApiError } from '../../utils/errors.js';
 import { haversineKm } from '../../utils/geo.js';
 import {
@@ -88,7 +89,8 @@ export function createMemoryRepositories(): Repositories {
 
     async replaceUnverified(id, input: UnverifiedSignUp) {
       const existing = users.get(id);
-      if (!existing || existing.emailVerified) return null;
+      // A deleted account is never handed to a new sign-up: its old orders point at it.
+      if (!existing || existing.emailVerified || existing.deletedAt) return null;
       const next: StoredUser = { ...existing, ...input };
       // Same as the Mongo $unset: optional details the new sign-up left out
       // are cleared, not inherited from whoever signed up before.
@@ -123,6 +125,27 @@ export function createMemoryRepositories(): Repositories {
       if (!existing) return null;
       existing.tokenVersion += 1;
       return clone(existing);
+    },
+
+    async erase(id, nowIso) {
+      const existing = users.get(id);
+      if (!existing) return null;
+      const erased: StoredUser = {
+        id,
+        name: ERASED_NAME,
+        email: erasedEmail(id),
+        accountType: existing.accountType,
+        verificationStatus: 'unverified',
+        emailVerified: false,
+        language: existing.language,
+        createdAt: existing.createdAt,
+        passwordHash: null,
+        pushTokens: [],
+        tokenVersion: existing.tokenVersion + 1,
+        deletedAt: nowIso,
+      };
+      users.set(id, erased);
+      return clone(erased);
     },
 
     async setAdmin(id, isAdmin) {
@@ -177,7 +200,7 @@ export function createMemoryRepositories(): Repositories {
 
     async verifyViaGoogle(id) {
       const existing = users.get(id);
-      if (!existing) return null;
+      if (!existing || existing.deletedAt) return null;
       if (!existing.emailVerified) {
         existing.emailVerified = true;
         existing.passwordHash = null;
@@ -480,6 +503,19 @@ export function createMemoryRepositories(): Repositories {
       }
       c.updatedAt = new Date().toISOString();
       return clone(c);
+    },
+
+    async forgetParty(userId, placeholderName) {
+      for (const c of claims.values()) {
+        if (c.claimantId === userId) {
+          c.claimantName = placeholderName;
+          delete c.claimantPhone;
+        }
+        if (c.ownerId === userId) {
+          c.ownerName = placeholderName;
+          delete c.ownerPhone;
+        }
+      }
     },
 
     async expiredOpen(nowIso, limit = 100) {

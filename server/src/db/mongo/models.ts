@@ -79,6 +79,8 @@ const userSchema = new Schema(
     emailVerified: { type: Boolean, default: false },
     language: { type: String, enum: ['en', 'hi'], default: 'en' },
     tokenVersion: { type: Number, default: 0, min: 0 },
+    /** Set when the person deleted their account; everything personal is gone. */
+    deletedAt: String,
   },
   { timestamps: { createdAt: true, updatedAt: false }, toJSON }
 );

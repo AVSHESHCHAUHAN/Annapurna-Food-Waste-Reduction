@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { createMemoryRepositories } from '../src/db/memory/index.js';
@@ -259,6 +260,21 @@ describe('claiming and handing over', () => {
     assert.equal(mine.body.items[0].status, 'cancelled');
   });
 
+  test('a business withdraws a listing: every open reservation on it is cancelled, nobody travels for nothing', async () => {
+    const t = await setup();
+    const listing = (await t.post({ quantity: 6 })).body;
+    const reserved = (await t.claim(t.ngo.auth, listing.id, 2)).body;
+    const other = (await t.post({ quantity: 3 })).body;
+    const untouched = (await t.claim(t.ngo.auth, other.id, 1)).body;
+    const res = await request(t.app).post(`/v1/listings/${listing.id}/cancel`).set('authorization', t.biz.auth);
+    assert.equal(res.status, 200);
+    const mine = (await request(t.app).get('/v1/claims/mine').set('authorization', t.ngo.auth)).body.items as { id: string; status: string }[];
+    assert.equal(mine.find((c) => c.id === reserved.id)?.status, 'cancelled');
+    assert.equal(mine.find((c) => c.id === untouched.id)?.status, 'accepted', 'other listings keep their reservations');
+    const stranger = await request(t.app).post(`/v1/listings/${other.id}/cancel`).set('authorization', t.ngo.auth);
+    assert.equal(stranger.status, 404, 'only the owner can withdraw');
+  });
+
   test('no-shows: past the pickup time, the reservation is cancelled and its servings come back, exactly once', async () => {
     const t = await setup();
     const listing = (await t.post({ quantity: 6 })).body;
@@ -273,5 +289,54 @@ describe('claiming and handing over', () => {
     const mine = await request(t.app).get('/v1/claims/mine').set('authorization', t.ngo.auth);
     assert.equal(mine.body.items[0].status, 'cancelled');
     assert.equal(await sweepExpiredClaims({ repos: t.repos, now: later }), 0, 'nothing left to sweep');
+  });
+});
+
+describe('deleting an account', () => {
+  const PASSWORD = 'right-password-1';
+  const hash = bcrypt.hashSync(PASSWORD, 4);
+
+  test('wrong password: nothing happens; right password: reservations released, name and phone gone, can never sign in again', async () => {
+    const t = await setup();
+    const leaving = await t.account('leaving@example.com', 'buyer', { passwordHash: hash, name: 'Leaving Person', phone: '+919876543210' });
+    const listing = (await t.post({ kind: 'sale', price: 60, originalPrice: 100, quantity: 3 })).body;
+    const reserved = (await t.claim(leaving.auth, listing.id, 2)).body;
+
+    const wrong = await request(t.app).post('/v1/account/delete').set('authorization', leaving.auth).send({ password: 'not-it' });
+    assert.equal(wrong.status, 401);
+    assert.equal((await t.repos.users.findById(leaving.id))?.name, 'Leaving Person');
+
+    const done = await request(t.app).post('/v1/account/delete').set('authorization', leaving.auth).send({ password: PASSWORD });
+    assert.equal(done.status, 204);
+
+    assert.equal((await t.repos.listings.findById(listing.id))?.remainingQuantity, 3, 'servings given back');
+    const incoming = (await request(t.app).get('/v1/claims/incoming').set('authorization', t.biz.auth)).body.items as { id: string; status: string; claimantName: string }[];
+    const seen = incoming.find((c) => c.id === reserved.id);
+    assert.equal(seen?.status, 'cancelled');
+    assert.equal(seen?.claimantName, 'Deleted account');
+
+    const erased = await t.repos.users.findById(leaving.id);
+    assert.equal(erased?.name, 'Deleted account');
+    assert.equal(erased?.phone, undefined);
+    assert.equal(erased?.passwordHash, null);
+    assert.equal(await t.repos.users.findByEmail('leaving@example.com'), null, 'the address is free again');
+    assert.equal((await request(t.app).get('/v1/auth/me').set('authorization', leaving.auth)).status, 401, 'old token dead');
+    const login = await request(t.app).post('/v1/auth/login').send({ email: 'leaving@example.com', password: PASSWORD });
+    assert.equal(login.status, 401);
+    // Nobody can take over the erased record (old orders point at it) by signing up with its address.
+    assert.equal(await t.repos.users.replaceUnverified(leaving.id, { name: 'Intruder', passwordHash: 'x', accountType: 'buyer', language: 'en', verificationStatus: 'unverified' }), null);
+    assert.equal(await t.repos.users.verifyViaGoogle(leaving.id), null);
+  });
+
+  test('a business deletes its account: its listings go and reservations on them are cancelled', async () => {
+    const t = await setup();
+    const owner = await t.account('owner@example.com', 'business', { passwordHash: hash, verificationStatus: 'verified', fssaiNumber: '12345678901234' });
+    const listing = (await t.post({ quantity: 4 }, owner.auth)).body;
+    const reserved = (await t.claim(t.ngo.auth, listing.id, 2)).body;
+    assert.equal((await request(t.app).post('/v1/account/delete').set('authorization', owner.auth).send({ password: PASSWORD })).status, 204);
+    assert.equal(await t.repos.listings.findById(listing.id), null);
+    const mine = (await request(t.app).get('/v1/claims/mine').set('authorization', t.ngo.auth)).body.items as { id: string; status: string; ownerName: string }[];
+    assert.equal(mine.find((c) => c.id === reserved.id)?.status, 'cancelled');
+    assert.equal(mine.find((c) => c.id === reserved.id)?.ownerName, 'Deleted account');
   });
 });

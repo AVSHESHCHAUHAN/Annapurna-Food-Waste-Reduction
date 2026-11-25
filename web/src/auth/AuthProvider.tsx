@@ -73,6 +73,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signedOut();
   }, [signedOut]);
 
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      const token = await sessions.token();
+      if (!token) throw new AuthError('signedOut');
+      await authApi.deleteAccount(token, password);
+      await alertsOff();
+      signedOut();
+    },
+    [signedOut],
+  );
+
   /** After the server returns a changed account (e.g. sent for verification). */
   const updateUser = useCallback((next: User) => {
     const session = sessions.session;
@@ -87,8 +98,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthState>(
-    () => ({ status, user, signedIn, updateUser, logOut, logOutEverywhere, retry }),
-    [status, user, signedIn, updateUser, logOut, logOutEverywhere, retry]
+    () => ({ status, user, signedIn, updateUser, logOut, logOutEverywhere, deleteAccount, retry }),
+    [status, user, signedIn, updateUser, logOut, logOutEverywhere, deleteAccount, retry]
   );
   return <AuthContext value={value}>{children}</AuthContext>;
 }

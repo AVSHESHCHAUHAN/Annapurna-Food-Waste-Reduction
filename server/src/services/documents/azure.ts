@@ -22,6 +22,10 @@ export class AzureDocumentStore implements DocumentStore {
     await this.container.getBlockBlobClient(key).uploadData(data, { blobHTTPHeaders: { blobContentType: contentType } });
   }
 
+  async delete(key: string): Promise<void> {
+    await this.container.getBlobClient(key).deleteIfExists();
+  }
+
   async get(key: string): Promise<StoredDocument | null> {
     const blob = this.container.getBlobClient(key);
     try {

@@ -29,7 +29,7 @@ import type {
   NearbyListing,
   StoredUser,
 } from '../../types/index.js';
-import { LEGACY_BUYER } from '../../types/index.js';
+import { ERASED_NAME, erasedEmail, LEGACY_BUYER } from '../../types/index.js';
 import { ApiError } from '../../utils/errors.js';
 import { defaultVerificationStatus } from '../../utils/accounts.js';
 
@@ -352,7 +352,8 @@ export function createMongoRepositories(): Repositories {
       // Guard and write in one update: a concurrent verification by the real
       // owner makes this match nothing.
       const doc = await UserModel.findOneAndUpdate(
-        { _id: userId, emailVerified: { $ne: true } },
+        // A deleted account is never handed to a new sign-up: its old orders point at it.
+        { _id: userId, emailVerified: { $ne: true }, deletedAt: { $exists: false } },
         { $set: set, ...(Object.keys(unset).length ? { $unset: unset } : {}) },
         { new: true }
       ).lean<Lean>();
@@ -378,6 +379,23 @@ export function createMongoRepositories(): Repositories {
     async bumpTokenVersion(userId) {
       if (!isObjectId(userId)) return null;
       const doc = await UserModel.findByIdAndUpdate(userId, { $inc: { tokenVersion: 1 } }, { new: true }).lean<Lean>();
+      return doc ? toUser(doc) : null;
+    },
+
+    async erase(userId, nowIso) {
+      if (!isObjectId(userId)) return null;
+      const doc = await UserModel.findByIdAndUpdate(
+        userId,
+        {
+          $set: { name: ERASED_NAME, email: erasedEmail(userId), passwordHash: null, emailVerified: false, verificationStatus: 'unverified', isAdmin: false, pushTokens: [], deletedAt: nowIso },
+          $unset: {
+            phone: 1, avatarUrl: 1, businessName: 1, registrationId: 1, fssaiNumber: 1, verificationNote: 1, verifiedAt: 1,
+            verificationDocKey: 1, registrationKind: 1, verificationDocType: 1, verificationSubmittedAt: 1,
+          },
+          $inc: { tokenVersion: 1 },
+        },
+        { new: true }
+      ).lean<Lean>();
       return doc ? toUser(doc) : null;
     },
 
@@ -428,13 +446,13 @@ export function createMongoRepositories(): Repositories {
     async verifyViaGoogle(userId) {
       if (!isObjectId(userId)) return null;
       const cleared = await UserModel.findOneAndUpdate(
-        { _id: userId, emailVerified: { $ne: true } },
+        { _id: userId, emailVerified: { $ne: true }, deletedAt: { $exists: false } },
         { $set: { emailVerified: true, passwordHash: null }, $inc: { tokenVersion: 1 } },
         { new: true }
       ).lean<Lean>();
       if (cleared) return toUser(cleared);
       const doc = await UserModel.findById(userId).lean<Lean>();
-      return doc ? toUser(doc) : null;
+      return doc && !doc.deletedAt ? toUser(doc) : null;
     },
   };
 
@@ -722,6 +740,12 @@ export function createMongoRepositories(): Repositories {
         { new: true }
       ).lean<Lean>();
       return doc ? toClaim(doc) : null;
+    },
+
+    async forgetParty(userId, placeholderName) {
+      if (!isObjectId(userId)) return;
+      await ClaimModel.updateMany({ claimantId: userId }, { $set: { claimantName: placeholderName }, $unset: { claimantPhone: 1 } });
+      await ClaimModel.updateMany({ ownerId: userId }, { $set: { ownerName: placeholderName }, $unset: { ownerPhone: 1 } });
     },
 
     async expiredOpen(nowIso, limit = 100) {
