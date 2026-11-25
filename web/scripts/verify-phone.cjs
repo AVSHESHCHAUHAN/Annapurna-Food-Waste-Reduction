@@ -51,7 +51,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   const small = targets.filter(s => s.h < 44 || s.w < 44);
   check('Every tap target is at least 44 px', small.length === 0, JSON.stringify(small.length ? small : targets));
   // Language and light/dark live on the profile page, not in the header.
-  check('Header: logo and profile button only', (await page.locator('header button').count()) === 0 && (await page.locator('header a').count()) === 2);
+  check('Header (signed out): logo, Log in and the profile button only', (await page.locator('header button').count()) === 0 && (await page.locator('header a').count()) === 3 && (await page.locator('header a[href="/login"]').isVisible()));
   await page.locator('header a[href="/account"]').click(); await page.waitForURL('**/account');
   await page.getByRole('radio', { name: 'गहरा' }).check();
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
