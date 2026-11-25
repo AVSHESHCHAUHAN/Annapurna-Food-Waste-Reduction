@@ -194,12 +194,15 @@ describe('claiming and handing over', () => {
     assert.equal((await t.claim(t.biz.auth, listing.id, 1)).status, 403);
   });
 
-  test('a buyer reserves a sale and pays the listed price at pickup', async () => {
+  test('a buyer reserves a sale and pays the listed price at pickup; the order remembers the original price (for "you saved")', async () => {
     const t = await setup();
     const listing = (await t.post({ kind: 'sale', price: 60, originalPrice: 150 })).body;
     const res = await t.claim(t.buyer.auth, listing.id, 3);
     assert.equal(res.status, 201);
     assert.equal(res.body.total, 180);
+    assert.equal(res.body.originalTotal, 450);
+    const mine = await request(t.app).get('/v1/claims/mine').set('authorization', t.buyer.auth);
+    assert.equal(mine.body.items[0].originalTotal, 450);
   });
 
   test('more than is left: 409; a second open claim: 409 and the stock goes back', async () => {

@@ -287,6 +287,7 @@ function toClaim(doc: Lean): Claim {
     quantity: doc.quantity,
     unit: doc.unit,
     total: doc.total,
+    originalTotal: typeof doc.originalTotal === 'number' ? doc.originalTotal : undefined,
     status: doc.status,
     availableUntil: doc.availableUntil,
     expiresAt: doc.expiresAt,

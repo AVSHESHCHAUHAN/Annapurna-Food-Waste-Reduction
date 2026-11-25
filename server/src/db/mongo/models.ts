@@ -223,6 +223,7 @@ const claimSchema = new Schema(
     quantity: { type: Number, required: true, min: 1 },
     unit: { type: String, required: true },
     total: { type: Number, required: true, min: 0 },
+    originalTotal: { type: Number, min: 0 },
     status: {
       type: String,
       enum: ['pending', 'accepted', 'collected', 'cancelled', 'rejected'],

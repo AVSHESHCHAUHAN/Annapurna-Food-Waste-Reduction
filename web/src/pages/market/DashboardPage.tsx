@@ -9,13 +9,24 @@ import { Badge, KindBadge, Price, useTimeLeft, type Loadable } from '../../compo
 import { buttonClass } from '../../components/ui';
 import { rupees, saleSplit } from '../../lib/fees';
 import { marketApi, MARKET_ENABLED, type Claim, type Listing } from '../../services/api/market';
+import { BuyerDashboard } from './BuyerDashboard';
+
+/** One address, /dashboard, for everyone: each role gets its own home. */
+export function DashboardPage() {
+  const { status, user } = useAuth();
+  if (!MARKET_ENABLED) return <Navigate to="/account" replace />;
+  if (status === 'signedOut') return <Navigate to="/login" replace />;
+  if (user?.accountType === 'buyer') return <BuyerDashboard />;
+  if (user && user.accountType !== 'business') return <Navigate to="/discover" replace />;
+  return <BusinessDashboard />;
+}
 
 /**
  * A business's home: what it has saved, who is coming, and what is live.
  * Laid out like a food-app dashboard; everything is computed from the
  * listings and claims on read (rule 3), nothing is stored.
  */
-export function DashboardPage() {
+function BusinessDashboard() {
   const { t } = useTranslation();
   const { status, user } = useAuth();
   const [params] = useSearchParams();
@@ -32,10 +43,6 @@ export function DashboardPage() {
       alive = false;
     };
   }, [status, attempt]);
-
-  if (!MARKET_ENABLED) return <Navigate to="/account" replace />;
-  if (status === 'signedOut') return <Navigate to="/login" replace />;
-  if (user && user.accountType !== 'business') return <Navigate to="/discover" replace />;
 
   const ready = load.state === 'ready';
   const data = ready ? load.data : { listings: [], claims: [] };

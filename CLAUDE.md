@@ -101,7 +101,7 @@ node scripts/verify-auth.cjs       # 20 sign-in checks against a real local serv
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 10 post/find/reserve/handover/thank-you checks on a real local server
 node scripts/verify-alerts.cjs        # 12 food-alert checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 14 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 15 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -132,6 +132,15 @@ private container `listing-photos` (same storage account) and are served by
 the server. Fees live in ONE place, `web/src/lib/fees.ts` (10% of a sale, min
 ₹5; NGOs without a Darpan ID: 2 free donations, then ₹29 per pickup — proposed,
 not charged yet; payments come later).
+
+**Dashboards (2026-11-25):** one address, `/dashboard`, and each role gets its
+own home (`DashboardPage` picks by `accountType`; buyers and businesses start
+there, NGOs on Find food until theirs is built). Buyer
+(`BuyerDashboard.tsx`): money saved and servings rescued, computed on read
+from collected claims (`originalTotal`, copied from the listing's
+`originalPrice` at claim time), pickups ready with code and directions, deals
+ending soon and best deals within 14 km. Business: impact, pickups waiting,
+live listings.
 
 **Food alerts (2026-11-25):** Web Push for buyers and NGOs
 (`get_food_alerts`), turned on per device in the profile

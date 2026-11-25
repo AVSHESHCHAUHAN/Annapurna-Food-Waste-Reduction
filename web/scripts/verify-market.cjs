@@ -3,7 +3,7 @@
  *   cd web && VITE_DEMO_MODE=true npm run build && npm run preview
  *   node scripts/verify-market.cjs <screenshot-dir>
  * Business posts and confirms a pickup; NGO filters by radius, claims a
- * donation and gets its QR code; pricing, support, Hindi buyer. 14 checks.
+ * donation and gets its QR code; pricing, support, Hindi buyer and their home. 15 checks.
  */
 const { chromium } = require('playwright');
 const OUT = process.argv[2]; const BASE = 'http://localhost:8900';
@@ -96,7 +96,9 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   const hp = await h.newPage(); await hp.goto(BASE + '/'); await hp.waitForURL('**/language'); await hp.locator('input[value="hi"]').check(); await hp.locator('main button').last().click();
   await hp.goto(BASE + '/signup'); await hp.getByLabel('आपका नाम').fill('Ravi'); await hp.getByLabel('ईमेल').fill('ravi@example.com'); await hp.getByLabel('पासवर्ड', { exact: true }).fill('longenough');
   await hp.locator('button[type=submit]').click(); await hp.waitForURL('**/verify'); await hp.getByLabel('6 अंकों का कोड').fill('123456'); await hp.locator('button[type=submit]').click();
-  await hp.waitForURL('**/discover'); await hp.locator('a[href^="/listing/"]').first().waitFor();
+  await hp.waitForURL('**/dashboard'); await hp.getByText('आपकी बचत').waitFor({ timeout: 8000 }).catch(() => {});
+  check('A buyer starts on their own home: savings, deals near them (Hindi)', (await hp.getByText('आपकी बचत').isVisible()) && (await hp.getByRole('heading', { name: 'आपके पास जल्द खत्म होने वाला' }).isVisible()));
+  await hp.goto(BASE + '/discover'); await hp.locator('a[href^="/listing/"]').first().waitFor();
   await hp.waitForTimeout(500);
   const buyerCards = await hp.locator('a[href^="/listing/"]').count();
   const buyerDonations = await hp.locator('main a[href^="/listing/"]').getByText('दान', { exact: true }).count();

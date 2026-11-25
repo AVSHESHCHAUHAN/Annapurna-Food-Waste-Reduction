@@ -142,20 +142,45 @@ A few short lines:
 
 Then stop and wait for "merge" or new instructions.
 
-## 8. State when this prompt was written (2026-11-25)
+## 8. Azure and hosting — what exists and how to touch it
 
-- **PR #9, "Food alerts", may still be open.** If it is, the owner tries its preview and says "merge" before anything else. Do not start work that conflicts with it; branch from `main` only after it is merged.
+Everything runs in the owner's own Azure subscription, resource group **`annapurna-rg`**. You cannot reach the database or Azure from a cloud sandbox. Azure changes are made by the owner on their own computer (`az login`) from commands you give them. Never ask them to paste a secret back to you.
+
+| Piece | What it is | Notes |
+|---|---|---|
+| API (production) | Azure App Service, Linux, Node 22, **Basic B1, Central India**, ≈ ₹1,251/month | Name is in the GitHub variable `AZURE_WEBAPP_NAME`. Address `https://api.annapurna.my.id` (managed certificate). Startup command `pm2 start dist/index.js --no-daemon`. `/health` answers `{"ok":true,"store":"mongo","env":"production"}` |
+| API deploy | `.github/workflows/deploy-server.yml` on push to `main` touching `server/` | Signs in with OpenID Connect (secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`; no password stored). Runs typecheck and tests, deploys `dist/` + production `node_modules`, then smoke-tests `/health` |
+| API settings | App Service > Environment variables | Names only (values are secret): `NODE_ENV`, `MONGODB_URI`, `MONGODB_DB=annapurna`, `JWT_SECRET`, `CORS_ORIGINS`, `EMAIL_PROVIDER=acs`, `ACS_CONNECTION_STRING`, `EMAIL_SENDER`, `TRUST_PROXY=1` (exactly 1), `DOCUMENTS_PROVIDER=azure`, `DOCUMENTS_ACCOUNT_URL`, `ADMIN_EMAILS`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Full table: `server/README.md` |
+| Database | **Azure DocumentDB** (Cosmos DB for MongoDB vCore), free tier. Not MongoDB Atlas | Databases: `annapurna` = production; `annapurna_staging` = staging; `resqfood` = old demo data, development only; `resqfood_test` = `npm run test:mongo`. Production refuses the demo databases. Indexes are built at startup (`ensureIndexes`). Gotchas: `$geoNear` needs `key: 'location'`; no multi-collection transactions; never a TTL index for stock. Move to a paid tier with backups before launch |
+| Files | Storage account **`annapurnadocs`**, private containers: `verification-docs` (FSSAI/NGO documents), `listing-photos` (food photos); staging uses `*-staging` | Shared-key and anonymous access are off. The App Service signs in with its managed identity (role Storage Blob Data Contributor). Files are served only through the API |
+| Email | Azure Communication Services Email, sender `DoNotReply@annapurna.my.id` | SMS only after DLT registration (India) |
+| Website (production) | **Azure Static Web Apps, Free plan**: https://app.annapurna.my.id | Deployed by `.github/workflows/deploy-web.yml` on push to `main` (secret `AZURE_STATIC_WEB_APPS_API_TOKEN`). Headers, CSP and page fallback: `web/public/staticwebapp.config.json` |
+| Staging | `https://staging.annapurna.my.id` + `https://api-staging.annapurna.my.id`: a second App Service on the same B1 plan, a second Free Static Web App, its own database, containers and keys | Deployed by `.github/workflows/deploy-staging.yml` on every push to a non-`main` branch, once the variable `STAGING_WEBAPP_NAME` is set. One-time setup: `docs/STAGING.md`. Signs in through the GitHub environment `staging` |
+| Domain / DNS | `annapurna.my.id` at **Hostinger** | `app`, `api`, `staging`, `api-staging` are CNAMEs; App Service custom domains also need `asuid.<name>` TXT records |
+| Push alerts | Web Push with VAPID keys | No Azure service; keys live in App Service settings. Staging has its own pair |
+
+**Rules for Azure work**
+- **Keep secrets out of the output.** Add `--output none` to every `az webapp config appsettings set`, or it prints all secrets. Move secrets from Azure to Azure through shell variables (see `docs/STAGING.md`), never through chat or files in the repository.
+- **Stay within budget.** The total must stay under ₹4,000/month after credits. Check a price before proposing any new service, and say it is a guess if you can't check.
+- **A new outside host goes into the CSP,** for both production and staging (`web/scripts/staging-csp.cjs` rewrites the API address for staging).
+- **Every change goes through a PR.** Production changes only through a merged PR (`main` deploys). Never deploy by hand except when the owner asks.
+
+## 9. State when this prompt was written (2026-11-25)
+
+- **Merged and live:** everything up to PR #9 (food alerts, this prompt).
+- **In progress:**
+  - PR #10, staging. The owner does the one-time Azure setup in `docs/STAGING.md`.
+  - The next PR: buyer dashboard (`/dashboard` for buyers: savings, ready-to-pick-up with code and directions, deals ending soon, best deals).
+- **The owner's chosen order:** buyer dashboard → business dashboard upgrade → NGO dashboard → admin dashboard. Then: expiry + no-show sweeper → report and block → terms, privacy, delete account → map view (OpenStreetMap).
 - **Waiting on the owner:**
-  - VAPID keys for live alerts. The owner generates them with `npx web-push generate-vapid-keys` on their own computer and puts `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` into App Service settings.
-  - The `listing-photos` storage container, if not yet created.
+  - VAPID keys for production alerts. The owner runs `npx web-push generate-vapid-keys` on their own computer and puts the keys into App Service settings.
+  - The `listing-photos` container, if not yet created.
   - The real UPI QR and bank details: `web/public/donate-qr.png` and `web/src/config/donation.ts`, only from the team's own papers.
 - **Not built yet:**
   - Google sign-in (needs an OAuth client)
-  - choosing a maps provider
-  - a sweeper that expires pending claims (never a TTL index)
   - payments
   - zod 4 upgrade
-  - moving the database to a paid tier with backups before launch
+  - database paid tier and backups
   - spending caps on Azure logging
   - SMS after DLT registration
   - volunteers (v2)

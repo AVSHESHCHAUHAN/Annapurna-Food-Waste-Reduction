@@ -629,5 +629,25 @@
     "failed": "Could not change alerts. Try again.",
     "serverOff": "Alerts are not switched on on our server yet.",
     "testMode": "Test mode: settings stay on this device and the test alert is shown here. Real alerts come from the live app."
+  },
+  "buyerHome": {
+    "subtitle": "Good food near you, for less.",
+    "failed": "Could not load your home page.",
+    "savedTitle": "You saved",
+    "savedNone": "Your savings show here after your first pickup.",
+    "savedOn_one": "on {{count}} order · {{servings}} servings kept from the bin",
+    "savedOn_other": "on {{count}} orders · {{servings}} servings kept from the bin",
+    "readyTitle": "Ready to pick up",
+    "allOrders": "All orders",
+    "pickupWithin": "Pick up within {{time}}",
+    "code": "Code",
+    "showCode": "Show code",
+    "endingSoon": "Ending soon near you",
+    "bestDeals": "Best deals near you",
+    "seeAll": "See all",
+    "noneNear": "No food for sale near you right now. Turn on alerts to hear when some is posted.",
+    "alertsTitle": "Hear about food first",
+    "alertsBody": "Get a notification when food is posted near you.",
+    "alertsButton": "Turn on alerts"
   }
 }

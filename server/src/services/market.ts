@@ -142,6 +142,7 @@ export async function claimListing(deps: MarketDeps, user: StoredUser, listingId
       quantity,
       unit: listing.unit,
       total: listing.price * quantity,
+      ...(listing.kind === 'sale' && listing.originalPrice ? { originalTotal: listing.originalPrice * quantity } : {}),
       availableUntil: listing.availableUntil,
       expiresAt: listing.pickupUntil ?? listing.availableUntil,
       photo: listing.photos?.[0] ?? listing.imageUrl,
