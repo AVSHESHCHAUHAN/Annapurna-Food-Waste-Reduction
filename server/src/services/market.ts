@@ -1,0 +1,196 @@
+import { randomInt } from 'node:crypto';
+import { check, type Action } from '../config/permissions.js';
+import { DUPLICATE_OPEN_CLAIM, type Repositories } from '../db/repositories.js';
+import type { Allergen, Claim, Coordinates, FoodType, Listing, ListingKind, StoredUser, Temperature } from '../types/index.js';
+import { ApiError } from '../utils/errors.js';
+
+/**
+ * Posting and claiming food (phase 2-4, first version 2026-11-24).
+ * Concurrency follows CLAUDE.md exactly: one atomic reserve, then the claim;
+ * if the claim cannot be written, the stock goes back in `catch`; giving stock
+ * back only after winning the claim's own guarded status change.
+ */
+export type MarketDeps = { repos: Repositories; now: () => Date };
+
+export const RADII = [3, 5, 8, 11, 14] as const;
+/** Cooked food is never offered more than this long after cooking. */
+const MAX_HOURS_AFTER_COOKING = 24;
+/** A sale is at least this much off the original price. */
+const MIN_SALE_DISCOUNT = 0.4;
+export const PHOTO_PATH = /^\/v1\/media\/photos\/[0-9a-f-]{36}\.(?:jpg|png)$/;
+const ALLERGENS: readonly Allergen[] = ['nuts', 'dairy', 'gluten', 'soy', 'seafood'];
+
+export type ListingInput = {
+  kind: ListingKind;
+  title: string;
+  description?: string;
+  foodType: FoodType;
+  allergens?: unknown;
+  temperature: Temperature;
+  packed: boolean;
+  quantity: number;
+  price: number;
+  originalPrice?: number;
+  cookedAt: string;
+  availableUntil: string;
+  pickupUntil: string;
+  area: string;
+  address: string;
+  location: Coordinates;
+  photos?: unknown;
+};
+
+function refuse(user: StoredUser, action: Action): void {
+  const result = check(user, action);
+  if (!result.ok) throw new ApiError("You can't do this yet.", result.reason === 'not_signed_in' ? 401 : 403, undefined, result.reason);
+}
+
+/**
+ * A list from the request, bounded BEFORE anything is checked item by item.
+ * No z.array in the server until zod 4 (CLAUDE.md, zod advisory).
+ */
+function boundedList(value: unknown, max: number, field: string): unknown[] {
+  if (!Array.isArray(value) || value.length > max) throw ApiError.badRequest(`At most ${max} ${field}.`, field);
+  return value;
+}
+
+export async function postListing(deps: MarketDeps, user: StoredUser, input: ListingInput): Promise<Listing> {
+  refuse(user, input.kind === 'sale' ? 'post_sale' : 'post_donation');
+  const now = deps.now().getTime();
+
+  const photos = boundedList(input.photos, 4, 'photos');
+  if (photos.length < 1 || !photos.every((p) => typeof p === 'string' && PHOTO_PATH.test(p))) {
+    throw ApiError.badRequest('Add 1 to 4 photos, uploaded first.', 'photos');
+  }
+  const allergens = input.allergens === undefined ? [] : boundedList(input.allergens, ALLERGENS.length, 'allergens');
+  if (!allergens.every((a) => ALLERGENS.includes(a as Allergen)) || new Set(allergens).size !== allergens.length) {
+    throw ApiError.badRequest('Unknown allergen.', 'allergens');
+  }
+
+  const cooked = Date.parse(input.cookedAt);
+  const safe = Date.parse(input.availableUntil);
+  const pickup = Date.parse(input.pickupUntil);
+  if (!(safe > now)) throw ApiError.badRequest('Safe-until has already passed.', 'availableUntil');
+  if (safe - cooked > MAX_HOURS_AFTER_COOKING * 3_600_000) throw ApiError.badRequest('At most 24 hours after cooking.', 'availableUntil');
+  if (!(pickup > now) || pickup > safe) throw ApiError.badRequest('Pickup must end in the future, before safe-until.', 'pickupUntil');
+
+  if (input.kind === 'sale') {
+    if (!(input.price > 0) || !input.originalPrice) throw ApiError.badRequest('A sale needs both prices.', 'price');
+    if (input.price > input.originalPrice * (1 - MIN_SALE_DISCOUNT)) throw ApiError.badRequest('At least 40% off.', 'price');
+  } else if (input.price !== 0) {
+    throw ApiError.badRequest('A donation is free.', 'price');
+  }
+
+  return deps.repos.listings.create(
+    { id: user.id, name: user.businessName || user.name, accountType: user.accountType },
+    {
+      title: input.title,
+      description: input.description,
+      category: 'other',
+      quantity: input.quantity,
+      unit: 'servings',
+      kind: input.kind,
+      price: input.kind === 'sale' ? input.price : 0,
+      originalPrice: input.kind === 'sale' ? input.originalPrice : undefined,
+      location: input.location,
+      area: input.area,
+      fulfilment: 'pickup',
+      availableUntil: new Date(safe).toISOString(),
+      imageUrl: photos[0] as string,
+      foodType: input.foodType,
+      allergens: allergens as Allergen[],
+      temperature: input.temperature,
+      packed: input.packed,
+      cookedAt: new Date(cooked).toISOString(),
+      pickupUntil: new Date(pickup).toISOString(),
+      photos: photos as string[],
+      pickupAddress: input.address,
+    }
+  );
+}
+
+const pickupCode = () => String(randomInt(0, 10_000)).padStart(4, '0');
+
+export async function claimListing(deps: MarketDeps, user: StoredUser, listingId: string, quantity: number): Promise<Claim> {
+  const listing = await deps.repos.listings.findById(listingId);
+  if (!listing) throw ApiError.notFound('That food is no longer listed.');
+  refuse(user, listing.kind === 'donation' ? 'claim_donation' : 'buy_sale');
+  if (listing.ownerId === user.id) throw new ApiError("You can't claim your own food.", 403, undefined, 'wrong_role');
+
+  const nowIso = deps.now().toISOString();
+  // ONE atomic conditional update: active, enough left, not expired.
+  const reserved = await deps.repos.listings.reserve(listing.id, quantity, nowIso);
+  if (!reserved) throw new ApiError('Not that much is left any more.', 409, undefined, 'not_enough_left');
+
+  let claim: Claim;
+  try {
+    claim = await deps.repos.claims.create({
+      listingId: listing.id,
+      listingTitle: listing.title,
+      listingKind: listing.kind,
+      claimantId: user.id,
+      claimantName: user.businessName || user.name,
+      ownerId: listing.ownerId,
+      ownerName: listing.ownerName,
+      area: listing.area,
+      fulfilment: listing.fulfilment,
+      quantity,
+      unit: listing.unit,
+      total: listing.price * quantity,
+      availableUntil: listing.availableUntil,
+      expiresAt: listing.pickupUntil ?? listing.availableUntil,
+      photo: listing.photos?.[0] ?? listing.imageUrl,
+      pickupUntil: listing.pickupUntil ?? listing.availableUntil,
+    });
+  } catch (err) {
+    // The claim was not written: the stock goes back (CLAUDE.md).
+    await deps.repos.listings.release(listing.id, quantity);
+    if (err instanceof ApiError && err.message === DUPLICATE_OPEN_CLAIM) {
+      throw new ApiError(DUPLICATE_OPEN_CLAIM, 409, undefined, 'already_claimed');
+    }
+    throw err;
+  }
+
+  // First come, first served: the reservation is the acceptance. The private
+  // address and the handover code are written in the same guarded update.
+  const [address, owner] = await Promise.all([deps.repos.listings.pickupAddress(listing.id), deps.repos.users.findById(listing.ownerId)]);
+  const accepted = await deps.repos.claims.transition(
+    claim.id,
+    { from: ['pending'], claimantId: user.id },
+    {
+      status: 'accepted',
+      pickupCode: pickupCode(),
+      pickupAddress: address ?? listing.area,
+      pickupLocation: listing.location,
+      ownerPhone: owner?.phone,
+      claimantPhone: user.phone,
+    }
+  );
+  return accepted ?? claim;
+}
+
+/** The business types the code the claimant shows. One guarded update. */
+export async function collect(deps: MarketDeps, owner: StoredUser, claimId: string, code: string): Promise<Claim> {
+  const done = await deps.repos.claims.transition(
+    claimId,
+    { from: ['accepted'], ownerId: owner.id, pickupCode: code },
+    { status: 'collected', collectedAt: deps.now().toISOString() }
+  );
+  if (!done) throw new ApiError("That code doesn't match.", 400, 'code', 'code_wrong');
+  return done;
+}
+
+/** The claimant changes their mind: win the claim's change, then give the stock back. */
+export async function cancelClaim(deps: MarketDeps, claimant: StoredUser, claimId: string): Promise<Claim> {
+  const cancelled = await deps.repos.claims.transition(claimId, { from: ['pending', 'accepted'], claimantId: claimant.id }, { status: 'cancelled' });
+  if (!cancelled) throw new ApiError('That pickup can no longer be cancelled.', 409, undefined, 'not_reserved');
+  await deps.repos.listings.release(cancelled.listingId, cancelled.quantity);
+  return cancelled;
+}
+
+/** What the business sees: never the claimant's code (they type it at handover). */
+export function forOwner(claim: Claim): Claim {
+  const { pickupCode, ...rest } = claim;
+  void pickupCode;
+  return rest as Claim;
+}

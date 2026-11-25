@@ -67,7 +67,10 @@ const userSchema = new Schema(
     fssaiNumber: { type: String, trim: true, match: /^\d{14}$/ },
     verificationNote: String,
     verifiedAt: String,
-    verificationDocUrl: String,
+    verificationDocKey: String,
+    registrationKind: { type: String, enum: ['darpan', 'trust', 'society', 'section8'] },
+    verificationDocType: { type: String, enum: ['application/pdf', 'image/jpeg', 'image/png'] },
+    verificationSubmittedAt: String,
     isAdmin: { type: Boolean, default: false },
     pushTokens: { type: [String], default: [] },
 
@@ -82,6 +85,8 @@ const userSchema = new Schema(
 
 // The admin verification queue asks for exactly this.
 userSchema.index({ verificationStatus: 1, accountType: 1 });
+// Oldest submission first, for the same queue.
+userSchema.index({ verificationStatus: 1, verificationSubmittedAt: 1 });
 
 /* ------------------------------ Food items ------------------------------ */
 
@@ -183,6 +188,16 @@ const listingSchema = new Schema(
     availableUntil: { type: String, required: true, index: true },
     imageUrl: String,
     status: { type: String, enum: LISTING_STATUSES, default: 'active', index: true },
+    foodType: { type: String, enum: ['veg', 'egg', 'nonveg'] },
+    allergens: { type: [String], default: undefined },
+    temperature: { type: String, enum: ['hot', 'chilled', 'room'] },
+    packed: Boolean,
+    cookedAt: String,
+    pickupUntil: String,
+    photos: { type: [String], default: undefined },
+    // Private: copied onto a claim when it is accepted, never returned with
+    // the listing (toListing does not map it).
+    pickupAddress: String,
   },
   { timestamps: { createdAt: true, updatedAt: false }, toJSON }
 );
@@ -233,6 +248,8 @@ const claimSchema = new Schema(
     pickupLocation: { _id: false, lat: Number, lng: Number },
     pickupAddress: String,
     pickupCode: { type: String, match: /^\d{4}$/ },
+    photo: String,
+    pickupUntil: String,
     collectedAt: String,
   },
   { timestamps: true, toJSON }

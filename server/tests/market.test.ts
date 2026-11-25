@@ -1,0 +1,257 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import { createMemoryRepositories } from '../src/db/memory/index.js';
+import { MemoryDocumentStore } from '../src/services/documents/index.js';
+import { MemoryMailer } from '../src/services/email/index.js';
+import { startSession } from '../src/services/sessions.js';
+import type { AccountType, StoredUser } from '../src/types/index.js';
+import { defaultVerificationStatus } from '../src/utils/accounts.js';
+
+/**
+ * Posting and claiming food against the real routes (memory store).
+ * The atomic reserve / release rules are covered at the storage seam in
+ * repositories.test.ts; this proves the routes use them correctly.
+ */
+const HERE = { lat: 28.4089, lng: 77.3178 };
+/** About 6 km north. */
+const SIX_KM_NORTH = { lat: 28.4089 + 0.054, lng: 77.3178 };
+const PNG = `data:image/png;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]).toString('base64')}`;
+const inHours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+
+async function setup() {
+  const repos = createMemoryRepositories();
+  const app = createApp(repos, { mailer: new MemoryMailer(), documents: new MemoryDocumentStore(), photos: new MemoryDocumentStore(), authRateLimit: 10_000, emailRateLimit: 10_000 });
+  const now = () => new Date();
+  async function account(email: string, accountType: AccountType, extra: Partial<StoredUser> = {}) {
+    const user = await repos.users.create({
+      name: email.split('@')[0] ?? email,
+      email,
+      passwordHash: 'x',
+      accountType,
+      businessName: accountType === 'business' ? 'Sharma Dhaba' : undefined,
+      verificationStatus: defaultVerificationStatus(accountType),
+      emailVerified: true,
+      language: 'en',
+      tokenVersion: 0,
+      pushTokens: [],
+      ...extra,
+    });
+    const { body } = await startSession({ repos, now }, user, 'test');
+    return { id: user.id, auth: `Bearer ${body.token}` };
+  }
+  const biz = await account('biz@example.com', 'business', { verificationStatus: 'verified', fssaiNumber: '12345678901234', phone: '+91 98765 43210' });
+  const ngo = await account('ngo@example.com', 'ngo', { verificationStatus: 'verified' });
+  const buyer = await account('buyer@example.com', 'buyer');
+
+  async function photo(auth = biz.auth) {
+    return request(app).post('/v1/media/photo').set('authorization', auth).send({ image: PNG });
+  }
+  async function post(overrides: Record<string, unknown> = {}, auth = biz.auth) {
+    const url = (await photo()).body.url;
+    return request(app)
+      .post('/v1/listings')
+      .set('authorization', auth)
+      .send({
+        kind: 'donation',
+        title: 'Dal and rice',
+        foodType: 'veg',
+        allergens: ['dairy'],
+        temperature: 'hot',
+        packed: false,
+        quantity: 10,
+        price: 0,
+        cookedAt: inHours(-1),
+        availableUntil: inHours(4),
+        pickupUntil: inHours(3),
+        area: 'Sector 15',
+        address: 'Shop 4, Sector 15 market',
+        location: HERE,
+        photos: [url],
+        ...overrides,
+      });
+  }
+  const claim = (auth: string, listingId: string, quantity: number) => request(app).post('/v1/claims').set('authorization', auth).send({ listingId, quantity });
+  return { app, repos, account, biz, ngo, buyer, photo, post, claim };
+}
+
+describe('photos', () => {
+  test('a business uploads a photo; anyone can load it, cached, from the same site', async () => {
+    const t = await setup();
+    const up = await t.photo();
+    assert.equal(up.status, 201, JSON.stringify(up.body));
+    assert.match(up.body.url, /^\/v1\/media\/photos\/[0-9a-f-]{36}\.png$/);
+    const get = await request(t.app).get(up.body.url);
+    assert.equal(get.status, 200);
+    assert.equal(get.headers['content-type'], 'image/png');
+    assert.match(get.headers['cache-control'] ?? '', /immutable/);
+    assert.equal(get.headers['cross-origin-resource-policy'], 'same-site');
+  });
+
+  test('only businesses upload, only real images, and names cannot be guessed into other files', async () => {
+    const t = await setup();
+    assert.equal((await t.photo(t.buyer.auth)).status, 403);
+    const pdf = await request(t.app).post('/v1/media/photo').set('authorization', t.biz.auth).send({ image: `data:image/png;base64,${Buffer.from('%PDF-1.4').toString('base64')}` });
+    assert.equal(pdf.status, 400);
+    assert.equal((await request(t.app).get('/v1/media/photos/..%2F..%2Fsecret')).status, 404);
+  });
+});
+
+describe('posting food', () => {
+  test('a verified business posts a donation; the exact address is never in the listing', async () => {
+    const t = await setup();
+    const res = await t.post();
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.remainingQuantity, 10);
+    assert.equal(res.body.foodType, 'veg');
+    assert.deepEqual(res.body.allergens, ['dairy']);
+    assert.equal(JSON.stringify(res.body).includes('Shop 4'), false);
+    const read = await request(t.app).get(`/v1/listings/${res.body.id}`).set('authorization', t.ngo.auth);
+    assert.equal(JSON.stringify(read.body).includes('Shop 4'), false);
+  });
+
+  test('unverified businesses, sales without FSSAI and everyone else are refused with a reason', async () => {
+    const t = await setup();
+    const fresh = await t.account('new@example.com', 'business');
+    const unverified = await t.post({}, fresh.auth);
+    assert.equal(unverified.status, 403);
+    assert.equal(unverified.body.code, 'not_verified');
+    const noFssai = await t.account('nofssai@example.com', 'business', { verificationStatus: 'verified' });
+    const sale = await t.post({ kind: 'sale', price: 50, originalPrice: 100 }, noFssai.auth);
+    assert.equal(sale.status, 403);
+    assert.equal(sale.body.code, 'no_fssai');
+    const byNgo = await t.post({}, t.ngo.auth);
+    assert.equal(byNgo.status, 403);
+  });
+
+  test('food rules: photos must be ours, 24 h after cooking at most, pickup before safe-until, 40% off for sales', async () => {
+    const t = await setup();
+    assert.equal((await t.post({ photos: [PNG] })).body.field, 'photos', 'no data URIs (rule 11)');
+    assert.equal((await t.post({ photos: [] })).body.field, 'photos');
+    assert.equal((await t.post({ cookedAt: inHours(-21), availableUntil: inHours(4) })).body.field, 'availableUntil');
+    assert.equal((await t.post({ availableUntil: inHours(-0.1) })).body.field, 'availableUntil');
+    assert.equal((await t.post({ pickupUntil: inHours(5) })).body.field, 'pickupUntil');
+    assert.equal((await t.post({ kind: 'sale', price: 70, originalPrice: 100 })).body.field, 'price');
+    assert.equal((await t.post({ kind: 'sale', price: 60, originalPrice: 100 })).status, 201);
+    assert.equal((await t.post({ allergens: ['nuts', 'nuts'] })).body.field, 'allergens');
+  });
+});
+
+describe('finding food', () => {
+  test('nearest first within the radius; a far listing is excluded, not just sorted (3 km vs 8 km)', async () => {
+    const t = await setup();
+    await t.post({ title: 'Near', location: HERE });
+    await t.post({ title: 'Six km away', location: SIX_KM_NORTH });
+    const near = await request(t.app).get(`/v1/listings?lat=${HERE.lat}&lng=${HERE.lng}&radiusKm=3`).set('authorization', t.ngo.auth);
+    assert.deepEqual(near.body.items.map((l: { title: string }) => l.title), ['Near']);
+    const wide = await request(t.app).get(`/v1/listings?lat=${HERE.lat}&lng=${HERE.lng}&radiusKm=8`).set('authorization', t.ngo.auth);
+    assert.deepEqual(wide.body.items.map((l: { title: string }) => l.title), ['Near', 'Six km away']);
+    assert.ok(wide.body.items[1].distanceKm > 5.5 && wide.body.items[1].distanceKm < 6.5);
+    const bad = await request(t.app).get(`/v1/listings?lat=${HERE.lat}&lng=${HERE.lng}&radiusKm=20`).set('authorization', t.ngo.auth);
+    assert.equal(bad.status, 400, 'never more than 14 km');
+  });
+});
+
+describe('the pickup point stays private until a reservation', () => {
+  test('others see the point rounded to about 1 km and distance to 100 m; the owner sees it exact', async () => {
+    const t = await setup();
+    const exact = { lat: 28.40893, lng: 77.31784 };
+    const posted = (await t.post({ location: exact })).body;
+    const query = `lat=${HERE.lat + 0.0123}&lng=${HERE.lng}&radiusKm=8`;
+    const near = (await request(t.app).get(`/v1/listings?${query}`).set('authorization', t.ngo.auth)).body.items[0];
+    assert.deepEqual(near.location, { lat: 28.41, lng: 77.32 });
+    assert.equal(near.distanceKm, Math.round(near.distanceKm * 10) / 10);
+    assert.equal(near.pickupAddress, undefined);
+    const one = (await request(t.app).get(`/v1/listings/${posted.id}?${query}`).set('authorization', t.buyer.auth)).body;
+    assert.deepEqual(one.location, { lat: 28.41, lng: 77.32 });
+    const mine = (await request(t.app).get(`/v1/listings/${posted.id}`).set('authorization', t.biz.auth)).body;
+    assert.deepEqual(mine.location, exact);
+    // The claimant gets the exact point with the claim, for directions.
+    const claim = (await t.claim(t.ngo.auth, posted.id, 1)).body;
+    assert.deepEqual(claim.pickupLocation, exact);
+  });
+});
+
+describe('claiming and handing over', () => {
+  test('a verified NGO claims a donation: accepted at once, with a 4-digit code and the private address', async () => {
+    const t = await setup();
+    const listing = (await t.post()).body;
+    const res = await t.claim(t.ngo.auth, listing.id, 4);
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.status, 'accepted');
+    assert.match(res.body.pickupCode, /^\d{4}$/);
+    assert.equal(res.body.pickupAddress, 'Shop 4, Sector 15 market');
+    assert.equal((await t.repos.listings.findById(listing.id))?.remainingQuantity, 6);
+  });
+
+  test('buyers cannot take donations, unverified NGOs wait for verification, nobody claims their own food', async () => {
+    const t = await setup();
+    const listing = (await t.post()).body;
+    assert.equal((await t.claim(t.buyer.auth, listing.id, 1)).body.code, 'wrong_role');
+    const fresh = await t.account('newngo@example.com', 'ngo');
+    assert.equal((await t.claim(fresh.auth, listing.id, 1)).body.code, 'not_verified');
+    assert.equal((await t.claim(t.biz.auth, listing.id, 1)).status, 403);
+  });
+
+  test('a buyer reserves a sale and pays the listed price at pickup', async () => {
+    const t = await setup();
+    const listing = (await t.post({ kind: 'sale', price: 60, originalPrice: 150 })).body;
+    const res = await t.claim(t.buyer.auth, listing.id, 3);
+    assert.equal(res.status, 201);
+    assert.equal(res.body.total, 180);
+  });
+
+  test('more than is left: 409; a second open claim: 409 and the stock goes back', async () => {
+    const t = await setup();
+    const listing = (await t.post({ quantity: 5 })).body;
+    assert.equal((await t.claim(t.ngo.auth, listing.id, 6)).body.code, 'not_enough_left');
+    assert.equal((await t.claim(t.ngo.auth, listing.id, 2)).status, 201);
+    const again = await t.claim(t.ngo.auth, listing.id, 1);
+    assert.equal(again.status, 409);
+    assert.equal(again.body.code, 'already_claimed');
+    assert.equal((await t.repos.listings.findById(listing.id))?.remainingQuantity, 3, 'the failed claim gave its stock back');
+  });
+
+  test('two NGOs race for the last servings: exactly one wins', async () => {
+    const t = await setup();
+    const other = await t.account('ngo2@example.com', 'ngo', { verificationStatus: 'verified' });
+    const listing = (await t.post({ quantity: 3 })).body;
+    const results = await Promise.all([t.claim(t.ngo.auth, listing.id, 3), t.claim(other.auth, listing.id, 3)]);
+    assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+  });
+
+  test('the business never sees the code; the right code completes the handover, a wrong one does not', async () => {
+    const t = await setup();
+    const listing = (await t.post()).body;
+    const made = (await t.claim(t.ngo.auth, listing.id, 2)).body;
+    const incoming = await request(t.app).get('/v1/claims/incoming').set('authorization', t.biz.auth);
+    assert.equal(incoming.body.items.length, 1);
+    assert.equal(incoming.body.items[0].pickupCode, undefined);
+    const wrongCode = made.pickupCode === '0000' ? '1111' : '0000';
+    const wrong = await request(t.app).post(`/v1/claims/${made.id}/collect`).set('authorization', t.biz.auth).send({ code: wrongCode });
+    assert.equal(wrong.body.code, 'code_wrong');
+    const notOwner = await request(t.app).post(`/v1/claims/${made.id}/collect`).set('authorization', t.buyer.auth).send({ code: made.pickupCode });
+    assert.equal(notOwner.status, 400, 'only the business can confirm');
+    const right = await request(t.app).post(`/v1/claims/${made.id}/collect`).set('authorization', t.biz.auth).send({ code: made.pickupCode });
+    assert.equal(right.status, 200);
+    assert.equal(right.body.status, 'collected');
+    assert.equal(right.body.pickupCode, undefined);
+  });
+
+  test('cancelling gives the stock back exactly once', async () => {
+    const t = await setup();
+    const listing = (await t.post({ quantity: 5 })).body;
+    const made = (await t.claim(t.ngo.auth, listing.id, 5)).body;
+    assert.equal((await t.repos.listings.findById(listing.id))?.status, 'reserved');
+    const first = await request(t.app).post(`/v1/claims/${made.id}/cancel`).set('authorization', t.ngo.auth);
+    assert.equal(first.status, 200);
+    const second = await request(t.app).post(`/v1/claims/${made.id}/cancel`).set('authorization', t.ngo.auth);
+    assert.equal(second.status, 409);
+    const after = await t.repos.listings.findById(listing.id);
+    assert.equal(after?.remainingQuantity, 5);
+    assert.equal(after?.status, 'active');
+    const mine = await request(t.app).get('/v1/claims/mine').set('authorization', t.ngo.auth);
+    assert.equal(mine.body.items[0].status, 'cancelled');
+  });
+});

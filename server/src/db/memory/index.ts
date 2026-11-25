@@ -41,6 +41,8 @@ const OPEN: ClaimStatus[] = ['pending', 'accepted'];
 
 export function createMemoryRepositories(): Repositories {
   const users = new Map<string, StoredUser>();
+  /** Listing id -> private pickup address (never part of a Listing). */
+  const addresses = new Map<string, string>();
   const food = new Map<string, FoodItem>();
   const activity: ActivityEvent[] = [];
 
@@ -126,6 +128,48 @@ export function createMemoryRepositories(): Repositories {
       if (isAdmin) existing.isAdmin = true;
       else delete existing.isAdmin;
       return clone(existing);
+    },
+
+    async submitVerification(id, input) {
+      const existing = users.get(id);
+      if (!existing) return null;
+      if (existing.accountType === 'buyer') return null;
+      if (existing.verificationStatus !== 'unverified' && existing.verificationStatus !== 'rejected') return null;
+      const next: StoredUser = {
+        ...existing,
+        verificationStatus: 'pending',
+        verificationDocKey: input.verificationDocKey,
+        verificationDocType: input.verificationDocType,
+        verificationSubmittedAt: input.submittedAt,
+      };
+      if (input.fssaiNumber !== undefined) next.fssaiNumber = input.fssaiNumber;
+      if (input.registrationId !== undefined) next.registrationId = input.registrationId;
+      if (input.registrationKind !== undefined) next.registrationKind = input.registrationKind;
+      delete next.verificationNote;
+      users.set(id, next);
+      return clone(next);
+    },
+
+    async decideVerification(id, decision) {
+      const existing = users.get(id);
+      if (!existing || existing.verificationStatus !== 'pending') return null;
+      const next: StoredUser = { ...existing, verificationStatus: decision.status };
+      if (decision.status === 'verified') {
+        next.verifiedAt = decision.at;
+        delete next.verificationNote;
+      } else {
+        next.verificationNote = decision.note;
+      }
+      users.set(id, next);
+      return clone(next);
+    },
+
+    async listPendingVerification(limit) {
+      return [...users.values()]
+        .filter((u) => u.verificationStatus === 'pending')
+        .sort((a, b) => (a.verificationSubmittedAt ?? '').localeCompare(b.verificationSubmittedAt ?? ''))
+        .slice(0, limit)
+        .map(clone);
     },
 
     async verifyViaGoogle(id) {
@@ -346,8 +390,10 @@ export function createMemoryRepositories(): Repositories {
     },
 
     async create(owner, input) {
+      // The address is private: kept apart so no read can return it.
+      const { pickupAddress, ...rest } = clone(input);
       const listing: Listing = {
-        ...clone(input),
+        ...rest,
         id: randomUUID(),
         ownerId: owner.id,
         ownerName: owner.name,
@@ -357,7 +403,12 @@ export function createMemoryRepositories(): Repositories {
         createdAt: new Date().toISOString(),
       };
       listings.set(listing.id, listing);
+      if (pickupAddress) addresses.set(listing.id, pickupAddress);
       return clone(listing);
+    },
+
+    async pickupAddress(id) {
+      return addresses.get(id) ?? null;
     },
 
     async removeForOwner(ownerId, id) {

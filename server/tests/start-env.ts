@@ -18,6 +18,9 @@ export function startWith(vars: Record<string, string>) {
     EMAIL_SENDER: '',
     ACS_CONNECTION_STRING: '',
     TRUST_PROXY: '',
+    DOCUMENTS_PROVIDER: '',
+    DOCUMENTS_ACCOUNT_URL: '',
+    DOCUMENTS_CONTAINER: '',
   };
   return spawnSync(
     process.execPath,
@@ -41,4 +44,6 @@ export const PRODUCTION = {
   EMAIL_PROVIDER: 'acs',
   EMAIL_SENDER: 'DoNotReply@annapurna.my.id',
   ACS_CONNECTION_STRING: 'endpoint=https://annapurna-comms.example/;accesskey=TOP-SECRET-KEY',
+  DOCUMENTS_PROVIDER: 'azure',
+  DOCUMENTS_ACCOUNT_URL: 'https://annapurnadocs.blob.core.windows.net',
 };

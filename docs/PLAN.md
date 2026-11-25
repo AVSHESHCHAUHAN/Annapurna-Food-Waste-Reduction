@@ -258,9 +258,11 @@ checks). Phase 1 steps, one pull request each:
 |---|---|---|
 | 1.1 | Server: email codes, password reset, revocable sessions | Done (#4) |
 | 1.2 | Server: roles for the new plan (buyer / business / NGO; admin never self-registered) | Done (#5) |
-| 1.3 | Server online (Azure App Service) + Azure Communication Services Email | In progress: domain ✓, `app.annapurna.my.id` ✓, email domain verified + connected ✓, server code in review; App Service, deploy sign-in and `api.annapurna.my.id` next |
-| 1.4 | Web: sign-up, code, login, reset screens (EN/HI), wired to the live server | In review (#7); merge once `api.annapurna.my.id` is live |
-| 1.5 | Business/NGO documents + admin approval queue | |
+| 1.3 | Server online (Azure App Service) + Azure Communication Services Email | Done (#6): live at `api.annapurna.my.id`, database `annapurna`, real sign-up and reset tested |
+| 1.4 | Web: sign-up, code, login, reset screens (EN/HI), wired to the live server | Done (#7) |
+| 1.5 | Business/NGO documents + admin approval queue | In review (#8) |
+| 2–4 (first version) | Post, find, claim/reserve, hand over with a code; food photos; dashboards; pricing page | Built 2026-11-24 for the partner demo; PR after #8 |
+| | *Decided 2026-11-24:* NGOs without an NGO Darpan ID verify with their trust / society / Section 8 number + certificate (checked by hand). They get **2 free donations, then a fee**; stored as `registrationKind`, enforced with claims in phase 4 (price and payment provider decided then) | |
 | 1.6 | Terms, privacy, delete account; Google sign-in if wanted | |
 
 After launch: v2 (volunteers, two-point OTP, ratings, event mode, needs,

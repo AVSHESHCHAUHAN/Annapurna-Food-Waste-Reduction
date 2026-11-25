@@ -40,7 +40,7 @@ export class LogMailer implements Mailer {
 }
 
 /** Builds the message for one kind of email in the account's language. */
-export function composeEmail(kind: EmailKind, to: string, language: Language, code = ''): EmailMessage {
+export function composeEmail(kind: EmailKind, to: string, language: Language, value = ''): EmailMessage {
   const template = TEMPLATES[language][kind];
-  return { to: to.trim().toLowerCase(), subject: template.subject, text: template.text(code) };
+  return { to: to.trim().toLowerCase(), subject: template.subject, text: template.text(value) };
 }

@@ -10,7 +10,8 @@
    text pair (≥ 4.5:1) and every border / icon / food mark (≥ 3:1), in both
    themes. Change a value only after re-measuring.
    ------------------------------------------------------------------------- */
-:root {
+:root,
+[data-theme="light"] {
   --bg: #f8faf8;
   --card: #ffffff;
   --muted: #f1f5f1;
@@ -37,6 +38,19 @@
   --nonveg: #7c2d12;
   /* The logo is drawn for white; it sits on a white tile in both themes. */
   --logo-tile: #ffffff;
+  /* Home page band: the same deep green in both themes (contrast 7:1+). */
+  --hero: #0f3d22;
+  --on-hero: #ffffff;
+  --on-hero-muted: #d1fae5;
+  --hero-accent: #fcd34d;
+  /* Darkens a photo under white text (film cover). The text sits where the
+     scrim is at least 70% opaque: white text stays above 7:1 even over a
+     pure-white part of the photo (measured). */
+  --scrim: #04140a;
+  /* QR codes: black on white in both themes. Scanners expect dark modules
+     on a light background; light-on-dark fails on some phones. */
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
 }
 
 [data-theme="dark"] {
@@ -65,6 +79,161 @@
   --veg: #4ade80;
   --nonveg: #f0a27a;
   --logo-tile: #ffffff;
+  --hero: #0a2a17;
+  --on-hero: #ffffff;
+  --on-hero-muted: #d1fae5;
+  --hero-accent: #fcd34d;
+  --scrim: #04140a;
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
+}
+
+/* ---------------------------------------------------------------------------
+   Colour themes (chosen in Settings). Each is a complete token set. Food
+   marks and donation/sale colours keep their meaning in every theme (veg is
+   always green). Every pair a screen uses is measured in
+   src/theme/contrast.test.ts: text 4.5:1, borders/icons 3:1.
+   ------------------------------------------------------------------------- */
+[data-theme="ocean"] {
+  --bg: #f5f8fc;
+  --card: #ffffff;
+  --muted: #edf2f9;
+  --border: #dbe3ee;
+  --border-strong: #64748b;
+  --text: #0f1c2e;
+  --text-2: #475569;
+  --primary: #1d4ed8;
+  --on-primary: #ffffff;
+  --primary-soft: #dbeafe;
+  --primary-ink: #1e3a8a;
+  --saffron: #c2410c;
+  --on-saffron: #ffffff;
+  --danger: #b91c1c;
+  --donate: #166534;
+  --donate-soft: #dcfce7;
+  --sale: #9a3412;
+  --sale-soft: #ffedd5;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
+  --urgent: #991b1b;
+  --urgent-soft: #fee2e2;
+  --veg: #15803d;
+  --nonveg: #7c2d12;
+  --logo-tile: #ffffff;
+  --hero: #0c2d5e;
+  --on-hero: #ffffff;
+  --on-hero-muted: #dbeafe;
+  --hero-accent: #fcd34d;
+  --scrim: #04101f;
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
+}
+
+[data-theme="saffron"] {
+  --bg: #fdf8f3;
+  --card: #ffffff;
+  --muted: #f8eee4;
+  --border: #ebdfd2;
+  --border-strong: #7d7064;
+  --text: #221a14;
+  --text-2: #62554a;
+  --primary: #c2410c;
+  --on-primary: #ffffff;
+  --primary-soft: #ffedd5;
+  --primary-ink: #7c2d12;
+  --saffron: #b45309;
+  --on-saffron: #ffffff;
+  --danger: #b91c1c;
+  --donate: #166534;
+  --donate-soft: #dcfce7;
+  --sale: #9a3412;
+  --sale-soft: #fde7d3;
+  --warn: #854d0e;
+  --warn-soft: #fef3c7;
+  --urgent: #991b1b;
+  --urgent-soft: #fee2e2;
+  --veg: #15803d;
+  --nonveg: #7c2d12;
+  --logo-tile: #ffffff;
+  --hero: #5a1f05;
+  --on-hero: #ffffff;
+  --on-hero-muted: #ffedd5;
+  --hero-accent: #fcd34d;
+  --scrim: #1a0902;
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
+}
+
+[data-theme="royal"] {
+  --bg: #f8f7fc;
+  --card: #ffffff;
+  --muted: #f1eef9;
+  --border: #e2ddef;
+  --border-strong: #716b86;
+  --text: #1b1530;
+  --text-2: #57506e;
+  --primary: #6d28d9;
+  --on-primary: #ffffff;
+  --primary-soft: #ede9fe;
+  --primary-ink: #4c1d95;
+  --saffron: #c2410c;
+  --on-saffron: #ffffff;
+  --danger: #b91c1c;
+  --donate: #166534;
+  --donate-soft: #dcfce7;
+  --sale: #9a3412;
+  --sale-soft: #ffedd5;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
+  --urgent: #991b1b;
+  --urgent-soft: #fee2e2;
+  --veg: #15803d;
+  --nonveg: #7c2d12;
+  --logo-tile: #ffffff;
+  --hero: #2e1065;
+  --on-hero: #ffffff;
+  --on-hero-muted: #ede9fe;
+  --hero-accent: #fcd34d;
+  --scrim: #0d0420;
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
+}
+
+/* Dark, with blue. Buttons are LIGHT blue with dark text: dark text on a
+   dark-blue button is exactly what must never happen. */
+[data-theme="midnight"] {
+  --bg: #0a1020;
+  --card: #111a2e;
+  --muted: #17223a;
+  --border: #22304d;
+  --border-strong: #63718d;
+  --text: #eef2fb;
+  --text-2: #a7b2c9;
+  --primary: #60a5fa;
+  --on-primary: #06122a;
+  --primary-soft: #13233f;
+  --primary-ink: #93c5fd;
+  --saffron: #fb923c;
+  --on-saffron: #1c0a02;
+  --danger: #f87171;
+  --donate: #86efac;
+  --donate-soft: #0f2416;
+  --sale: #fdba74;
+  --sale-soft: #2a1608;
+  --warn: #fcd34d;
+  --warn-soft: #261c05;
+  --urgent: #fca5a5;
+  --urgent-soft: #2a0e0e;
+  --veg: #4ade80;
+  --nonveg: #f0a27a;
+  --logo-tile: #ffffff;
+  --hero: #0b1a3a;
+  --on-hero: #ffffff;
+  --on-hero-muted: #dbeafe;
+  --hero-accent: #fcd34d;
+  --scrim: #020611;
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
 }
 
 /* Remove Tailwind's default palette so `bg-red-500` and friends do not
@@ -99,6 +268,13 @@
   --color-veg: var(--veg);
   --color-nonveg: var(--nonveg);
   --color-logo-tile: var(--logo-tile);
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
+  --color-on-hero-muted: var(--on-hero-muted);
+  --color-hero-accent: var(--hero-accent);
+  --color-scrim: var(--scrim);
+  --color-qr-bg: var(--qr-bg);
+  --color-qr-ink: var(--qr-ink);
 }
 
 @theme {
@@ -117,6 +293,8 @@
   --text-title--line-height: 1.4;
   --text-h2: 1.375rem;
   --text-h2--line-height: 1.35;
+  --text-display: clamp(2.5rem, 9vw, 4rem);
+  --text-display--line-height: 1.05;
   --text-h1: 1.75rem;
   --text-h1--line-height: 1.3;
 
@@ -156,4 +334,12 @@
 
 @utility safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* A sideways strip of choices (filters on phones): scrolls, no bar drawn. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

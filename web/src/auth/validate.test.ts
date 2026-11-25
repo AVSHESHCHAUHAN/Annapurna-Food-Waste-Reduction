@@ -54,3 +54,40 @@ describe('fixing a field clears its error', () => {
     expect(clearField('name')(errors)).toBe(errors);
   });
 });
+
+describe('verification rules match the server', () => {
+  it('a business needs 14 digits (spaces fine) and a PDF/JPG/PNG up to 3 MB', async () => {
+    const { validateVerification } = await import('./validate');
+    const pdf = { type: 'application/pdf', size: 200_000 };
+    expect(validateVerification({ accountType: 'business', number: '1234 5678 9012 34', file: pdf })).toEqual({});
+    expect(validateVerification({ accountType: 'business', number: '123', file: pdf }).fssaiNumber).toBe('fssaiInvalid');
+    expect(validateVerification({ accountType: 'business', number: '12345678901234', file: null }).document).toBe('documentMissing');
+    expect(validateVerification({ accountType: 'business', number: '12345678901234', file: { type: 'application/zip', size: 10 } }).document).toBe('documentType');
+    expect(validateVerification({ accountType: 'business', number: '12345678901234', file: { type: 'image/png', size: 3 * 1024 * 1024 + 1 } }).document).toBe('documentTooLarge');
+  });
+
+  it('an NGO needs a Darpan ID like DL/2017/0123456 (any case)', async () => {
+    const { validateVerification, normaliseDarpan } = await import('./validate');
+    const jpg = { type: 'image/jpeg', size: 10 };
+    expect(validateVerification({ accountType: 'ngo', number: 'dl/2017/0123456', file: jpg })).toEqual({});
+    expect(normaliseDarpan(' dl/2017/0123456 ')).toBe('DL/2017/0123456');
+    expect(validateVerification({ accountType: 'ngo', number: '12345678901234', file: jpg }).registrationId).toBe('darpanInvalid');
+  });
+
+  it('a rejection needs a real reason', async () => {
+    const { validateReason } = await import('./validate');
+    expect(validateReason('  no ').reason).toBe('reasonShort');
+    expect(validateReason('The licence photo is blurred.')).toEqual({});
+  });
+});
+
+describe('NGOs without a Darpan ID', () => {
+  it('use the registration number from the certificate', async () => {
+    const { validateVerification, normaliseRegistration } = await import('./validate');
+    const pdf = { type: 'application/pdf', size: 10 };
+    expect(validateVerification({ accountType: 'ngo', registrationKind: 'trust', number: 'iv-123 / 2015', file: pdf })).toEqual({});
+    expect(normaliseRegistration('  iv-123   / 2015 ')).toBe('IV-123 / 2015');
+    expect(validateVerification({ accountType: 'ngo', registrationKind: 'society', number: '#', file: pdf }).registrationId).toBe('registrationInvalid');
+    expect(validateVerification({ accountType: 'ngo', registrationKind: 'darpan', number: 'IV-123/2015', file: pdf }).registrationId).toBe('darpanInvalid');
+  });
+});

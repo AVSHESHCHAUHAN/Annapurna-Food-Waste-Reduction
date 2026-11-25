@@ -19,6 +19,13 @@ describe('server errors become translatable codes', () => {
     expect(toAuthError(status, body).code).toBe(code);
   });
 
+  it("keeps the server's own code, so a screen can say more", () => {
+    const err = toAuthError(400, { code: 'fssai_invalid', field: 'fssaiNumber' });
+    expect(err.code).toBe('invalid');
+    expect(err.serverCode).toBe('fssai_invalid');
+    expect(toAuthError(403, { code: 'not_admin' }).serverCode).toBe('not_admin');
+  });
+
   it('keeps the field the server pointed at', () => {
     expect(toAuthError(400, { field: 'businessName' }).field).toBe('businessName');
   });

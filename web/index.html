@@ -17,9 +17,9 @@
       (function () {
         var saved = null;
         try { saved = window.localStorage.getItem('annapurna.theme'); } catch (e) {}
-        var dark = saved === 'dark' ||
-          (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var themes = ['light', 'dark', 'ocean', 'saffron', 'royal', 'midnight'];
+        document.documentElement.dataset.theme = themes.indexOf(saved) >= 0 ? saved :
+          window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       })();
     </script>
   </head>

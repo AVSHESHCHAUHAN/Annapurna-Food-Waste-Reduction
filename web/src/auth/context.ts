@@ -9,6 +9,7 @@ export type AuthState = {
   user: User | null;
   /** After sign-up, log-in or reset: the server answered with a session. */
   signedIn(session: AuthSession): void;
+  updateUser(user: User): void;
   /** Throws if the server could not be told: the person stays signed in. */
   logOut(): Promise<void>;
   logOutEverywhere(): Promise<void>;

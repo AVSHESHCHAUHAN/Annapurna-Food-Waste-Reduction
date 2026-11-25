@@ -5,17 +5,40 @@ type Body = { message?: string; code?: string; field?: string };
 
 /** Maps a failed response to something a screen can translate. */
 export function toAuthError(status: number, body: Body): AuthError {
+  const error = baseError(status, body);
+  return body.code ? new AuthError(error.code, error.field, body.code) : error;
+}
+
+function baseError(status: number, body: Body): AuthError {
   if (status === 429) return new AuthError('tooMany');
   if (body.code === 'email_unverified') return new AuthError('emailUnverified');
   if (body.code === 'code_invalid') return new AuthError('codeInvalid', 'code');
   if (status === 401) return new AuthError(body.field === 'password' ? 'wrongPassword' : 'signedOut');
   // 403 without a known code means our setup is wrong (e.g. an origin the
   // server does not know): not something the person can fix.
-  if (status >= 400 && status < 500 && status !== 403) return new AuthError('invalid', body.field);
+  if (status >= 400 && status < 500 && (status !== 403 || body.code)) return new AuthError('invalid', body.field);
   return new AuthError('server');
 }
 
 type Options = { method?: 'GET' | 'POST' | 'PATCH'; body?: unknown; token?: string };
+
+/** A file from our server (admin document download). */
+export async function requestFile(path: string, token: string): Promise<Blob> {
+  let res: Response;
+  try {
+    res = await fetch(`${ENV.API_URL}${path}`, { credentials: 'include', headers: { authorization: `Bearer ${token}` } });
+  } catch {
+    throw new AuthError('network');
+  }
+  if (res.ok) return res.blob();
+  let data: Body = {};
+  try {
+    data = (await res.json()) as Body;
+  } catch {
+    data = {};
+  }
+  throw toAuthError(res.status, data);
+}
 
 /** One request to our server. Screens never call this: they use services/api/*. */
 export async function request<T>(path: string, { method = 'POST', body, token }: Options = {}): Promise<T> {

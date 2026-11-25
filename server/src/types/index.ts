@@ -29,6 +29,11 @@ export type Language = 'en' | 'hi';
  * A household has nothing to verify, so it starts `verified`. A business or
  * NGO starts `unverified` and cannot list food until an admin approves it.
  */
+/** The document types accepted for verification, checked by content. */
+export type RegistrationKind = 'darpan' | 'trust' | 'society' | 'section8';
+
+export type DocumentType = 'application/pdf' | 'image/jpeg' | 'image/png';
+
 export type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
 
 export type User = {
@@ -46,7 +51,17 @@ export type User = {
   /** Why an application was rejected, shown to the applicant. */
   verificationNote?: string;
   verifiedAt?: string;
-  verificationDocUrl?: string;
+  /** Where the uploaded licence/registration document is kept (a private
+   *  storage key, never a public URL). Only the server and admins read it. */
+  verificationDocKey?: string;
+  /** How an NGO proved itself: its NGO Darpan ID, or (no Darpan ID) the
+   *  registration number of its trust, society or Section 8 company. NGOs
+   *  without a Darpan ID get 2 free donations, then pay (decided 2026-11-24;
+   *  enforced when claims are built, phase 4). */
+  registrationKind?: RegistrationKind;
+  verificationDocType?: DocumentType;
+  /** When the applicant last sent their details for checking. */
+  verificationSubmittedAt?: string;
   isAdmin?: boolean;
   /** True once the person has entered a code sent to this address. Until
    *  then the account cannot sign in. */
@@ -115,6 +130,9 @@ export type ActivityEvent = {
 export type Coordinates = { lat: number; lng: number };
 
 export type ListingKind = 'donation' | 'sale';
+export type FoodType = 'veg' | 'egg' | 'nonveg';
+export type Allergen = 'nuts' | 'dairy' | 'gluten' | 'soy' | 'seafood';
+export type Temperature = 'hot' | 'chilled' | 'room';
 export type Fulfilment = 'pickup' | 'delivery' | 'both';
 export type ListingStatus = 'active' | 'reserved' | 'collected' | 'expired';
 
@@ -141,6 +159,18 @@ export type Listing = {
   imageUrl?: string;
   status: ListingStatus;
   createdAt: string;
+  /* Cooked-food details (phase 2, 2026-11-24). Optional so older records
+     still read. The exact pickup address is NOT here: listings are public,
+     the address goes only onto a claim (see ListingRepository.pickupAddress). */
+  foodType?: FoodType;
+  allergens?: Allergen[];
+  temperature?: Temperature;
+  /** Packed by the business, or the receiver brings containers. */
+  packed?: boolean;
+  cookedAt?: string;
+  pickupUntil?: string;
+  /** Our own photo URLs (/v1/media/photos/…), never data URIs (rule 11). */
+  photos?: string[];
 };
 
 /** Distance belongs to the viewer, not the listing — added per request. */
@@ -176,6 +206,9 @@ export type Claim = {
   collectedAt?: string;
   createdAt: string;
   updatedAt: string;
+  /** The listing's first photo and pickup deadline, copied at claim time. */
+  photo?: string;
+  pickupUntil?: string;
 };
 
 /**

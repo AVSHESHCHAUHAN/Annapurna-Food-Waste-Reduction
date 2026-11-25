@@ -1,0 +1,111 @@
+/**
+ * Marketplace against a REAL server (not test data): a business posts food
+ * with a photo, a buyer finds and reserves it, the business confirms the
+ * handover with the buyer's code. 8 checks.
+ *
+ *   cd server && EMAIL_PROVIDER=log DOCUMENTS_PROVIDER=memory ADMIN_EMAILS=boss@example.com \
+ *     npm run dev > /tmp/annapurna-server.log 2>&1
+ *   cd web && VITE_API_URL=http://localhost:4000 npm run build && npm run preview
+ *   SERVER_LOG=/tmp/annapurna-server.log node scripts/verify-market-live.cjs [screenshot-dir]
+ *
+ * Restart the server between runs.
+ */
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const OUT = process.argv[2] || path.join(process.cwd(), 'verify-output');
+fs.mkdirSync(OUT, { recursive: true });
+const LOG = process.env.SERVER_LOG || '/tmp/annapurna-server.log';
+const BASE = (process.env.VERIFY_URL || 'http://localhost:8900').replace(/\/$/, '');
+const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok, d });
+const lastCode = (email) => { const parts = fs.readFileSync(LOG, 'utf8').split(`[email to ${email}]`); const m = parts[parts.length - 1].match(/\b(\d{6})\b/); return parts.length > 1 && m ? m[1] : null; };
+const GEO = { latitude: 28.4089, longitude: 77.3178 };
+// A real 40x30 PNG (red), so the phone-side shrink has something to draw.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAALElEQVR4nO3NMQ0AAAgDsPnBCP4/3CADjib9m+k6EbFYLBaLxWKxWCwW/40XVl8Um9lhDlgAAAAASUVORK5CYII=', 'base64');
+
+async function phone(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'en-IN', geolocation: GEO, permissions: ['geolocation'] });
+  const page = await ctx.newPage(); page.errors = [];
+  page.on('pageerror', e => page.errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error' && !/status of 4\d\d/.test(m.text())) page.errors.push(m.text()); });
+  await page.goto(BASE + '/'); await page.waitForURL('**/language'); await page.locator('main button').last().click();
+  return page;
+}
+async function signUp(page, { type, name, business, email }) {
+  await page.goto(BASE + '/signup');
+  if (type) await page.getByLabel(type).check();
+  await page.getByLabel('Your name').fill(name);
+  if (business) await page.getByLabel('Business name').fill(business);
+  await page.getByLabel('Email').fill(email); await page.getByLabel('Password', { exact: true }).fill('longenough1');
+  await page.getByRole('button', { name: 'Create account' }).click(); await page.waitForURL('**/verify'); await page.waitForTimeout(300);
+  await page.getByLabel('6-digit code').fill(lastCode(email)); await page.getByRole('button', { name: 'Confirm' }).click();
+}
+(async () => {
+  const browser = await chromium.launch();
+  const biz = await phone(browser);
+  await signUp(biz, { type: 'Share food as a business', name: 'Ramesh', business: 'Sharma Dhaba', email: 'boss@example.com' });
+  await biz.waitForURL('**/dashboard');
+  check('Business lands on its dashboard', true);
+  await biz.goto(BASE + '/get-verified'); await biz.getByLabel('FSSAI licence number (14 digits)').fill('12345678901234');
+  await biz.locator('#document').setInputFiles({ name: 'l.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 licence') });
+  await biz.getByRole('button', { name: 'Send for checking' }).click(); await biz.waitForURL('**/account');
+  await biz.getByRole('link', { name: 'Review applications' }).click(); await biz.getByRole('heading', { name: 'Sharma Dhaba' }).waitFor();
+  await biz.getByRole('button', { name: 'Approve' }).click(); await biz.getByText('Sharma Dhaba is verified.').waitFor();
+  check('Verified through the real admin queue', true);
+  await biz.goto(BASE + '/post'); await biz.getByLabel('Sale').check();
+  await biz.getByLabel('What food is it?').fill('Veg thali boxes');
+  await biz.locator('#post-photos').setInputFiles({ name: 'food.png', mimeType: 'image/png', buffer: PNG });
+  await biz.locator('img[src^="data:image/jpeg"]').first().waitFor();
+  await biz.getByLabel('How many servings?').fill('6');
+  await biz.getByLabel('Original price per serving (₹)').fill('150'); await biz.getByLabel('Your price per serving (₹)').fill('70');
+  await biz.getByLabel('Area').fill('Sector 15, Faridabad'); await biz.getByLabel('Full pickup address').fill('Shop 4, Sector 15 market');
+  for (const box of await biz.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
+  await biz.getByRole('button', { name: 'Post food' }).click(); await biz.waitForURL('**/dashboard?posted=1');
+  await biz.getByText('Veg thali boxes').waitFor({ timeout: 8000 });
+  const photoOk = await biz.locator('img[src*="/v1/media/photos/"]').first().evaluate((img) => img.complete && img.naturalWidth > 0).catch(() => false);
+  check('Posted to the real server; the photo is served by the server', photoOk);
+  // Buyer
+  const buyer = await phone(browser);
+  await signUp(buyer, { name: 'Priya', email: 'priya@example.com' });
+  await buyer.waitForURL('**/discover'); await buyer.getByText('Veg thali boxes').waitFor({ timeout: 8000 });
+  check('Buyer finds it nearby on the real server', true);
+  await buyer.getByText('Veg thali boxes').click(); await buyer.waitForURL('**/listing/**');
+  check('Exact address hidden before reserving', !(await buyer.getByText('Shop 4, Sector 15 market').count()));
+  await buyer.getByRole('button', { name: 'More' }).click();
+  await buyer.getByRole('button', { name: /Reserve 2 servings/ }).click(); await buyer.waitForURL('**/orders?new=**');
+  await buyer.getByRole('link', { name: 'Get directions' }).waitFor({ timeout: 8000 });
+  const code = (await buyer.locator('p.tracking-\\[0\\.3em\\]').first().innerText()).trim();
+  check('Reserved: the buyer gets a code, the address and directions', /^\d{4}$/.test(code) && await buyer.getByText('Shop 4, Sector 15 market').isVisible(), code);
+  await buyer.screenshot({ path: OUT + '/live-buyer-code.png', fullPage: true });
+  // Business confirms
+  await biz.goto(BASE + '/orders'); await biz.getByText('Priya').waitFor({ timeout: 8000 });
+  await biz.locator('input[inputmode=numeric]').first().fill(code); await biz.getByRole('button', { name: 'Confirm handover' }).click();
+  await biz.getByText('Handed over').waitFor({ timeout: 8000 });
+  await biz.goto(BASE + '/dashboard'); await biz.getByText('₹126', { exact: true }).waitFor({ timeout: 8000 }).catch(() => {});
+  check('Handover confirmed with the code; earnings after the 10% fee (2 x ₹70 = ₹140 -> ₹126)', await biz.getByText('₹126', { exact: true }).isVisible());
+  await biz.screenshot({ path: OUT + '/live-dashboard.png', fullPage: true });
+  // The buyer, after the handover: a one-time thank-you with an optional ask
+  await buyer.goto(BASE + '/orders');
+  const thanks = buyer.getByRole('dialog', { name: 'Enjoy your food!' });
+  const shown = await thanks.waitFor({ timeout: 8000 }).then(() => true, () => false);
+  await buyer.screenshot({ path: OUT + '/live-thanks.png' });
+  if (shown) await thanks.getByRole('button', { name: 'Not now' }).click();
+  await buyer.reload(); await buyer.getByText('Veg thali boxes').first().waitFor({ timeout: 8000 });
+  await buyer.waitForTimeout(500);
+  const again = await buyer.getByRole('dialog').count();
+  const saved = await buyer.evaluate(() => localStorage.getItem('annapurna.thanked'));
+  check('After the handover the buyer is thanked once (and not again after "Not now")', shown && again === 0, JSON.stringify({ shown, again, saved }));
+  await buyer.goto(BASE + '/support?amount=50');
+  await buyer.waitForTimeout(800);
+  // With no QR file and no bank details set up (this local server), the page
+  // says they are coming rather than showing an amount with nowhere to pay.
+  const chosenShown = await buyer.getByText('You chose ₹50.', { exact: false }).isVisible();
+  const comingSoon = await buyer.getByText('will appear here soon', { exact: false }).isVisible();
+  check('Support page: the amount chosen, or "coming soon" while no payment details are set up', chosenShown || comingSoon, (await buyer.locator('main').innerText()).replace(/\s+/g, ' '));
+  check('No script errors', !biz.errors.length && !buyer.errors.length, [...biz.errors, ...buyer.errors].join(' | '));
+  await browser.close();
+  for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.n}${r.ok ? '' : '\n      ' + r.d}`);
+  const passed = results.filter(r => r.ok).length;
+  console.log(`\n${passed}/${results.length} passed`);
+  if (passed !== results.length) process.exitCode = 1;
+})().catch(e => { console.error(e); process.exit(1); });

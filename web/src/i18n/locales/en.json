@@ -4,16 +4,36 @@
     "tagline": "Save food, feed people"
   },
   "home": {
-    "heroTitle": "Extra food, shared before it goes to waste",
-    "heroBody": "Restaurants, hostels, caterers and event halls post the food they have left over. Verified NGOs collect donations for free, and anyone nearby can buy surplus food at a discount.",
+    "eyebrow": "Food rescue for India",
+    "heroLine1": "Extra food.",
+    "heroLine2": "Not wasted.",
+    "heroBody": "Restaurants, hostels and caterers share what's left. Verified NGOs collect it free, and anyone nearby can buy it for less.",
     "signUp": "Create an account",
     "logIn": "Log in",
-    "account": "Go to your account",
+    "account": "Open the app",
+    "trust": "Free for NGOs · Verified businesses only · Handover with a code",
+    "whyTitle": "Why it matters",
+    "stats": {
+      "hungry": {
+        "value": "195 million",
+        "label": "people in India sleep hungry"
+      },
+      "wasted": {
+        "value": "~40%",
+        "label": "of the food produced in India is wasted"
+      },
+      "value": {
+        "value": "₹50,000 crore",
+        "label": "worth of food wasted every year"
+      }
+    },
+    "statsSource": "Figures from FSSAI's film “Prevent Food Waste”.",
     "howTitle": "How it works",
+    "stepNumber": "Step {{n}}",
     "steps": {
       "post": {
         "title": "Post",
-        "body": "A business adds photos, the quantity and how long the food stays safe to eat."
+        "body": "A business adds photos, servings and how long the food stays safe."
       },
       "claim": {
         "title": "Claim or buy",
@@ -21,7 +41,7 @@
       },
       "handover": {
         "title": "Hand over",
-        "body": "At pickup, a short code confirms the food reached the right person."
+        "body": "At pickup, a 4-digit code confirms the food reached the right person."
       }
     },
     "whoTitle": "Who it is for",
@@ -38,21 +58,37 @@
         "title": "Everyone",
         "body": "Buy good food nearby for less."
       }
-    }
+    },
+    "ctaTitle": "Have extra food tonight?",
+    "ctaBody": "Post it in two minutes. NGOs and buyers nearby see it straight away.",
+    "footer": "Annapurna · Save food, feed people",
+    "previewLabel": "Example of the app",
+    "previewTitle": "Veg thali: rice, dal, sabzi",
+    "previewMeta": "Annapurna Caterers · 1.8 km away",
+    "previewCaption": "Example of a donation listing.",
+    "photoAlt": "A steel thali with rice, dal, sabzi, papad and roti.",
+    "film": {
+      "title": "Prevent Food Waste",
+      "by": "A 1½-minute film by FSSAI",
+      "play": "Play FSSAI’s film “Prevent Food Waste”",
+      "frameTitle": "FSSAI film: Prevent Food Waste",
+      "note": "Plays from YouTube.",
+      "open": "Open on YouTube"
+    },
+    "credits": {
+      "photos": "Photos (resized):",
+      "film": "Film: FSSAI, on YouTube."
+    },
+    "donate": "Donate",
+    "donateLabel": "Donate money to support Annapurna"
   },
   "language": {
     "title": "Choose your language",
     "continue": "Continue",
-    "change": "Change language",
-    "short": "EN",
     "names": {
       "en": "English",
       "hi": "Hindi"
     }
-  },
-  "theme": {
-    "toDark": "Switch to dark mode",
-    "toLight": "Switch to light mode"
   },
   "offline": {
     "message": "You are offline. Some information may be out of date."
@@ -85,7 +121,8 @@
       "newPassword": "New password",
       "passwordHint": "At least 8 characters.",
       "showPassword": "Show password",
-      "code": "6-digit code"
+      "code": "6-digit code",
+      "hidePassword": "Hide password"
     },
     "errors": {
       "nameShort": "Please enter your name.",
@@ -103,7 +140,14 @@
       "wrongPassword": "That email or password is not right.",
       "codeRejected": "That code is wrong or has expired. Check the latest email, or ask for a new code.",
       "invalid": "Some of that does not look right. Please check and try again.",
-      "server": "Something went wrong on our side. Please try again in a little while."
+      "server": "Something went wrong on our side. Please try again in a little while.",
+      "fssaiInvalid": "An FSSAI licence number has 14 digits.",
+      "darpanInvalid": "Enter the NGO Darpan ID like DL/2017/0123456.",
+      "documentMissing": "Choose a photo or PDF of the document.",
+      "documentType": "Send a PDF, JPG or PNG.",
+      "documentTooLarge": "That file is over 3 MB. Take the photo again or send a smaller PDF.",
+      "reasonShort": "Write a reason of at least 5 characters, so they can fix it.",
+      "registrationInvalid": "Enter the registration number exactly as on the certificate."
     },
     "signUp": {
       "title": "Create your account",
@@ -166,7 +210,7 @@
       "phoneNone": "Not added",
       "statusLabel": "Verification",
       "status": {
-        "unverified": "Not verified yet. Sending documents for checking comes in the next update.",
+        "unverified": "Not verified yet. Send your details to get verified.",
         "pending": "Your documents are being checked.",
         "verified": "Verified.",
         "rejected": "Your documents were not accepted."
@@ -175,11 +219,385 @@
       "logOutEverywhere": "Log out on all devices",
       "loading": "Loading…",
       "failed": "Could not check whether you are signed in.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "getVerified": "Get verified",
+      "reason": "Reason: {{reason}}",
+      "review": "Review applications",
+      "guestTitle": "Welcome",
+      "guestIntro": "Log in to post, claim or buy food.",
+      "guestLogIn": "Log in",
+      "guestSignUp": "Create an account",
+      "adminBadge": "Admin",
+      "shortcuts": "Shortcuts",
+      "links": {
+        "listings": "Your listings and earnings",
+        "orders": "Your orders and pickups"
+      }
     },
     "header": {
       "account": "Your account",
-      "logIn": "Log in"
+      "logIn": "Log in",
+      "guest": "Log in and settings"
     }
+  },
+  "verification": {
+    "title": "Get verified",
+    "introBusiness": "Send your FSSAI licence number and a photo or PDF of the licence. We check it against the government's FSSAI records.",
+    "introNgo": "Send your NGO Darpan ID (or, without one, your registration number) and a photo or PDF of your registration certificate. We check it before you can receive donations.",
+    "fssaiLabel": "FSSAI licence number (14 digits)",
+    "darpanLabel": "NGO Darpan ID",
+    "darpanHint": "It looks like DL/2017/0123456.",
+    "documentLabelBusiness": "Your FSSAI licence (photo or PDF)",
+    "documentLabelNgo": "Your registration certificate (photo or PDF)",
+    "documentHint": "PDF, JPG or PNG, up to 3 MB. Only our checking team can see it.",
+    "submit": "Send for checking",
+    "alreadyPending": "Your details are already being checked.",
+    "chooseFile": "Choose file",
+    "noFile": "No file chosen",
+    "kindLabel": "How is your NGO registered?",
+    "kinds": {
+      "darpan": "I have an NGO Darpan ID",
+      "trust": "Trust (no Darpan ID)",
+      "society": "Society (no Darpan ID)",
+      "section8": "Section 8 company (no Darpan ID)"
+    },
+    "registrationLabel": "Registration number (as on the certificate)",
+    "noDarpanNote": "Without an NGO Darpan ID, the first 2 donations you receive are free; after that, a fee will apply."
+  },
+  "admin": {
+    "title": "Applications to check",
+    "intro": "Check each number on the government site, compare it with the document, then approve or reject.",
+    "loading": "Loading…",
+    "failed": "Could not load the applications.",
+    "retry": "Try again",
+    "empty": "Nothing to check right now.",
+    "notAdmin": "Only admins can see this page.",
+    "submitted": "Sent {{date}}",
+    "fssai": "FSSAI licence",
+    "darpan": "NGO Darpan ID",
+    "checkFssai": "Check on FoSCoS (FSSAI)",
+    "checkDarpan": "Check on NGO Darpan",
+    "download": "Download document",
+    "approve": "Approve",
+    "reject": "Reject",
+    "reasonLabel": "Why? They will see this.",
+    "confirmReject": "Send rejection",
+    "cancel": "Cancel",
+    "approved": "{{name}} is verified.",
+    "rejected": "{{name}} was rejected.",
+    "notPending": "Someone already decided this one.",
+    "kinds": {
+      "trust": "Trust registration no.",
+      "society": "Society registration no.",
+      "section8": "Section 8 company registration no."
+    },
+    "noDarpan": "No NGO Darpan ID: there is no government lookup, so check the certificate carefully. They get 2 free donations, then pay."
+  },
+  "nav": {
+    "label": "Main menu",
+    "discover": "Find food",
+    "orders": "Pickups",
+    "dashboard": "Dashboard",
+    "post": "Post food",
+    "support": "Support us",
+    "account": "Account",
+    "review": "Review",
+    "verified": "Verified",
+    "ctaTitle": "Have extra food?"
+  },
+  "market": {
+    "food": {
+      "veg": "Veg",
+      "egg": "Contains egg",
+      "nonveg": "Non-veg"
+    },
+    "kind": {
+      "donation": "Donation",
+      "sale": "Sale"
+    },
+    "time": {
+      "over": "time over",
+      "minutes": "{{minutes}} min",
+      "hours": "{{hours}} h",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "safeFor": "Safe for {{time}}",
+    "free": "Free",
+    "off": "{{percent}}% off",
+    "kmAway": "{{km}} km away",
+    "servingsLeft_one": "{{count}} serving left",
+    "servingsLeft_other": "{{count}} servings left",
+    "less": "Fewer",
+    "more": "More"
+  },
+  "discover": {
+    "title": "Food near you",
+    "nearYou": "Showing food near your location.",
+    "finding": "Finding your location…",
+    "fallback": "Location is off, so we're showing food near Faridabad. Allow location to see food near you.",
+    "radius": "Distance",
+    "km": "{{km}} km",
+    "show": {
+      "all": "All",
+      "donation": "Donations",
+      "sale": "For sale"
+    },
+    "vegOnly": "Veg only",
+    "buyerNote": "Donations go only to verified NGOs, so you see food for sale.",
+    "ngoUnverified": "You can see donations, but you can claim them once your NGO is verified.",
+    "loading": "Loading…",
+    "failed": "Could not load food nearby.",
+    "empty": "No food within {{km}} km right now. Try a bigger distance.",
+    "search": "Search food, place or business",
+    "sortLabel": "Sort",
+    "sort": {
+      "nearest": "Nearest",
+      "endingSoon": "Ending soon",
+      "cheapest": "Lowest price"
+    },
+    "noMatch": "Nothing nearby matches “{{query}}”."
+  },
+  "listing": {
+    "failed": "Could not load this food.",
+    "photo": "Photo {{n}}",
+    "verified": "Verified",
+    "left": "Left",
+    "pickupBy": "Pick up within",
+    "where": "Where",
+    "packing": "Packing",
+    "packed": "Packed",
+    "bringContainers": "Bring containers",
+    "temperature": "Served",
+    "allergens": "Contains",
+    "noAllergens": "None listed",
+    "addressHidden": "The exact address is shown after you claim or reserve.",
+    "allTaken": "All taken",
+    "howMany": "How many servings?",
+    "total": "Total",
+    "payAtPickup": "pay at pickup",
+    "claim_one": "Claim {{count}} serving",
+    "claim_other": "Claim {{count}} servings",
+    "reserve_one": "Reserve {{count}} serving",
+    "reserve_other": "Reserve {{count}} servings",
+    "verifyFirst": "Claim donations once your NGO is verified.",
+    "ngoOnly": "Donations go only to verified NGOs.",
+    "wrongRole": "Your account type can't do this.",
+    "notEnoughLeft": "Not that much is left any more. Choose fewer servings.",
+    "alreadyClaimed": "You already have a pickup for this. See Pickups."
+  },
+  "post": {
+    "title": "Post food",
+    "verifyFirst": "You can post food once your business is verified.",
+    "needFssai": "Selling needs a verified FSSAI licence number. Donations are open.",
+    "kindLabel": "Is this a donation or a sale?",
+    "titleLabel": "What food is it?",
+    "descriptionLabel": "More details (optional)",
+    "photosLabel": "Photos (up to {{max}})",
+    "removePhoto": "Remove photo {{n}}",
+    "addPhoto": "Add photo",
+    "quantityLabel": "How many servings?",
+    "foodTypeLabel": "Food type",
+    "allergensLabel": "Contains (tick all that apply)",
+    "allergen": {
+      "nuts": "Nuts",
+      "dairy": "Milk products",
+      "gluten": "Wheat (gluten)",
+      "soy": "Soy",
+      "seafood": "Fish / seafood"
+    },
+    "temperatureLabel": "Served",
+    "temperature": {
+      "hot": "Hot",
+      "chilled": "Chilled",
+      "room": "Room temperature"
+    },
+    "packingLabel": "Packing",
+    "cookedAtLabel": "Cooked at",
+    "safeUntilLabel": "Safe to eat until",
+    "safeUntilHint": "Within 24 hours of cooking. It disappears from the app after this.",
+    "pickupUntilLabel": "Pick up by",
+    "originalPriceLabel": "Original price per serving (₹)",
+    "priceLabel": "Your price per serving (₹)",
+    "priceHint": "At least 40% off the original price.",
+    "feePreview": "Annapurna fee {{fee}} per serving; you receive {{payout}}.",
+    "areaLabel": "Area",
+    "areaHint": "Shown to everyone, e.g. Sector 15, Faridabad.",
+    "addressLabel": "Full pickup address",
+    "addressHint": "Shown only to the person who claims or buys.",
+    "locationHere": "Your current location is used for distance.",
+    "locationFallback": "Location is off: allow location so people see the right distance.",
+    "checklistLabel": "Food safety checklist",
+    "check": {
+      "hygiene": "Cooked and handled hygienically, with clean hands and utensils.",
+      "temperature": "Kept hot or cold since cooking, as shown.",
+      "covered": "Covered and protected from dust and insects.",
+      "honest": "I declare the details above are true."
+    },
+    "submit": "Post food",
+    "errors": {
+      "titleShort": "Say what the food is.",
+      "photosMissing": "Add at least one photo.",
+      "quantityInvalid": "Enter servings between 1 and 1000.",
+      "safeUntilPast": "This time has already passed.",
+      "safeUntilTooLate": "Cooked food can be offered for at most 24 hours.",
+      "pickupInvalid": "Pickup must end in the future and before the safe-until time.",
+      "priceMissing": "Enter your price.",
+      "originalMissing": "Enter the original price.",
+      "discountTooSmall": "Make it at least 40% cheaper than the original price.",
+      "areaShort": "Enter the area.",
+      "addressShort": "Enter the full pickup address.",
+      "checklistIncomplete": "Tick every item to post."
+    },
+    "subtitle": "Nearby NGOs and buyers see it as soon as you post.",
+    "sections": {
+      "what": "What are you sharing?",
+      "food": "About the food",
+      "price": "Price",
+      "time": "Timing",
+      "pickup": "Pickup place"
+    },
+    "kindHint": {
+      "donation": "Free, for verified NGOs nearby.",
+      "sale": "At least {{percent}}% off, for anyone nearby."
+    },
+    "verifyTitle": "Get verified to post food",
+    "verifyBody": "We check every business before its food is shown, so NGOs and buyers can trust it. Send your FSSAI licence number and document.",
+    "pendingTitle": "Your documents are being checked",
+    "pendingBody": "You can post food as soon as an admin approves them. We will email you."
+  },
+  "orders": {
+    "title": "Your pickups",
+    "titleBusiness": "Pickups of your food",
+    "refresh": "Refresh",
+    "created": "Done! Show this code at pickup.",
+    "failed": "Could not load pickups.",
+    "empty": "No pickups yet. Find food near you.",
+    "emptyBusiness": "No one has claimed your food yet.",
+    "status": {
+      "reserved": "Reserved",
+      "collected": "Picked up",
+      "cancelled": "Cancelled"
+    },
+    "servings_one": "{{count}} serving",
+    "servings_other": "{{count}} servings",
+    "showCode": "Show this at pickup",
+    "qrLabel": "Pickup QR code, code {{code}}",
+    "codeLabel": "Pickup code {{code}}",
+    "address": "Pickup address",
+    "payAtPickup": "Pay {{total}} to the business at pickup.",
+    "directions": "Get directions",
+    "cancel": "Cancel pickup",
+    "thanks": "Picked up — thank you!",
+    "enterCode": "Their 4-digit code",
+    "demoCode": "Test mode: their code is {{code}}.",
+    "codeWrong": "That code doesn't match. Ask them to show it again.",
+    "confirm": "Confirm handover",
+    "handedOver": "Handed over",
+    "step": {
+      "pickup": "Pick up",
+      "by": "by {{time}}"
+    },
+    "summary": {
+      "servings": "Servings",
+      "total": "To pay",
+      "area": "Area"
+    }
+  },
+  "dashboard": {
+    "hello": "Hello, {{name}}",
+    "posted": "Posted! Nearby NGOs and buyers can see it now.",
+    "failed": "Could not load your dashboard.",
+    "active": "Live listings",
+    "waiting": "Waiting pickups",
+    "donated": "Servings donated",
+    "earned": "You earned",
+    "feeNote": "Sales {{total}}; after Annapurna's fee you get {{payout}}.",
+    "pickups_one": "{{count}} pickup",
+    "pickups_other": "{{count}} pickups",
+    "myListings": "Your listings",
+    "noListings": "Nothing posted yet.",
+    "status": {
+      "active": "Live",
+      "reserved": "All reserved",
+      "collected": "Picked up",
+      "expired": "Expired",
+      "cancelled": "Cancelled"
+    },
+    "left": "{{left}} of {{total}} left",
+    "subtitle": "Thank you for sharing food.",
+    "impactTitle": "Your impact",
+    "saved": "servings saved from waste",
+    "earnedAfterFees": "earned after fees",
+    "liveCount": "listings live now",
+    "pickupsTitle": "Pickups waiting",
+    "noPickups": "No one is coming yet. When someone reserves your food, they show here.",
+    "pickupBy": "Pick up by {{time}}",
+    "openPickups": "Confirm pickups",
+    "liveNow": "Live now",
+    "noLive": "Nothing is live right now.",
+    "earlier": "Earlier"
+  },
+  "support": {
+    "title": "Support Annapurna",
+    "intro": "Annapurna is free for donors and NGOs. Your support keeps it running.",
+    "qrMissing": "The payment QR code and bank details will appear here soon.",
+    "qrAlt": "UPI QR code to support Annapurna",
+    "scan": "Scan with any UPI app",
+    "note": "Payments go to the Annapurna team.",
+    "upiTitle": "Pay by UPI",
+    "bankTitle": "Bank transfer",
+    "bank": {
+      "accountName": "Account name",
+      "accountNumber": "Account number",
+      "ifsc": "IFSC",
+      "bankName": "Bank"
+    },
+    "sample": {
+      "badge": "Sample details – do not pay",
+      "note": "This is the test site, so these details are samples. The real QR code and bank details will appear here before launch.",
+      "qrAlt": "Sample QR code (not a payment code)",
+      "accountName": "Annapurna (sample)",
+      "bankName": "Sample Bank"
+    },
+    "chosen": "You chose {{amount}}. Enter this amount in your UPI app or bank transfer."
+  },
+  "pricing": {
+    "link": "How Annapurna earns",
+    "title": "How Annapurna earns",
+    "intro": "Food that would be thrown away reaches people. Here is who pays what.",
+    "donorsWho": "Donating food",
+    "donorsWhat": "Always free.",
+    "ngoWho": "NGOs with an NGO Darpan ID",
+    "ngoWhat": "Donations are free.",
+    "ngoNoDarpanWho": "NGOs without an NGO Darpan ID",
+    "ngoNoDarpanWhat": "First {{free}} donations free, then {{fee}} per pickup.",
+    "buyersWho": "Buying surplus food",
+    "buyersWhat": "You pay only the price shown — at least {{discount}}% off. No extra fee.",
+    "sellersWho": "Businesses selling surplus",
+    "sellersWhat": "{{percent}}% of each sale (at least {{min}}). The rest is yours.",
+    "example": "Example: a {{total}} sale — Annapurna fee {{fee}}, the business keeps {{payout}}.",
+    "notYet": "Fees are not charged yet: online payment comes in a later update."
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "theme": "Theme",
+    "themes": {
+      "system": "Same as phone",
+      "light": "Light",
+      "dark": "Dark",
+      "ocean": "Ocean",
+      "saffron": "Saffron",
+      "royal": "Royal",
+      "midnight": "Midnight"
+    }
+  },
+  "thanks": {
+    "title": "Enjoy your food!",
+    "body": "Picked up. Thank you for not letting good food go to waste.",
+    "ask": "Annapurna is free for NGOs. If you can, chip in so more good food reaches people who need it.",
+    "amountLabel": "Choose an amount",
+    "give": "Give {{amount}}",
+    "later": "Not now"
   }
 }

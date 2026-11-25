@@ -4,9 +4,11 @@ import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { focusFirst, useErrorText, useFieldText, useSubmit } from '../../auth/useSubmit';
 import { clearField, normaliseCode, validateCode, type FieldErrors } from '../../auth/validate';
-import { Field, FormAlert } from '../../components/Field';
+import { CodeField, Field, FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { authApi } from '../../services/api/auth';
+import { homeFor } from '../../components/BottomNav';
+import { MARKET_ENABLED } from '../../services/api/market';
 import { AuthCard, stateValue } from './AuthCard';
 
 /** The server sends at most one code a minute per account. */
@@ -46,8 +48,9 @@ export function VerifyEmailPage() {
       return;
     }
     void submit.run(async () => {
-      signedIn(await authApi.verifyEmail(email.trim().toLowerCase(), normaliseCode(code)));
-      navigate('/account', { replace: true });
+      const session = await authApi.verifyEmail(email.trim().toLowerCase(), normaliseCode(code));
+      signedIn(session);
+      navigate(homeFor(session.user.accountType, MARKET_ENABLED), { replace: true });
     });
   };
 
@@ -90,16 +93,12 @@ export function VerifyEmailPage() {
             error={fieldText(errors, 'email')}
           />
         )}
-        <Field
+        <CodeField
           id="code"
           label={t('auth.fields.code')}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={9}
-          className="text-h2 tracking-[0.3em]"
           value={code}
-          onChange={(e) => {
-            setCode(e.target.value);
+          onChange={(value) => {
+            setCode(value);
             setErrors(clearField('code'));
           }}
           error={fieldText(errors, 'code')}

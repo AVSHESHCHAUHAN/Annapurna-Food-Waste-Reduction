@@ -50,10 +50,15 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   const targets = await page.$$eval('header a, header button, main a, main button', els => els.map(e => { const r = e.getBoundingClientRect(); return { t: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 18), w: Math.round(r.width), h: Math.round(r.height) }; }));
   const small = targets.filter(s => s.h < 44 || s.w < 44);
   check('Every tap target is at least 44 px', small.length === 0, JSON.stringify(small.length ? small : targets));
-  await page.locator('header button').click();
+  // Language and light/dark live on the profile page, not in the header.
+  check('Header: logo and profile button only', (await page.locator('header button').count()) === 0 && (await page.locator('header a').count()) === 2);
+  await page.locator('header a[href="/account"]').click(); await page.waitForURL('**/account');
+  await page.getByRole('radio', { name: 'गहरा' }).check();
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
   const meta = await page.$eval('meta[name=theme-color]', m => m.content);
-  check('Phone status bar colour follows dark mode', meta.toLowerCase() === '#0b0f0c', meta);
+  check('Profile settings: dark mode, and the status bar colour follows', meta.toLowerCase() === '#0b0f0c', meta);
+  await page.screenshot({ path: OUT + '/app-4a-settings-hi-dark.png', fullPage: true });
+  await page.locator('header a').first().click(); await page.waitForURL(BASE + '/');
   await page.screenshot({ path: OUT + '/app-4-home-hi-dark.png', fullPage: true });
   await page.reload();
   const kept = await page.evaluate(() => ({ lang: document.documentElement.lang, theme: document.documentElement.dataset.theme, path: location.pathname }));
@@ -100,8 +105,45 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   check('First visit follows the phone\'s dark mode', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark');
   await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
   await page.screenshot({ path: OUT + '/app-6-home-en-dark.png', fullPage: true });
-  await page.locator('header button').click();
+  await page.locator('header a[href="/account"]').click(); await page.waitForURL('**/account');
+  await page.getByRole('radio', { name: 'हिन्दी' }).check();
+  await page.waitForFunction(() => document.documentElement.lang === 'hi');
+  const inHindi = await page.locator('h1').innerText();
+  await page.getByRole('radio', { name: 'English' }).check();
+  await page.getByRole('radio', { name: 'Light' }).check();
+  await page.waitForFunction(() => document.documentElement.lang === 'en' && document.documentElement.dataset.theme === 'light');
+  check('Profile settings: language and light mode change at once', inHindi === 'स्वागत है' && (await page.locator('h1').innerText()) === 'Welcome', inHindi);
+  await page.screenshot({ path: OUT + '/app-6b-settings-en-light.png', fullPage: true });
+  await page.locator('header a').first().click(); await page.waitForURL(BASE + '/');
   await page.screenshot({ path: OUT + '/app-7-home-en-light.png', fullPage: true });
+  await ctx.close();
+
+  // 2b — home photos load; the film loads nothing from YouTube until play is tapped
+  ctx = await phone(); page = await ctx.newPage();
+  const elsewhere = [];
+  page.on('request', r => { const host = new URL(r.url()).hostname; if (host !== new URL(BASE).hostname) elsewhere.push(r.url()); });
+  await page.goto(BASE + '/'); await page.waitForURL('**/language');
+  await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
+  const play = page.getByRole('button', { name: /Play FSSAI/ });
+  await play.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll('main img')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 10000 }).catch(() => {});
+  const photos = await page.$$eval('main img', els => els.map(i => ({ file: i.currentSrc.split('/').pop(), width: i.naturalWidth })));
+  check('Home photos load: the thali and the film cover', photos.length === 2 && photos.every(p => p.width > 0), JSON.stringify(photos));
+  check('Nothing loads from YouTube (or any other site) before play is tapped', elsewhere.length === 0 && (await page.locator('iframe').count()) === 0, elsewhere.join(' '));
+  await page.waitForTimeout(500); // decoding is async: let the photo paint
+  await page.screenshot({ path: OUT + '/app-7b-film-en-light.png' });
+  await play.click();
+  const film = (await page.locator('iframe').getAttribute('src')) || '';
+  check('Tapping play opens FSSAI\'s film in YouTube\'s privacy-enhanced player', film.startsWith('https://www.youtube-nocookie.com/embed/660RdeA9xCQ'), film);
+  await ctx.close();
+
+  // 2c — the live site never shows sample payment details
+  ctx = await phone(); page = await ctx.newPage();
+  await page.goto(BASE + '/'); await page.waitForURL('**/language');
+  await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
+  await page.goto(BASE + '/support'); await page.getByRole('heading', { name: 'Support Annapurna' }).waitFor();
+  await page.waitForTimeout(500);
+  check('Live site support page: "coming soon", no sample payment details', (await page.getByText('will appear here soon', { exact: false }).count()) > 0 && (await page.getByText('Sample', { exact: false }).count()) === 0);
   await ctx.close();
 
   // 3 — Hindi phone
@@ -124,6 +166,8 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   // 5 — laptop
   ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-IN' }); page = await ctx.newPage();
   await page.goto(BASE + '/'); await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
+  await page.waitForFunction(() => [...document.querySelectorAll('main img')].slice(0, 1).every(i => i.complete && i.naturalWidth > 0), null, { timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(300);
   await page.screenshot({ path: OUT + '/app-8-laptop-en-light.png' });
   await ctx.close();
 

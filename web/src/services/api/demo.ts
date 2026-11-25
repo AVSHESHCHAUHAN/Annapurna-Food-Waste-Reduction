@@ -1,5 +1,6 @@
 import { AuthError, type AuthSession, type SignUpInput, type User } from './types';
 import type { AuthApi } from './auth';
+import { demoStore } from './demoStore';
 
 /** Test mode only (pull-request previews): the code is always this. */
 export const DEMO_CODE = '123456';
@@ -11,8 +12,11 @@ type Account = { user: User; password: string };
  * Nothing is sent anywhere; a reload forgets everything.
  */
 export function createDemoAuthApi(delayMs = 300): AuthApi {
-  const accounts = new Map<string, Account>();
-  let current: AuthSession | null = null;
+  const STORE = 'annapurna.demo.auth';
+  const saved = demoStore.load<{ accounts: [string, Account][]; current: AuthSession | null }>(STORE);
+  const accounts = new Map<string, Account>(saved?.accounts ?? []);
+  let current: AuthSession | null = saved?.current ?? null;
+  const save = () => demoStore.save(STORE, { accounts: [...accounts.entries()], current });
   const wait = () => new Promise((r) => setTimeout(r, delayMs));
   const key = (email: string) => email.trim().toLowerCase();
 
@@ -22,6 +26,7 @@ export function createDemoAuthApi(delayMs = 300): AuthApi {
       tokenExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
       user: account.user,
     };
+    save();
     return current;
   };
 
@@ -47,10 +52,14 @@ export function createDemoAuthApi(delayMs = 300): AuthApi {
           businessName: input.businessName,
           verificationStatus: 'unverified',
           emailVerified: false,
+          // Test mode: every account may open the admin queue, so the whole
+          // flow can be tried in a preview. The real server decides for real.
+          isAdmin: true,
           language: input.language,
           createdAt: new Date().toISOString(),
         },
       });
+      save();
     },
 
     async verifyEmail(email, code) {
@@ -97,11 +106,20 @@ export function createDemoAuthApi(delayMs = 300): AuthApi {
     async logOut() {
       await wait();
       current = null;
+      save();
     },
 
     async logOutEverywhere() {
       await wait();
       current = null;
+      save();
+    },
+
+    remember(user) {
+      const account = accounts.get(key(user.email));
+      if (account) account.user = user;
+      if (current && current.user.id === user.id) current = { ...current, user };
+      save();
     },
   };
 }

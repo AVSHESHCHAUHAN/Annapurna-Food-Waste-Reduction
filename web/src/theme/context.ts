@@ -1,7 +1,13 @@
 import { createContext, useContext } from 'react';
-import type { ResolvedTheme } from './theme';
+import type { ResolvedTheme, ThemePreference } from './theme';
 
-export type ThemeState = { theme: ResolvedTheme; toggle: () => void };
+export type ThemeState = {
+  /** What the screen shows now. */
+  theme: ResolvedTheme;
+  /** What the person chose in settings ('system' = same as the phone). */
+  preference: ThemePreference;
+  setPreference: (preference: ThemePreference) => void;
+};
 
 export const ThemeContext = createContext<ThemeState | null>(null);
 

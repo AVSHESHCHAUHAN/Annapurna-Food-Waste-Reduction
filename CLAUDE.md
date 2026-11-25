@@ -17,7 +17,7 @@ full plan is [`docs/PLAN.md`](docs/PLAN.md). Read it first.**
 | Buyer (`buyer`) | Buys cheap surplus nearby. Stored as `consumer` by the first app; read as `buyer` |
 | NGO (`ngo`) | Claims donations once verified; may also buy |
 | Volunteer | Picks up and delivers (v2) |
-| Admin (`isAdmin` flag) | Verifies, moderates, reports. Never chosen at sign-up: `npm run admin:grant -- email` |
+| Admin (`isAdmin` flag) | Verifies, moderates, reports. Never chosen at sign-up: `npm run admin:grant -- email`, or on the live server `ADMIN_EMAILS` (applied at start and when a listed address proves its email) |
 
 Who may do what is decided in ONE place, `server/src/config/permissions.ts`;
 routes use `requirePermission(action)` after `requireAuth`, and
@@ -54,7 +54,11 @@ API hosting: Azure App Service (Linux, Node 22, **Basic B1, Central India**,
 ≈ ₹1,251/month — approved 2026-11-23) at `api.annapurna.my.id`, deployed by
 `.github/workflows/deploy-server.yml` (OIDC sign-in, no stored password; idle
 until the `AZURE_WEBAPP_NAME` variable is set). Settings: `server/README.md`.
-Photos: Azure Blob Storage.
+Photos: Azure Blob Storage (phase 2). Verification documents (FSSAI
+licences, NGO certificates): private container `verification-docs` in storage
+account `annapurnadocs`; shared-key and anonymous access are off, and the
+server signs in with the App Service's managed identity (Storage Blob Data
+Contributor). Admins download them only via `/v1/admin/verifications/:id/document`.
 Domain: **annapurna.my.id** (Hostinger DNS). App: https://app.annapurna.my.id.
 Web hosting: **Azure Static Web Apps, Free plan** — `main` deploys to
 production (https://app.annapurna.my.id, also
@@ -62,8 +66,16 @@ https://agreeable-stone-0ae9ae300.5.azurestaticapps.net), every
 pull request to its own preview address (`.github/workflows/deploy-web.yml`).
 Headers, CSP and page fallback: `web/public/staticwebapp.config.json`. The
 CSP allows one inline script by hash; `tests/hosting.test.ts` fails if
-`index.html`'s inline script changes without updating the hash. A new
-third-party host (API, maps, photos) must be added to the CSP.
+`index.html`'s inline script changes without updating the hash. That script
+lists the colour themes (Settings): a new theme goes in `styles.css`,
+`theme/theme.ts` and that script; `tests/themes.test.ts` checks every
+colour pair in every theme and that the script picks what the app picks. A new
+third-party host (API, maps, photos) must be added to the CSP. The only
+framed site is YouTube's privacy-enhanced player (`frame-src`), for FSSAI's
+film on the home page; it loads only after a tap (`web/src/lib/film.ts`).
+We never copy the film. Home photos (`web/src/assets/home`) are from
+Wikimedia Commons; their licences require the credits in the page footer
+(and the GFDL text, `web/public/licences/`). Check a licence before adding one.
 Codes: **email** via Azure Communication Services Email until DLT
 registration is approved (decided 2026-11-23),
 then SMS (MSG91 or similar, price check pending). Handover codes are in-app,
@@ -79,8 +91,12 @@ npm run admin:grant -- someone@example.com [--revoke]   # real database
 # Web app (the product) — all three must pass before any commit
 cd web && npm run typecheck && npm test && npm run build
 npm run preview                    # serves the production build on :8900
-node scripts/verify-phone.cjs      # 22 phone checks + screenshots (needs Playwright)
-node scripts/verify-auth.cjs       # 19 sign-in checks against a real local server (see its header)
+node scripts/verify-phone.cjs      # 28 phone checks + screenshots (needs Playwright)
+node scripts/verify-auth.cjs       # 20 sign-in checks against a real local server (see its header)
+node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
+node scripts/verify-market-live.cjs   # 8 post/find/reserve/handover checks on a real local server
+node scripts/verify-market.cjs        # 12 marketplace checks in test mode (preview build)
+node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
 cd resqfood && npm run typecheck
@@ -96,6 +112,20 @@ Pull-request previews build with it (they are a different site from the
 server, so its cookie can't reach them); `main` builds with
 `VITE_API_URL=https://api.annapurna.my.id` (`deploy-web.yml`).
 The server with no `MONGODB_URI` uses an in-memory store (refused in production).
+
+**Marketplace (2026-11-24):** discover, listing, post food, pickups (QR +
+4-digit code), business dashboard, support (UPI QR from
+`web/public/donate-qr.png`, bank details in `web/src/config/donation.ts`,
+filled only from the team's own papers; the test site shows samples that
+cannot move money, `donation.test.ts`), pricing. Previews run it on test data; production
+talks to the server's `/v1/listings`, `/v1/claims` and `/v1/media/photo(s)`
+(`services/market.ts`, `routes/market.ts`, `routes/photos.ts`). Claims are
+accepted at once (first come, first served); the pickup code and private
+address are written in that same guarded update. Food photos live in the
+private container `listing-photos` (same storage account) and are served by
+the server. Fees live in ONE place, `web/src/lib/fees.ts` (10% of a sale, min
+₹5; NGOs without a Darpan ID: 2 free donations, then ₹29 per pickup — proposed,
+not charged yet; payments come later).
 
 ## How to work with us
 

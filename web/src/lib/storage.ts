@@ -49,4 +49,6 @@ export const STORAGE_KEYS = {
   /** '1' after signing in on this device. Not a token: it only saves anonymous
    *  visitors a needless "am I signed in?" request on every visit. */
   hasSession: 'annapurna.hasSession',
+  /** Pickups already thanked for (ids), so the thank-you shows once. */
+  thanked: 'annapurna.thanked',
 } as const;
