@@ -11,6 +11,7 @@ import { publicUser } from '../utils/accounts.js';
  * The one place reads are not scoped to the signed-in user (CLAUDE.md rule
  * 6): reviewing other people's applications is the whole job.
  *
+ *   GET  /admin/overview                      counts only: accounts, queue, live food, pickups
  *   GET  /admin/verifications                 pending, oldest first
  *   GET  /admin/verifications/:id/document    the uploaded file
  *   POST /admin/verifications/:id/approve
@@ -20,11 +21,27 @@ const rejectSchema = z.object({
   reason: z.string().trim().min(5, 'Say why, so they can fix it.').max(500, 'Keep the reason under 500 characters.'),
 });
 
+/** Midnight today in India (UTC+5:30, no daylight saving), as an ISO instant. */
+export function startOfIndianDay(now: Date): string {
+  const IST_MS = 330 * 60_000;
+  const local = new Date(now.getTime() + IST_MS);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - IST_MS).toISOString();
+}
+
 const FILE_NAME = { 'application/pdf': 'document.pdf', 'image/jpeg': 'document.jpg', 'image/png': 'document.png' } as const;
 
 export function adminRoutes(repos: Repositories, deps: VerificationDeps): Router {
   const router = Router();
   router.use(requireAuth(repos, deps.now), requirePermission('review_accounts'));
+
+  router.get('/overview', async (_req, res, next) => {
+    try {
+      const now = deps.now();
+      res.json(await repos.stats.overview(now.toISOString(), startOfIndianDay(now)));
+    } catch (err) {
+      next(err);
+    }
+  });
 
   router.get('/verifications', async (_req, res, next) => {
     try {

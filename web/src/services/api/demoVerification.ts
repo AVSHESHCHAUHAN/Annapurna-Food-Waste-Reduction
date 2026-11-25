@@ -119,6 +119,12 @@ export function createDemoVerificationApi(
       return queue.map((q) => ({ ...q }));
     },
 
+    // Test mode keeps no accounts or pickups of its own: only the queue is real here.
+    async overview() {
+      await wait();
+      return { accounts: { buyer: 0, ngo: 0, business: 0 }, pendingVerifications: queue.length, listingsLive: 0, pickupsToday: 0, servingsRescued: 0 };
+    },
+
     async downloadDocument() {
       await wait();
       return new Blob(['%PDF-1.4\n% Annapurna test document\n'], { type: 'application/pdf' });

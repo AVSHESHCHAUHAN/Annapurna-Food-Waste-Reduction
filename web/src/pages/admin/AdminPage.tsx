@@ -7,11 +7,12 @@ import { validateReason } from '../../auth/validate';
 import { FormAlert } from '../../components/Field';
 import { buttonClass } from '../../components/ui';
 import { AuthError } from '../../services/api/types';
-import { verificationApi, type QueueItem } from '../../services/api/verification';
+import { StatCard } from '../../components/market';
+import { verificationApi, type Overview, type QueueItem } from '../../services/api/verification';
 import { Page } from '../../components/Page';
 import { tapLinkClass } from '../auth/AuthCard';
 
-type Load = { state: 'loading' } | { state: 'failed'; error: AuthError } | { state: 'ready'; items: QueueItem[] };
+type Load = { state: 'loading' } | { state: 'failed'; error: AuthError } | { state: 'ready'; items: QueueItem[]; overview: Overview };
 
 const FILE_EXTENSION: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
 
@@ -32,9 +33,8 @@ export function AdminPage() {
     if (!isAdmin) return;
     let alive = true;
     setLoad({ state: 'loading' });
-    verificationApi
-      .listPending()
-      .then((items) => alive && setLoad({ state: 'ready', items }))
+    Promise.all([verificationApi.listPending(), verificationApi.overview()])
+      .then(([items, overview]) => alive && setLoad({ state: 'ready', items, overview }))
       .catch((err: unknown) => alive && setLoad({ state: 'failed', error: err instanceof AuthError ? err : new AuthError('server') }));
     return () => {
       alive = false;
@@ -43,7 +43,15 @@ export function AdminPage() {
 
   const done = useCallback((id: string, message: string) => {
     setNotice(message);
-    setLoad((current) => (current.state === 'ready' ? { state: 'ready', items: current.items.filter((i) => i.id !== id) } : current));
+    setLoad((current) =>
+      current.state === 'ready'
+        ? {
+            ...current,
+            items: current.items.filter((i) => i.id !== id),
+            overview: { ...current.overview, pendingVerifications: Math.max(0, current.overview.pendingVerifications - 1) },
+          }
+        : current,
+    );
   }, []);
 
   if (status === 'loading') {
@@ -82,6 +90,23 @@ export function AdminPage() {
               {t('admin.retry')}
             </button>
           </>
+        )}
+        {load.state === 'ready' && (
+          <section aria-labelledby="overview-title" className="grid gap-3">
+            <h2 id="overview-title" className="text-h2 font-bold">
+              {t('admin.overview.title')}
+            </h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <StatCard label={t('admin.overview.waiting')} value={load.overview.pendingVerifications} />
+              <StatCard label={t('admin.overview.live')} value={load.overview.listingsLive} />
+              <StatCard label={t('admin.overview.pickupsToday')} value={load.overview.pickupsToday} />
+              <StatCard label={t('admin.overview.rescued')} value={load.overview.servingsRescued} />
+              <StatCard label={t('admin.overview.buyers')} value={load.overview.accounts.buyer} />
+              <StatCard label={t('admin.overview.ngos')} value={load.overview.accounts.ngo} />
+              <StatCard label={t('admin.overview.businesses')} value={load.overview.accounts.business} />
+            </div>
+            <h2 className="mt-3 text-h2 font-bold">{t('admin.overview.queue')}</h2>
+          </section>
         )}
         {load.state === 'ready' && load.items.length === 0 && <p className="text-text-2">{t('admin.empty')}</p>}
         {load.state === 'ready' && load.items.length > 0 && (
