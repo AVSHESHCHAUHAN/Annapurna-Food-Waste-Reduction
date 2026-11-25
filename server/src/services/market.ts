@@ -10,7 +10,12 @@ import { ApiError } from '../utils/errors.js';
  * if the claim cannot be written, the stock goes back in `catch`; giving stock
  * back only after winning the claim's own guarded status change.
  */
-export type MarketDeps = { repos: Repositories; now: () => Date };
+export type MarketDeps = {
+  repos: Repositories;
+  now: () => Date;
+  /** Runs after a listing is saved and answered (nearby-food alerts). Never awaited by the poster. */
+  onPosted?: (listing: Listing) => void;
+};
 
 export const RADII = [3, 5, 8, 11, 14] as const;
 /** Cooked food is never offered more than this long after cooking. */

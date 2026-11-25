@@ -149,6 +149,23 @@ function devOnlyJwtSecret(): string {
   return generated;
 }
 
+/**
+ * Web Push (VAPID) keys, from `npx web-push generate-vapid-keys`. Without
+ * them the server runs with nearby-food alerts off. The private key is a
+ * secret: App Service settings only, never in the repository or the app.
+ */
+function pushConfig(): { publicKey: string; privateKey: string; subject: string } | null {
+  const publicKey = optional('VAPID_PUBLIC_KEY');
+  const privateKey = optional('VAPID_PRIVATE_KEY');
+  const subject = optional('VAPID_SUBJECT', 'https://app.annapurna.my.id');
+  if (!publicKey && !privateKey) return null;
+  if (!/^[A-Za-z0-9_-]{87}$/.test(publicKey) || !/^[A-Za-z0-9_-]{43}$/.test(privateKey)) {
+    throw new Error('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be the pair printed by `npx web-push generate-vapid-keys`.');
+  }
+  if (!/^(mailto:|https:\/\/)/.test(subject)) throw new Error('VAPID_SUBJECT must start with mailto: or https://');
+  return { publicKey, privateKey, subject };
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   isProduction,
@@ -175,6 +192,8 @@ export const env = {
 
   /** Made admins at every start (services/admin.ts applyAdminEmails). */
   adminEmails: list(optional('ADMIN_EMAILS')).map((e) => e.toLowerCase()),
+  /** Nearby-food alerts (Web Push); null when the keys are not set. */
+  push: pushConfig(),
 
   /**
    * How many proxies in front of the server to trust for the visitor's IP
@@ -214,5 +233,6 @@ export function describeStartup(): string {
     `google   ${env.googleClientIds.length ? `${env.googleClientIds.length} client id(s)` : 'not configured'}`,
     `sms      ${env.smsApiKey ? 'configured' : 'not configured — OTP codes go to the console'}`,
     `ai       ${env.aiApiKey ? env.aiProvider : 'not configured'}`,
+    `push     ${env.push ? 'on (VAPID keys set)' : 'off — no VAPID keys, so no food alerts'}`,
   ].join('\n         ');
 }

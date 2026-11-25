@@ -2,8 +2,18 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { storage, STORAGE_KEYS } from '../lib/storage';
 import { authApi } from '../services/api/auth';
 import { currentSession as sessions } from '../services/api/currentSession';
+import { alertsApi } from '../services/api/push';
 import { AuthError, type AuthSession, type User } from '../services/api/types';
 import { AuthContext, type AuthState, type AuthStatus } from './context';
+
+/** A shared phone stops getting alerts for the person who leaves. Never stops anyone logging out. */
+async function alertsOff(): Promise<void> {
+  try {
+    await alertsApi.turnOff();
+  } catch {
+    // The server forgets the device anyway once its push service says it is gone.
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
@@ -50,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logOut = useCallback(async () => {
+    await alertsOff();
     await authApi.logOut();
     signedOut();
   }, [signedOut]);
@@ -57,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logOutEverywhere = useCallback(async () => {
     const token = await sessions.token();
     if (!token) throw new AuthError('signedOut');
+    await alertsOff();
     await authApi.logOutEverywhere(token);
     signedOut();
   }, [signedOut]);

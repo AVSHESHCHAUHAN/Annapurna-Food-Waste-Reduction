@@ -11,6 +11,9 @@ import { adminRoutes } from './routes/admin.js';
 import { verificationRoutes } from './routes/verification.js';
 import { claimRoutes, listingRoutes } from './routes/market.js';
 import { photoRoutes } from './routes/photos.js';
+import { pushRoutes } from './routes/push.js';
+import type { Listing } from './types/index.js';
+import { notifyNearby, webPushSender, type PushSender } from './services/push/index.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/auth.js';
 import { inventoryRoutes } from './routes/inventory.js';
@@ -46,6 +49,10 @@ export type AppOptions = {
   photos?: DocumentStore;
   /** Proxies to trust for the visitor's IP. Defaults to TRUST_PROXY. */
   trustProxyHops?: number;
+  /** Sends Web Push messages. Defaults to web-push with the VAPID keys; null turns alerts off. Tests pass a fake. */
+  pushSender?: PushSender | null;
+  /** The VAPID public key the app subscribes with. Defaults to VAPID_PUBLIC_KEY. */
+  pushPublicKey?: string | null;
 };
 
 function defaultMailer(): Mailer {
@@ -116,7 +123,19 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
     })
   );
   v1.use('/verification', verificationRoutes(repos, verification));
-  v1.use('/listings', listingRoutes(repos, { repos, now }));
+  const push = {
+    repos,
+    now,
+    sender: options.pushSender !== undefined ? options.pushSender : env.push ? webPushSender(env.push) : null,
+  };
+  const pushPublicKey = options.pushPublicKey !== undefined ? options.pushPublicKey : (env.push?.publicKey ?? null);
+  // After a listing is saved and answered: alert nearby devices. A failure
+  // here is logged and never reaches the business that posted.
+  const onPosted = (listing: Listing) => {
+    notifyNearby(push, listing).catch((err: unknown) => console.error('[push] nearby alerts failed', err));
+  };
+  v1.use('/listings', listingRoutes(repos, { repos, now, onPosted }));
+  v1.use('/push', pushRoutes(repos, { ...push, publicKey: pushPublicKey }));
   v1.use('/claims', claimRoutes(repos, { repos, now }));
   // Before /media: photos are served without sign-in (an <img> sends no token).
   v1.use('/media', photoRoutes(repos, options.photos ?? defaultPhotos(), now));

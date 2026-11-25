@@ -313,6 +313,44 @@ const sessionSchema = new Schema(
   { toJSON }
 );
 
+/* -------------------------- Push subscriptions -------------------------- */
+
+/**
+ * One device that wants to hear about food posted nearby (Web Push). The
+ * point is stored already rounded to about 1 km; [longitude, latitude] as
+ * for listings, converted only in toGeoPoint/fromGeoPoint.
+ */
+const pushSubscriptionSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    endpoint: { type: String, required: true, unique: true, maxlength: 1000 },
+    keys: {
+      p256dh: { type: String, required: true, maxlength: 200 },
+      auth: { type: String, required: true, maxlength: 100 },
+    },
+    location: {
+      type: { type: String, enum: ['Point'], default: 'Point', required: true },
+      coordinates: {
+        type: [Number],
+        required: true,
+        validate: {
+          validator: (v: number[]) => v.length === 2 && v[0]! >= -180 && v[0]! <= 180 && v[1]! >= -90 && v[1]! <= 90,
+          message: 'location.coordinates must be [longitude, latitude]',
+        },
+      },
+    },
+    radiusKm: { type: Number, required: true, enum: [3, 5, 8, 11, 14] },
+    donations: { type: Boolean, required: true },
+    sales: { type: Boolean, required: true },
+    vegOnly: { type: Boolean, required: true },
+    language: { type: String, enum: ['en', 'hi'], required: true },
+    createdAt: { type: String, required: true },
+    lastSentAt: { type: String, default: null },
+  },
+  { toJSON }
+);
+pushSubscriptionSchema.index({ location: '2dsphere' });
+
 function compile(name: string, schema: Schema): Model<Record<string, unknown>> {
   return (
     (mongoose.models[name] as Model<Record<string, unknown>> | undefined) ??
@@ -327,3 +365,4 @@ export const ListingModel = compile('Listing', listingSchema);
 export const ClaimModel = compile('Claim', claimSchema);
 export const CodeModel = compile('Code', codeSchema);
 export const SessionModel = compile('Session', sessionSchema);
+export const PushSubscriptionModel = compile('PushSubscription', pushSubscriptionSchema);

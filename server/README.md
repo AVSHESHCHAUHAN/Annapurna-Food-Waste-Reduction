@@ -188,6 +188,15 @@ App Service settings (Configuration > Environment variables):
 | `DOCUMENTS_PROVIDER` | `azure` (production refuses anything else) |
 | `DOCUMENTS_ACCOUNT_URL` | `https://annapurnadocs.blob.core.windows.net` (no key: managed identity) |
 | `ADMIN_EMAILS` | Comma-separated; these accounts become admins once they have proved their email |
+| `VAPID_PUBLIC_KEY` | Food alerts: the public half of `npx web-push generate-vapid-keys` (browsers get it) |
+| `VAPID_PRIVATE_KEY` | secret — the private half of that same pair |
+| `VAPID_SUBJECT` | `https://app.annapurna.my.id` (the default), or `mailto:` an address push services may contact |
+
+Without the two VAPID keys the server runs with food alerts off (`/v1/push/key`
+answers 503 `push_off`; the app says alerts are not switched on yet).
+Generate the pair on your own computer and paste it straight into these
+settings. Changing the keys later silences every phone until its owner turns
+alerts on again from the profile, so keep the pair in a password manager.
 
 Startup command: `pm2 start dist/index.js --no-daemon` (Microsoft's
 recommendation for Node on App Service). Production refuses to start
@@ -228,6 +237,7 @@ The account must exist and have verified its email.
 | `GET/POST /v1/listings`, `/mine`, `/:id`, `/:id/cancel` | Done — nearby 3–14 km nearest first; food rules checked on the server |
 | `POST /v1/claims`, `GET /mine` `/incoming`, `POST /:id/collect` `/:id/cancel` | Done — atomic reserve, accepted at once with a 4-digit code; stock given back on cancel |
 | `POST /v1/media/photo`, `GET /v1/media/photos/:name` | Done — food photos in the private `listing-photos` container, served with a 1-year cache |
+| `GET /v1/push/key`, `GET` `POST` `DELETE /v1/push/subscriptions`, `POST /v1/push/test` | Done — food alerts (Web Push) for buyers and NGOs: up to 5 devices each, within each device's own radius, at most one alert per device per 10 minutes, sent only to real push services |
 | `/v1/scan/receipt`, `/v1/scan/photo` | Next — needs a vision provider |
 | Phone OTP | Next |
 

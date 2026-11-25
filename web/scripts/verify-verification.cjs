@@ -1,7 +1,7 @@
 /**
  * Verification checks (step 1.5) against a REAL local server: a business
  * applies with a PDF, the ADMIN_EMAILS account rejects with a reason, the
- * business fixes and resends, the admin approves; Hindi NGO form. 15 checks.
+ * business fixes and resends, the admin approves; Hindi NGO form. 17 checks.
  *
  *   cd server && EMAIL_PROVIDER=log DOCUMENTS_PROVIDER=memory ADMIN_EMAILS=boss@example.com \
  *     npm run dev > /tmp/annapurna-server.log 2>&1

@@ -1,7 +1,7 @@
 /**
  * Marketplace against a REAL server (not test data): a business posts food
  * with a photo, a buyer finds and reserves it, the business confirms the
- * handover with the buyer's code. 8 checks.
+ * handover with the buyer's code, then the thank-you. 10 checks.
  *
  *   cd server && EMAIL_PROVIDER=log DOCUMENTS_PROVIDER=memory ADMIN_EMAILS=boss@example.com \
  *     npm run dev > /tmp/annapurna-server.log 2>&1

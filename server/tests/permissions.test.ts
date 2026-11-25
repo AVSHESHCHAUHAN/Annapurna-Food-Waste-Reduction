@@ -34,6 +34,7 @@ const ALLOWED: Record<Action, Subject[]> = {
   post_sale: [BUSINESS],
   claim_donation: [NGO],
   buy_sale: [BUYER, NGO, NGO_UNVERIFIED, ADMIN],
+  get_food_alerts: [BUYER, NGO, NGO_UNVERIFIED, ADMIN],
   review_accounts: [ADMIN],
 };
 
