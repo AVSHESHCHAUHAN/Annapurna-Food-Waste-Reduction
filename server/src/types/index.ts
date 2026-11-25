@@ -225,4 +225,11 @@ export type StoredUser = User & {
    *  token carries the version it was issued under and stops working when
    *  this moves on. */
   tokenVersion: number;
+  /** Set when the person deleted their account (the record holds nothing personal). */
+  deletedAt?: string;
 };
+
+/** What an erased account is called on old orders. */
+export const ERASED_NAME = 'Deleted account';
+/** Unique, never deliverable (.invalid is reserved), so the address is free to sign up again. */
+export const erasedEmail = (id: string) => `deleted-${id}@deleted.invalid`;

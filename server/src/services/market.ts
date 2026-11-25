@@ -205,6 +205,22 @@ export async function collect(deps: MarketDeps, owner: StoredUser, claimId: stri
 }
 
 /** The claimant changes their mind: win the claim's change, then give the stock back. */
+/**
+ * The owner withdraws a listing. It goes, and every open reservation on it
+ * is cancelled (each by its own guarded change), so nobody travels for food
+ * that is no longer offered. No new reservation can start: reserving needs
+ * the listing, which is already gone.
+ */
+export async function withdrawListing(deps: Pick<MarketDeps, 'repos'>, ownerId: string, listingId: string) {
+  const removed = await deps.repos.listings.removeForOwner(ownerId, listingId);
+  if (!removed) return null;
+  for (const c of await deps.repos.claims.listFor(ownerId)) {
+    if (c.listingId !== listingId || c.ownerId !== ownerId || (c.status !== 'pending' && c.status !== 'accepted')) continue;
+    await deps.repos.claims.transition(c.id, { from: ['pending', 'accepted'], ownerId }, { status: 'cancelled' });
+  }
+  return removed;
+}
+
 export async function cancelClaim(deps: MarketDeps, claimant: StoredUser, claimId: string): Promise<Claim> {
   const cancelled = await deps.repos.claims.transition(claimId, { from: ['pending', 'accepted'], claimantId: claimant.id }, { status: 'cancelled' });
   if (!cancelled) throw new ApiError('That pickup can no longer be cancelled.', 409, undefined, 'not_reserved');

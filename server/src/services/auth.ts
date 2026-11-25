@@ -22,7 +22,7 @@ const BCRYPT_ROUNDS = 12;
 
 /** Compared against when there is no account, so "no such user" takes as
  *  long as "wrong password". */
-const NO_ACCOUNT_HASH = '$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidin';
+export const NO_ACCOUNT_HASH = '$2a$12$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidin';
 
 export type AuthDeps = { repos: Repositories; mailer: Mailer; now: () => Date };
 

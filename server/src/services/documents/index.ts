@@ -13,6 +13,8 @@ export interface DocumentStore {
   put(key: string, data: Buffer, contentType: DocumentType): Promise<void>;
   /** Null when there is no such document. */
   get(key: string): Promise<StoredDocument | null>;
+  /** Gone for good; nothing happens if it never existed. */
+  delete(key: string): Promise<void>;
 }
 
 /** Development and tests: kept in this process, gone on restart. */
@@ -27,6 +29,10 @@ export class MemoryDocumentStore implements DocumentStore {
   async get(key: string): Promise<StoredDocument | null> {
     const doc = this.docs.get(key);
     return doc ? { data: Buffer.from(doc.data), contentType: doc.contentType } : null;
+  }
+
+  async delete(key: string): Promise<void> {
+    this.docs.delete(key);
   }
 }
 

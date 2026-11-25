@@ -13,6 +13,8 @@ export type AuthState = {
   /** Throws if the server could not be told: the person stays signed in. */
   logOut(): Promise<void>;
   logOutEverywhere(): Promise<void>;
+  /** Erases the account (password needed again), then signs out here. */
+  deleteAccount(password: string): Promise<void>;
   /** Ask the server again after a failed start. */
   retry(): void;
 };

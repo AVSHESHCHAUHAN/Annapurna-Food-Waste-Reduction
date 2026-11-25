@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import type { Repositories } from '../db/repositories.js';
 import { currentUser, requireAuth } from '../middleware/auth.js';
-import { cancelClaim, claimListing, collect, forOwner, postListing, RADII, type MarketDeps } from '../services/market.js';
+import { cancelClaim, claimListing, collect, forOwner, postListing, RADII, withdrawListing, type MarketDeps } from '../services/market.js';
 import { ApiError } from '../utils/errors.js';
 import { haversineKm } from '../utils/geo.js';
 
@@ -104,7 +104,7 @@ export function listingRoutes(repos: Repositories, deps: MarketDeps): Router {
 
   router.post('/:id/cancel', async (req, res, next) => {
     try {
-      const removed = await repos.listings.removeForOwner(currentUser(req).id, req.params.id);
+      const removed = await withdrawListing(deps, currentUser(req).id, req.params.id);
       if (!removed) throw ApiError.notFound('That listing is not yours or is gone.');
       res.json({ ...removed, status: 'cancelled' });
     } catch (err) {

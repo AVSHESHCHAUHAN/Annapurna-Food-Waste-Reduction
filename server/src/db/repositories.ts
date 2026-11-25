@@ -73,6 +73,12 @@ export type UserRepository = {
   decideVerification(id: string, decision: VerificationDecision): Promise<StoredUser | null>;
   /** The admin queue: pending accounts, oldest submission first. */
   listPendingVerification(limit: number): Promise<StoredUser[]>;
+  /**
+   * Account deletion: the record stays (orders refer to it) but holds nothing
+   * personal any more: no name, email, phone, password, business details or
+   * verification data, and every token stops working. It can never sign in.
+   */
+  erase(id: string, nowIso: string): Promise<StoredUser | null>;
 };
 
 export type VerificationSubmission = Pick<StoredUser, 'verificationDocKey' | 'verificationDocType'> & {
@@ -256,6 +262,8 @@ export type ClaimRepository = {
    * `expiresAt`, the pickup deadline: no-shows. Never call from a route.
    */
   expiredOpen(nowIso: string, limit?: number): Promise<Claim[]>;
+  /** Account deletion: this person's name and phone leave every order they are on, either side. */
+  forgetParty(userId: string, placeholderName: string): Promise<void>;
 };
 
 /**

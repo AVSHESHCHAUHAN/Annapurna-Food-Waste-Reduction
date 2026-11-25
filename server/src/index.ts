@@ -4,6 +4,7 @@ import { createMemoryRepositories } from './db/memory/index.js';
 import { connectMongo, createMongoRepositories, disconnectMongo, ensureIndexes } from './db/mongo/index.js';
 import type { Repositories } from './db/repositories.js';
 import { applyAdminEmails } from './services/admin.js';
+import { AzureDocumentStore } from './services/documents/azure.js';
 import { sweepExpiredClaims } from './services/market.js';
 
 /** How often no-shows are released: within a minute of the pickup deadline. */
@@ -31,6 +32,19 @@ async function main() {
   if (env.adminEmails.length) await applyAdminEmails(repos, env.adminEmails);
 
   const app = createApp(repos);
+
+  // Say plainly in the log if a storage container is missing or out of reach
+  // (uploads would otherwise fail with only a generic error). Not awaited:
+  // never delays or stops the start.
+  if (env.documents.provider === 'azure') {
+    const { accountUrl, container, photosContainer } = env.documents;
+    for (const name of [container, photosContainer]) {
+      void AzureDocumentStore.check(accountUrl, name).then((state) => {
+        if (state === 'ok') console.log(`[storage] container "${name}" ok`);
+        else console.error(`[storage] container "${name}" is ${state}: uploads to it will fail. Create it (private) and give the app's managed identity "Storage Blob Data Contributor".`);
+      });
+    }
+  }
 
   const server = app.listen(env.port, () => {
     console.log(

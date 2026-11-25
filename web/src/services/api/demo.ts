@@ -115,6 +115,15 @@ export function createDemoAuthApi(delayMs = 300): AuthApi {
       save();
     },
 
+    async deleteAccount(_token, password) {
+      await wait();
+      const account = current ? accounts.get(key(current.user.email)) : undefined;
+      if (!account || account.password !== password) throw new AuthError('wrongPassword', 'password');
+      accounts.delete(key(account.user.email));
+      current = null;
+      save();
+    },
+
     remember(user) {
       const account = accounts.get(key(user.email));
       if (account) account.user = user;

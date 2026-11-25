@@ -17,6 +17,8 @@ export type AuthApi = {
   refresh(): Promise<AuthSession>;
   logOut(): Promise<void>;
   logOutEverywhere(token: string): Promise<void>;
+  /** Erases the account for good; needs the password again. */
+  deleteAccount(token: string, password: string): Promise<void>;
   /** Test mode only: keep an account change (e.g. verified) across a reload. */
   remember?(user: User): void;
 };
@@ -31,6 +33,7 @@ export const realAuthApi: AuthApi = {
   refresh: () => request('/v1/auth/refresh'),
   logOut: () => request('/v1/auth/logout'),
   logOutEverywhere: (token) => request('/v1/auth/logout-all', { token }),
+  deleteAccount: (token, password) => request('/v1/account/delete', { body: { password }, token }),
 };
 
 /** Rule 2: screens call this, never fetch. Test mode swaps in test data. */

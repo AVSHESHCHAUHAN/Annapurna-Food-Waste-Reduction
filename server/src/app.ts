@@ -7,6 +7,7 @@ import { LogMailer, type Mailer } from './services/email/index.js';
 import { AzureMailer } from './services/email/azure.js';
 import { MemoryDocumentStore, type DocumentStore } from './services/documents/index.js';
 import { AzureDocumentStore } from './services/documents/azure.js';
+import { accountRoutes } from './routes/account.js';
 import { adminRoutes } from './routes/admin.js';
 import { verificationRoutes } from './routes/verification.js';
 import { claimRoutes, listingRoutes } from './routes/market.js';
@@ -140,6 +141,7 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
   // Before /media: photos are served without sign-in (an <img> sends no token).
   v1.use('/media', photoRoutes(repos, options.photos ?? defaultPhotos(), now));
   v1.use('/admin', adminRoutes(repos, verification));
+  v1.use('/account', accountRoutes(repos, { repos, documents: verification.documents, now }, { attemptLimit: options.authRateLimit }));
   v1.use('/inventory', inventoryRoutes(repos));
   v1.use('/ai', aiRoutes(repos));
   v1.use('/media', mediaRoutes(repos));

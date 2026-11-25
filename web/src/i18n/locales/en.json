@@ -232,6 +232,14 @@
       "links": {
         "listings": "Your listings and earnings",
         "orders": "Your orders and pickups"
+      },
+      "delete": {
+        "open": "Delete my account",
+        "title": "Delete your account?",
+        "intro": "This is for good. Your name, email, phone, business details and documents are erased. Your food listings are withdrawn and your reservations cancelled. Past pickups stay in the other person's history as \"Deleted account\". You can sign up again later with the same email.",
+        "password": "Your password, to confirm",
+        "confirm": "Delete my account for good",
+        "cancel": "Keep my account"
       }
     },
     "header": {
