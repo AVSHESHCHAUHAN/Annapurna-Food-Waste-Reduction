@@ -56,7 +56,7 @@ export function HomePage() {
   const { t } = useTranslation();
   const { status, user } = useAuth();
   const signedIn = status === 'signedIn';
-  const home = homeFor(user?.accountType, MARKET_ENABLED);
+  const home = homeFor(user?.accountType, MARKET_ENABLED, user?.isAdmin);
 
   return (
     <div className="pb-40 lg:pb-28">

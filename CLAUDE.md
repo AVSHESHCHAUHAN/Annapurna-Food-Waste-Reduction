@@ -142,9 +142,12 @@ from collected claims (`originalTotal`, copied from the listing's
 ending soon and best deals within 14 km. NGO: meals collected, pickups
 ready, donations near it now, food for sale, a verify-first note. Business:
 impact, pickups waiting, a 7-day chart of servings picked up
-(`lastSevenDays`, local days, from `collectedAt`), live listings. Admin: `/admin` starts with an overview (counts
-only, `GET /v1/admin/overview`, `repos.stats`; "today" is midnight India time)
-above the verification queue. No-shows: `sweepExpiredClaims` runs
+(`lastSevenDays`, local days, from `collectedAt`), live listings. Admin: `/admin` is the admin dashboard and where
+admins land after signing in (`homeFor(…, isAdmin)`; the menu swaps "Support
+us" for "Admin", `navFor`): stat cards, 7-day charts of new accounts and
+servings picked up (`lastSevenIndianDays`, Indian calendar days, from
+`GET /v1/admin/overview` → `week`), accounts by role, then the verification
+queue. Counts only, nothing personal (`repos.stats`). No-shows: `sweepExpiredClaims` runs
 every minute (`index.ts`) and cancels open claims past their pickup deadline,
 releasing stock only after winning the claim's guarded status change.
 Withdrawing a listing (`withdrawListing`) cancels its open reservations.

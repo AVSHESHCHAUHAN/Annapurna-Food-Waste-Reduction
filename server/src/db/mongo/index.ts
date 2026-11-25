@@ -851,6 +851,17 @@ export function createMongoRepositories(): Repositories {
       ]);
       return { accounts: { buyer, ngo, business }, pendingVerifications, listingsLive, pickupsToday, servingsRescued: rescued[0]?.total ?? 0 };
     },
+    async recent(sinceIso) {
+      const [users, claims] = await Promise.all([
+        // Accounts use Mongoose timestamps (a Date); claims store ISO strings.
+        UserModel.find({ createdAt: { $gte: new Date(sinceIso) } }, { createdAt: 1 }).lean<Lean[]>(),
+        ClaimModel.find({ status: 'collected', collectedAt: { $gte: sinceIso } }, { collectedAt: 1, quantity: 1 }).lean<Lean[]>(),
+      ]);
+      return {
+        signups: users.map((u) => new Date(u.createdAt as string | Date).toISOString()),
+        pickups: claims.map((c) => ({ collectedAt: String(c.collectedAt), quantity: Number(c.quantity) })),
+      };
+    },
   };
 
   return { users, codes, sessions, food, activity, listings, claims, push, stats, kind: 'mongo' };

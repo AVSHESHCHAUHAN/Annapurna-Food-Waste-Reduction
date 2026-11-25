@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { requirePermission } from '../middleware/permissions.js';
 import { decide, listPending, readDocument, type VerificationDeps } from '../services/verification.js';
 import { publicUser } from '../utils/accounts.js';
+import { lastSevenIndianDays, startOfIndianDay } from '../services/adminStats.js';
 
 /**
  * Admin only (`review_accounts`; admins are made with `npm run admin:grant`).
@@ -21,12 +22,7 @@ const rejectSchema = z.object({
   reason: z.string().trim().min(5, 'Say why, so they can fix it.').max(500, 'Keep the reason under 500 characters.'),
 });
 
-/** Midnight today in India (UTC+5:30, no daylight saving), as an ISO instant. */
-export function startOfIndianDay(now: Date): string {
-  const IST_MS = 330 * 60_000;
-  const local = new Date(now.getTime() + IST_MS);
-  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - IST_MS).toISOString();
-}
+export { startOfIndianDay } from '../services/adminStats.js';
 
 const FILE_NAME = { 'application/pdf': 'document.pdf', 'image/jpeg': 'document.jpg', 'image/png': 'document.png' } as const;
 
@@ -37,7 +33,9 @@ export function adminRoutes(repos: Repositories, deps: VerificationDeps): Router
   router.get('/overview', async (_req, res, next) => {
     try {
       const now = deps.now();
-      res.json(await repos.stats.overview(now.toISOString(), startOfIndianDay(now)));
+      const weekStart = new Date(Date.parse(startOfIndianDay(now)) - 6 * 86_400_000).toISOString();
+      const [overview, recent] = await Promise.all([repos.stats.overview(now.toISOString(), startOfIndianDay(now)), repos.stats.recent(weekStart)]);
+      res.json({ ...overview, week: lastSevenIndianDays(recent.signups, recent.pickups, now) });
     } catch (err) {
       next(err);
     }

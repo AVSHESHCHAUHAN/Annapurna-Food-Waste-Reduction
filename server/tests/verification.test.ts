@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { startOfIndianDay } from '../src/routes/admin.js';
+import { lastSevenIndianDays } from '../src/services/adminStats.js';
 import { createMemoryRepositories } from '../src/db/memory/index.js';
 import { MemoryDocumentStore, sniffDocumentType } from '../src/services/documents/index.js';
 import { MemoryMailer } from '../src/services/email/index.js';
@@ -293,8 +294,24 @@ describe('the admin overview', () => {
     assert.equal((await request(t.app).get('/v1/admin/overview')).status, 401);
     const res = await request(t.app).get('/v1/admin/overview').set('authorization', admin.auth);
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { accounts: { buyer: 2, ngo: 1, business: 1 }, pendingVerifications: 1, listingsLive: 0, pickupsToday: 0, servingsRescued: 0 });
+    const { week, ...counts } = res.body;
+    assert.deepEqual(counts, { accounts: { buyer: 2, ngo: 1, business: 1 }, pendingVerifications: 1, listingsLive: 0, pickupsToday: 0, servingsRescued: 0 });
+    assert.equal(week.length, 7);
+    assert.equal(week[6].signups, 4, 'the four accounts made today');
     assert.ok(!JSON.stringify(res.body).includes('@'), 'no email addresses');
+  });
+
+  test('the last 7 days by Indian calendar day: sign-ups, pickups and servings; older ignored', () => {
+    const now = new Date('2026-11-25T20:00:00Z'); // 1:30 am on 26 Nov in India
+    const week = lastSevenIndianDays(
+      ['2026-11-25T19:00:00Z', '2026-11-25T10:00:00Z', '2026-11-19T19:00:00Z', '2026-11-19T17:00:00Z'],
+      [{ collectedAt: '2026-11-25T18:45:00Z', quantity: 3 }, { collectedAt: '2026-11-25T18:15:00Z', quantity: 2 }],
+      now,
+    );
+    assert.deepEqual(week.map((d) => d.day), ['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26']);
+    assert.deepEqual(week.map((d) => d.signups), [1, 0, 0, 0, 0, 1, 1]); // 19 Nov 17:00 UTC is 22:30 on the 19th: out
+    assert.deepEqual(week.map((d) => d.servings), [0, 0, 0, 0, 0, 2, 3]); // 18:15 UTC is 23:45 on the 25th
+    assert.deepEqual(week.map((d) => d.pickups), [0, 0, 0, 0, 0, 1, 1]);
   });
 
   test('"today" starts at midnight in India (UTC+5:30), not midnight UTC', () => {

@@ -2,8 +2,9 @@ import type { ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 import { useAuth } from '../auth/context';
-import type { AccountType } from '../services/api/types';
-import { GridIcon, HeartIcon, PlusIcon, QrIcon, SearchIcon, UserIcon } from './icons';
+import { ENV } from '../config/env';
+import type { AccountType, User } from '../services/api/types';
+import { CheckBadgeIcon, GridIcon, HeartIcon, PlusIcon, QrIcon, SearchIcon, UserIcon } from './icons';
 
 type Item = {
   to: string;
@@ -24,8 +25,22 @@ export const ROLE_NAV: Record<AccountType, Item[]> = {
   business: [HOME, { to: '/post', key: 'post', Icon: PlusIcon }, ORDERS, ACCOUNT],
 };
 
-/** Where a signed-in person starts. */
-export function homeFor(accountType: AccountType | undefined, marketEnabled: boolean): string {
+const ADMIN: Item = { to: '/admin', key: 'review', Icon: CheckBadgeIcon };
+
+/** The role's menu; admins also get the admin dashboard (in place of Support, so phones keep five). */
+export function navFor(user: Pick<User, 'accountType' | 'isAdmin'>): Item[] {
+  const items = ROLE_NAV[user.accountType];
+  if (!user.isAdmin) return items;
+  return items.includes(SUPPORT) ? items.map((i) => (i === SUPPORT ? ADMIN : i)) : [...items.slice(0, -1), ADMIN, items[items.length - 1] as Item];
+}
+
+/**
+ * Where a signed-in person starts: admins on the admin dashboard. Not in test
+ * mode, where every account is an admin (to approve itself) and should still
+ * start on its own role's home.
+ */
+export function homeFor(accountType: AccountType | undefined, marketEnabled: boolean, isAdmin = false): string {
+  if (isAdmin && !ENV.DEMO_MODE) return '/admin';
   if (!marketEnabled || !accountType) return '/account';
   return '/dashboard';
 }
@@ -38,7 +53,7 @@ export function BottomNav() {
   return (
     <nav aria-label={t('nav.label')} className="safe-bottom fixed inset-x-0 bottom-0 z-10 border-t border-border bg-bg lg:hidden">
       <ul className="mx-auto grid max-w-md auto-cols-fr grid-flow-col">
-        {ROLE_NAV[user.accountType].map(({ to, key, Icon }) => (
+        {navFor(user).map(({ to, key, Icon }) => (
           <li key={key}>
             <NavLink
               to={to}

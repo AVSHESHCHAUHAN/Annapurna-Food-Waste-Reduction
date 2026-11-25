@@ -578,6 +578,14 @@ export function createMemoryRepositories(): Repositories {
         servingsRescued: collected.reduce((n, c) => n + c.quantity, 0),
       };
     },
+    async recent(sinceIso) {
+      return {
+        signups: [...users.values()].map((u) => u.createdAt).filter((at) => at >= sinceIso),
+        pickups: [...claims.values()]
+          .filter((c) => c.status === 'collected' && c.collectedAt && c.collectedAt >= sinceIso)
+          .map((c) => ({ collectedAt: c.collectedAt as string, quantity: c.quantity })),
+      };
+    },
   };
 
   return {
