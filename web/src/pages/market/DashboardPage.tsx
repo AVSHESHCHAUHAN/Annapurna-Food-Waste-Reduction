@@ -131,6 +131,8 @@ function BusinessDashboard() {
             </Link>
           </aside>
 
+          {ready && <WeekChart claims={data.claims} />}
+
           <section aria-labelledby="live-title" className="min-w-0 lg:col-start-1">
             <h2 id="live-title" className="text-h2 font-bold">
               {t('dashboard.liveNow')}
@@ -182,6 +184,59 @@ function BusinessDashboard() {
         </div>
       )}
     </Page>
+  );
+}
+
+/** Servings picked up on each of the last 7 days (today last), from collected claims. Computed on read. */
+export function lastSevenDays(claims: Claim[], now = new Date()): { day: Date; servings: number }[] {
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const today = start(now);
+  const days = Array.from({ length: 7 }, (_, i) => ({ day: new Date(today - (6 - i) * 86_400_000), servings: 0 }));
+  for (const c of claims) {
+    if (c.status !== 'collected' || !c.collectedAt) continue;
+    const index = 6 - Math.round((today - start(new Date(c.collectedAt))) / 86_400_000);
+    const slot = days[index];
+    if (slot) slot.servings += c.quantity;
+  }
+  return days;
+}
+
+function WeekChart({ claims }: { claims: Claim[] }) {
+  const { t, i18n } = useTranslation();
+  const days = lastSevenDays(claims);
+  const total = days.reduce((n, d) => n + d.servings, 0);
+  const most = Math.max(1, ...days.map((d) => d.servings));
+  const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short' });
+  return (
+    <section aria-labelledby="week-title" className="min-w-0 rounded-card border border-border bg-card p-4 lg:col-start-1">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="week-title" className="text-title font-bold">
+          {t('dashboard.weekTitle')}
+        </h2>
+        <p className="text-caption font-semibold text-text-2">{t('dashboard.weekTotal', { count: total })}</p>
+      </div>
+      {total === 0 ? (
+        <p className="mt-3 text-text-2">{t('dashboard.weekEmpty')}</p>
+      ) : (
+        <ol className="mt-4 grid h-40 grid-cols-7 items-end gap-2">
+          {days.map(({ day, servings }) => (
+            <li key={day.toISOString()} className="flex h-full min-w-0 flex-col items-center justify-end gap-1">
+              <span className="text-caption font-bold">{servings || ''}</span>
+              <span
+                aria-hidden="true"
+                className={`w-full rounded-t-control ${servings ? 'bg-primary' : 'bg-muted'}`}
+                // Data, not design: each bar's height is its share of the busiest day.
+                style={{ height: `${Math.max(4, (servings / most) * 100)}%` }}
+              />
+              <span className="sr-only">{t('dashboard.weekDay', { day: weekday.format(day), count: servings })}</span>
+              <span aria-hidden="true" className="truncate text-caption text-text-2">
+                {weekday.format(day)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }
 

@@ -535,7 +535,13 @@
     "openPickups": "Confirm pickups",
     "liveNow": "Live now",
     "noLive": "Nothing is live right now.",
-    "earlier": "Earlier"
+    "earlier": "Earlier",
+    "weekTitle": "Last 7 days",
+    "weekTotal_one": "{{count}} serving picked up",
+    "weekTotal_other": "{{count}} servings picked up",
+    "weekEmpty": "Servings picked up each day show here.",
+    "weekDay_one": "{{day}}: {{count}} serving",
+    "weekDay_other": "{{day}}: {{count}} servings"
   },
   "support": {
     "title": "Support Annapurna",

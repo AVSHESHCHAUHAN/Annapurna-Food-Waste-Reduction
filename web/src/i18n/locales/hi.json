@@ -535,7 +535,13 @@
     "openPickups": "पिकअप पक्का करें",
     "liveNow": "अभी लाइव",
     "noLive": "अभी कुछ भी लाइव नहीं है।",
-    "earlier": "पहले की"
+    "earlier": "पहले की",
+    "weekTitle": "पिछले 7 दिन",
+    "weekTotal_one": "{{count}} सर्विंग उठाई गई",
+    "weekTotal_other": "{{count}} सर्विंग उठाई गईं",
+    "weekEmpty": "हर दिन उठाई गई सर्विंग यहाँ दिखेंगी।",
+    "weekDay_one": "{{day}}: {{count}} सर्विंग",
+    "weekDay_other": "{{day}}: {{count}} सर्विंग"
   },
   "support": {
     "title": "अन्नपूर्णा का सहयोग करें",

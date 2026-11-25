@@ -3,7 +3,7 @@
  *   cd web && VITE_DEMO_MODE=true npm run build && npm run preview
  *   node scripts/verify-market.cjs <screenshot-dir>
  * Business posts and confirms a pickup; NGO filters by radius, claims a
- * donation and gets its QR code; pricing, support, Hindi buyer and their home, the NGO's home. 16 checks.
+ * donation and gets its QR code; pricing, support, Hindi buyer and their home, the NGO's home, the business week chart. 17 checks.
  */
 const { chromium } = require('playwright');
 const OUT = process.argv[2]; const BASE = 'http://localhost:8900';
@@ -54,6 +54,9 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   check('Business confirms a pickup with the code', true);
   await p.goto(BASE + '/dashboard'); await p.getByText('₹288', { exact: true }).waitFor({ timeout: 8000 }).catch(() => {});
   check('Dashboard counts the earning after the fee', await p.getByText('₹288', { exact: true }).isVisible(), await p.locator('main').innerText());
+  check('Last 7 days: today\'s bar counts the servings just picked up', await p.getByText('4 servings picked up').isVisible(), await p.locator('#week-title').locator('..').locator('..').innerText().catch(() => ''));
+  await p.evaluate(() => document.querySelector('section[aria-labelledby="week-title"]').scrollIntoView({ block: 'center' }));
+  await p.screenshot({ path: OUT + '/p4-dashboard-week.png' });
   // NGO: separate tab-state (new context)
   const ngoCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'en-IN', geolocation: { latitude: 28.4595, longitude: 77.0266 }, permissions: ['geolocation'] });
   const n = await ngoCtx.newPage(); n.on('pageerror', e => errors.push(String(e)));
