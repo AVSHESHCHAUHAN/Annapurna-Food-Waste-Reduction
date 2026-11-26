@@ -199,6 +199,7 @@ function auditScreen() {
       await page.getByLabel('Your price per serving (₹)').fill('70');
       await page.getByLabel('Area').fill('Sector 29, Gurugram');
       await page.getByLabel('Full pickup address').fill('Shop 12, Sector 29 market');
+      await page.getByRole('button', { name: 'Use my current location' }).click(); await page.getByText('Set from your phone', { exact: false }).waitFor();
       for (const box of await page.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
       await page.getByRole('button', { name: 'Post food' }).last().click();
       await page.waitForURL('**/dashboard?posted=1');

@@ -158,6 +158,7 @@ async function devicesOf(page) {
     await biz.getByLabel('Your price per serving (₹)').fill('70');
     await biz.getByLabel('Area').fill('Sector 15, Faridabad');
     await biz.getByLabel('Full pickup address').fill('Shop 4, Sector 15 market');
+    await biz.getByRole('button', { name: 'Use my current location' }).click(); await biz.getByText('Set from your phone', { exact: false }).waitFor();
     for (const box of await biz.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
     await biz.getByRole('button', { name: 'Post food' }).last().click();
     await biz.waitForURL('**/dashboard?posted=1');

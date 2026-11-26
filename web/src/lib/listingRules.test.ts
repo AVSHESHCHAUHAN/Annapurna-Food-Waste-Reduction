@@ -16,6 +16,7 @@ const good: ListingDraft = {
   originalPrice: 0,
   area: 'Sector 15',
   address: 'Shop 4, Sector 15 market',
+  location: { lat: 28.4089, lng: 77.3178 },
   checklistDone: true,
 };
 
@@ -55,5 +56,15 @@ describe('fees', () => {
     expect(saleSplit(30)).toEqual({ fee: 5, payout: 25 });
     expect(saleSplit(3)).toEqual({ fee: 3, payout: 0 });
     expect(saleSplit(0)).toEqual({ fee: 0, payout: 0 });
+  });
+});
+
+describe('pickup point', () => {
+  it('is required, never guessed; and must be in India (a swapped pair is refused)', () => {
+    const now = Date.parse('2026-11-25T12:00:00.000Z');
+    const base = { ...good, cookedAt: new Date(now - 3_600_000).toISOString(), availableUntil: new Date(now + 4 * 3_600_000).toISOString(), pickupUntil: new Date(now + 3 * 3_600_000).toISOString() };
+    expect(validateListing({ ...base, location: null }, now).location).toBe('locationMissing');
+    expect(validateListing({ ...base, location: { lat: 77.3178, lng: 28.4089 } }, now).location).toBe('locationOutside');
+    expect(validateListing(base, now).location).toBeUndefined();
   });
 });

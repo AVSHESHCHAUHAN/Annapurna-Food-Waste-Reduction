@@ -36,7 +36,9 @@ const listingBody = z.object({
   pickupUntil: iso,
   area: z.string().trim().min(3).max(80),
   address: z.string().trim().min(5).max(200),
-  location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+  // India only (a generous box around the mainland and islands): also catches latitude and
+  // longitude swapped, which would otherwise put the food in the sea, silently.
+  location: z.object({ lat: z.number().min(6).max(37.5), lng: z.number().min(68).max(97.5) }, { invalid_type_error: 'Set the pickup point.' }),
   photos: z.unknown(),
 });
 
