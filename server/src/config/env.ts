@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { vapidPairMatches } from '../services/push/vapid.js';
 
 /**
  * Server configuration.
@@ -163,6 +164,12 @@ function pushConfig(): { publicKey: string; privateKey: string; subject: string 
     throw new Error('VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be the pair printed by `npx web-push generate-vapid-keys`.');
   }
   if (!/^(mailto:|https:\/\/)/.test(subject)) throw new Error('VAPID_SUBJECT must start with mailto: or https://');
+  if (!vapidPairMatches(publicKey, privateKey)) {
+    // Not one pair: every push service would refuse every message, silently.
+    // The server still starts (the app must not go down), with alerts off and saying so.
+    console.error('[push] VAPID_PUBLIC_KEY does not belong to VAPID_PRIVATE_KEY: alerts are OFF. Set both from ONE run of `npx web-push generate-vapid-keys`.');
+    return null;
+  }
   return { publicKey, privateKey, subject };
 }
 
