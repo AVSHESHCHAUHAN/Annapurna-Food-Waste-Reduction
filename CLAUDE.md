@@ -101,7 +101,7 @@ node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) ag
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 10 post/find/reserve/handover/thank-you checks on a real local server
 node scripts/verify-alerts.cjs        # 12 food-alert checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 17 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 18 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -151,6 +151,13 @@ queue. Counts only, nothing personal (`repos.stats`). No-shows: `sweepExpiredCla
 every minute (`index.ts`) and cancels open claims past their pickup deadline,
 releasing stock only after winning the claim's guarded status change.
 Withdrawing a listing (`withdrawListing`) cancels its open reservations.
+**Pickup point (2026-11-26):** a listing's location is never guessed. The post
+form's `PickupPoint` sets it from the phone (precise, fresh, accuracy shown,
+"rough" warning over 150 m) or a pasted Google Maps link/coordinates
+(`lib/location.ts` `parseLocation`), with "Check on Google Maps"; no point,
+no post. The last point is remembered per device. Client and server refuse
+points outside India (this also catches latitude/longitude swapped). Before
+this, a denied location silently posted food at the default centre.
 
 **Delete account (2026-11-25):** Account > "Delete my account" asks for the
 password again, then `POST /v1/account/delete` (`services/accountDeletion.ts`)

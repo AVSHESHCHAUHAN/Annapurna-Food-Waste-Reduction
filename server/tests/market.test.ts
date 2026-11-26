@@ -141,6 +141,14 @@ describe('posting food', () => {
 });
 
 describe('finding food', () => {
+  test('the pickup point must be in India: swapped latitude/longitude or a missing point are refused', async () => {
+    const t = await setup();
+    assert.equal((await t.post({ location: { lat: 77.3178, lng: 28.4089 } })).status, 400, 'swapped');
+    assert.equal((await t.post({ location: { lat: 51.5, lng: -0.12 } })).status, 400, 'London');
+    assert.equal((await t.post({ location: undefined })).status, 400, 'missing');
+    assert.equal((await t.post({ location: { lat: 28.4089, lng: 77.3178 } })).status, 201);
+  });
+
   test('nearest first within the radius; a far listing is excluded, not just sorted (3 km vs 8 km)', async () => {
     const t = await setup();
     await t.post({ title: 'Near', location: HERE });

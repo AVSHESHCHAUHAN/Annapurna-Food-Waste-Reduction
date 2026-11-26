@@ -453,8 +453,6 @@
     "areaHint": "Shown to everyone, e.g. Sector 15, Faridabad.",
     "addressLabel": "Full pickup address",
     "addressHint": "Shown only to the person who claims or buys.",
-    "locationHere": "Your current location is used for distance.",
-    "locationFallback": "Location is off: allow location so people see the right distance.",
     "checklistLabel": "Food safety checklist",
     "check": {
       "hygiene": "Cooked and handled hygienically, with clean hands and utensils.",
@@ -475,7 +473,9 @@
       "discountTooSmall": "Make it at least 40% cheaper than the original price.",
       "areaShort": "Enter the area.",
       "addressShort": "Enter the full pickup address.",
-      "checklistIncomplete": "Tick every item to post."
+      "checklistIncomplete": "Tick every item to post.",
+      "locationMissing": "Set the pickup point: use your current location or paste a Google Maps link.",
+      "locationOutside": "The pickup point must be in India."
     },
     "subtitle": "Nearby NGOs and buyers see it as soon as you post.",
     "sections": {
@@ -492,7 +492,27 @@
     "verifyTitle": "Get verified to post food",
     "verifyBody": "We check every business before its food is shown, so NGOs and buyers can trust it. Send your FSSAI licence number and document.",
     "pendingTitle": "Your documents are being checked",
-    "pendingBody": "You can post food as soon as an admin approves them. We will email you."
+    "pendingBody": "You can post food as soon as an admin approves them. We will email you.",
+    "pickup": {
+      "label": "Pickup point on the map",
+      "hint": "Buyers and NGOs get directions to this exact point once they reserve. Others only see the area.",
+      "useCurrent": "Use my current location",
+      "finding": "Finding you…",
+      "pasteLabel": "Or paste a Google Maps link or coordinates",
+      "pasteHint": "In Google Maps, find your shop, tap Share and Copy link. Or press and hold the exact spot and copy the numbers shown (like 28.4089, 77.3178).",
+      "useLink": "Use this point",
+      "fromDevice": "Set from your phone, accurate to about {{metres}} m.",
+      "fromLink": "Set from the link you pasted.",
+      "fromSaved": "Same place as your last post.",
+      "rough": "This is rough (about {{metres}} m). Stand at the pickup spot and try again, or paste a Google Maps link to your shop.",
+      "check": "Check on Google Maps",
+      "change": "Change",
+      "denied": "Location is off for this site. Allow it in your browser, or paste a Google Maps link instead.",
+      "unavailable": "Could not find your location. Try again outside or near a window, or paste a Google Maps link.",
+      "notFound": "No location found in that. Paste a Google Maps link, or coordinates like 28.4089, 77.3178.",
+      "shortLink": "Short links (maps.app.goo.gl) can't be read here. Open the link, then press and hold the pin and copy the coordinates, or copy the full link from your browser.",
+      "outside": "That point is not in India. Check the link, or that the numbers are not swapped."
+    }
   },
   "orders": {
     "title": "Your pickups",

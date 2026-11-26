@@ -62,6 +62,7 @@ async function signUp(page, { type, name, business, email }) {
   await biz.getByLabel('How many servings?').fill('6');
   await biz.getByLabel('Original price per serving (₹)').fill('150'); await biz.getByLabel('Your price per serving (₹)').fill('70');
   await biz.getByLabel('Area').fill('Sector 15, Faridabad'); await biz.getByLabel('Full pickup address').fill('Shop 4, Sector 15 market');
+  await biz.getByRole('button', { name: 'Use my current location' }).click(); await biz.getByText('Set from your phone', { exact: false }).waitFor();
   for (const box of await biz.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
   await biz.getByRole('button', { name: 'Post food' }).click(); await biz.waitForURL('**/dashboard?posted=1');
   await biz.getByText('Veg thali boxes').waitFor({ timeout: 8000 });

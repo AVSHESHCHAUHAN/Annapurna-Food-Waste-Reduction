@@ -3,7 +3,7 @@
  *   cd web && VITE_DEMO_MODE=true npm run build && npm run preview
  *   node scripts/verify-market.cjs <screenshot-dir>
  * Business posts and confirms a pickup; NGO filters by radius, claims a
- * donation and gets its QR code; pricing, support, Hindi buyer and their home, the NGO's home, the business week chart. 17 checks.
+ * donation and gets its QR code; pricing, support, Hindi buyer and their home, the NGO's home, the business week chart, the pickup point. 18 checks.
  */
 const { chromium } = require('playwright');
 const OUT = process.argv[2]; const BASE = 'http://localhost:8900';
@@ -33,7 +33,7 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   await p.getByText('Meena Kitchen is verified.').waitFor();
   await p.getByRole('link', { name: 'Post food' }).click(); await p.waitForURL('**/post');
   await p.getByRole('button', { name: 'Post food' }).click();
-  check('Empty post: errors shown', await p.getByText('Add at least one photo.').isVisible() && await p.getByText('Tick every item to post.').isVisible());
+  check('Empty post: errors shown, including the pickup point (never guessed)', await p.getByText('Add at least one photo.').isVisible() && await p.getByText('Tick every item to post.').isVisible() && await p.getByText('Set the pickup point:', { exact: false }).isVisible());
   await p.getByLabel('Sale').check();
   await p.getByLabel('What food is it?').fill('Paneer rice bowls');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -42,6 +42,10 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   await p.getByLabel('Original price per serving (₹)').fill('150'); await p.getByLabel('Your price per serving (₹)').fill('80');
   check('Fee preview shown for a sale', await p.getByText('Annapurna fee ₹8 per serving; you receive ₹72.').isVisible());
   await p.getByLabel('Area').fill('Sector 29, Gurugram'); await p.getByLabel('Full pickup address').fill('Shop 12, Sector 29 market');
+  // A pasted Google Maps link sets the exact point; the check link opens that point.
+  await p.getByLabel('Or paste a Google Maps link or coordinates').fill('https://www.google.com/maps/place/Shop/@28.45,77.02,15z/data=!3d28.4595!4d77.0266');
+  await p.getByRole('button', { name: 'Use this point' }).click();
+  check('Pickup point from a pasted Google Maps link, with a "Check on Google Maps" link to that exact spot', (await p.getByText('Set from the link you pasted.').isVisible()) && (await p.getByRole('link', { name: 'Check on Google Maps' }).getAttribute('href')) === 'https://www.google.com/maps/search/?api=1&query=28.459500,77.026600');
   for (const box of await p.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
   await p.screenshot({ path: OUT + '/p2-post-form.png', fullPage: true });
   await p.getByRole('button', { name: 'Post food' }).click(); await p.waitForURL('**/dashboard?posted=1');

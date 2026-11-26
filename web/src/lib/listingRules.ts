@@ -1,4 +1,6 @@
+import type { LatLng } from '../utils/geo';
 import { MIN_SALE_DISCOUNT } from './fees';
+import { inIndia } from './location';
 
 /**
  * What a listing must have before it can be posted (docs/SPEC.md §1). The
@@ -14,9 +16,12 @@ export type ListingField =
   | 'originalPrice'
   | 'area'
   | 'address'
+  | 'location'
   | 'checklist';
 
 export type ListingError =
+  | 'locationMissing'
+  | 'locationOutside'
   | 'titleShort'
   | 'photosMissing'
   | 'quantityInvalid'
@@ -44,6 +49,8 @@ export type ListingDraft = {
   originalPrice: number;
   area: string;
   address: string;
+  /** The pickup point the business set; never a guess. */
+  location: LatLng | null;
   checklistDone: boolean;
 };
 
@@ -73,6 +80,8 @@ export function validateListing(d: ListingDraft, now = Date.now()): ListingError
 
   if (d.area.trim().length < 3) errors.area = 'areaShort';
   if (d.address.trim().length < 5) errors.address = 'addressShort';
+  if (!d.location) errors.location = 'locationMissing';
+  else if (!inIndia(d.location)) errors.location = 'locationOutside';
   if (!d.checklistDone) errors.checklist = 'checklistIncomplete';
   return errors;
 }

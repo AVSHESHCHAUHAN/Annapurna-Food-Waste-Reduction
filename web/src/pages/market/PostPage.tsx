@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText } from '../../auth/useSubmit';
 import { Field, FormAlert } from '../../components/Field';
-import { usePosition } from '../../components/market';
+import { PickupPoint, rememberPickup, savedPickup, type Pickup } from '../../components/PickupPoint';
 import { Page } from '../../components/Page';
 import { buttonClass } from '../../components/ui';
 import { MIN_SALE_DISCOUNT, rupees, saleSplit } from '../../lib/fees';
@@ -29,7 +29,6 @@ export function PostPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { status, user } = useAuth();
-  const { center, state: where } = usePosition();
   const errorText = useErrorText();
   const now = Date.now();
   const [kind, setKind] = useState<ListingKind>('donation');
@@ -48,6 +47,7 @@ export function PostPage() {
   const [originalPrice, setOriginalPrice] = useState('');
   const [area, setArea] = useState('');
   const [address, setAddress] = useState('');
+  const [pickup, setPickup] = useState<Pickup | null>(savedPickup);
   const [checks, setChecks] = useState<Record<(typeof CHECKS)[number], boolean>>({ hygiene: false, temperature: false, covered: false, honest: false });
   const [errors, setErrors] = useState<ListingErrors>({});
   const [busy, setBusy] = useState(false);
@@ -96,6 +96,7 @@ export function PostPage() {
       originalPrice: Number(originalPrice) || 0,
       area,
       address,
+      location: pickup?.point ?? null,
       checklistDone: CHECKS.every((c) => checks[c]),
     });
     setErrors(found);
@@ -123,9 +124,10 @@ export function PostPage() {
         pickupUntil: toIso(pickupUntil),
         area: area.trim(),
         address: address.trim(),
-        location: center,
+        location: pickup!.point,
         photos,
       });
+      rememberPickup(pickup!.point);
       navigate('/dashboard?posted=1');
     } catch (err) {
       setError(err instanceof AuthError ? err : new AuthError('server'));
@@ -331,7 +333,7 @@ export function PostPage() {
           </h2>
           <Field id="post-area" label={t('post.areaLabel')} hint={t('post.areaHint')} value={area} onChange={(e) => setArea(e.target.value)} error={fieldError('area')} maxLength={80} />
           <Field id="post-address" label={t('post.addressLabel')} hint={t('post.addressHint')} value={address} onChange={(e) => setAddress(e.target.value)} error={fieldError('address')} maxLength={200} />
-          <p className="text-caption text-text-2">{where === 'here' ? t('post.locationHere') : t('post.locationFallback')}</p>
+          <PickupPoint value={pickup} onChange={setPickup} error={fieldError('location')} />
         </section>
 
         {/* The legend is floated so it sits inside the card like the other section titles. */}
