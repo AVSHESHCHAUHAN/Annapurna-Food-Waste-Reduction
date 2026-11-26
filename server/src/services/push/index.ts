@@ -2,9 +2,10 @@ import webpush from 'web-push';
 import { can, type Action } from '../../config/permissions.js';
 import type { Repositories } from '../../db/repositories.js';
 import type { Listing } from '../../types/index.js';
-import { nearbyMessage, type PushMessage } from './messages.js';
+import type { OrderEvent } from '../market.js';
+import { nearbyMessage, orderMessage, type PushMessage } from './messages.js';
 
-export { nearbyMessage, testMessage, PUSH_TEXT, type PushLanguage, type PushMessage } from './messages.js';
+export { nearbyMessage, orderMessage, testMessage, PUSH_TEXT, type PushLanguage, type PushMessage } from './messages.js';
 
 /** Alerts reach at most this far, the largest radius anyone can choose. */
 export const PUSH_MAX_KM = 14;
@@ -43,15 +44,17 @@ export type PushConfig = { publicKey: string; privateKey: string; subject: strin
 /** What goes to the push service: shared by the sender and its test (which decrypts it). */
 export function pushRequest(config: PushConfig, message: PushMessage, ttlSeconds: number): { payload: string; options: webpush.RequestOptions } {
   const nearby = message.tag.startsWith('listing-');
+  const order = message.tag.startsWith('order-');
   return {
     payload: JSON.stringify(message),
     options: {
       TTL: ttlSeconds,
       vapidDetails: { subject: config.subject, publicKey: config.publicKey, privateKey: config.privateKey },
-      // Newer alerts replace older undelivered ones on a phone that was off.
-      topic: nearby ? 'nearby' : 'test',
+      // Newer alerts replace older undelivered ones on a phone that was off:
+      // all nearby-food alerts share one topic; each order has its own.
+      topic: nearby ? 'nearby' : order ? message.tag.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) : 'test',
       // Food goes quickly: a phone saving battery delays "normal" pushes.
-      urgency: nearby ? 'high' : 'normal',
+      urgency: nearby || order ? 'high' : 'normal',
       // A push service that hangs must not hold up everyone else's alerts.
       timeout: 10_000,
     },
@@ -119,6 +122,20 @@ export async function notifyNearby(deps: PushDeps, listing: Listing): Promise<nu
   let sent = 0;
   for (let i = 0; i < wanted.length; i += PUSH_PARALLEL) {
     sent += (await Promise.all(wanted.slice(i, i + PUSH_PARALLEL).map(one))).filter(Boolean).length;
+  }
+  return sent;
+}
+
+/** Tells the right person about their order, on every device where they turned order notifications on. */
+export async function notifyOrder(deps: PushDeps, event: OrderEvent): Promise<number> {
+  if (!deps.sender) return 0;
+  const userId = event.kind === 'reserved' || event.kind === 'cancelledByClaimant' ? event.claim.ownerId : event.claim.claimantId;
+  const until = Date.parse(event.claim.pickupUntil ?? event.claim.availableUntil);
+  const ttl = Math.max(60, Math.min(4 * 3600, Math.floor((until - deps.now().getTime()) / 1000)));
+  let sent = 0;
+  for (const device of await deps.repos.push.listForUser(userId)) {
+    if (!device.orders) continue;
+    if (await deliver(deps, device, orderMessage(device.language, event), ttl)) sent += 1;
   }
   return sent;
 }

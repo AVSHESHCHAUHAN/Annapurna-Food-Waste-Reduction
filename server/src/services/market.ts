@@ -15,7 +15,19 @@ export type MarketDeps = {
   now: () => Date;
   /** Runs after a listing is saved and answered (nearby-food alerts). Never awaited by the poster. */
   onPosted?: (listing: Listing) => void;
+  /** Something happened to an order that someone should hear about (push). Never awaited. */
+  onOrderEvent?: (event: OrderEvent) => void;
 };
+
+/** Who is told: the business for 'reserved' and 'cancelledByClaimant'; the claimant otherwise. */
+export type OrderEvent =
+  | { kind: 'reserved'; claim: Claim }
+  | { kind: 'cancelledByClaimant'; claim: Claim }
+  | { kind: 'cancelledForClaimant'; claim: Claim; why: 'withdrawn' | 'expired' }
+  | { kind: 'reminder'; claim: Claim };
+
+/** The "pickup closes soon" reminder goes this long before the deadline. */
+export const REMIND_BEFORE_MINUTES = 30;
 
 export const RADII = [3, 5, 8, 11, 14] as const;
 /** Cooked food is never offered more than this long after cooking. */
@@ -120,14 +132,21 @@ export async function postListing(deps: MarketDeps, user: StoredUser, input: Lis
  * and only its winner releases stock, so a sweep racing a cancel (or another
  * sweep) can never give the same servings back twice. Returns how many.
  */
-export async function sweepExpiredClaims(deps: Pick<MarketDeps, 'repos' | 'now'>): Promise<number> {
-  const nowIso = deps.now().toISOString();
+export async function sweepExpiredClaims(deps: Pick<MarketDeps, 'repos' | 'now' | 'onOrderEvent'>): Promise<number> {
+  const now = deps.now();
+  const nowIso = now.toISOString();
   let swept = 0;
   for (const claim of await deps.repos.claims.expiredOpen(nowIso)) {
     const won = await deps.repos.claims.transition(claim.id, { from: ['pending', 'accepted'] }, { status: 'cancelled' });
     if (!won) continue;
     await deps.repos.listings.release(claim.listingId, claim.quantity);
+    deps.onOrderEvent?.({ kind: 'cancelledForClaimant', claim: won, why: 'expired' });
     swept += 1;
+  }
+  // "Pickup closes soon": once per claim (a guarded update), so two sweeps never both send.
+  const soon = new Date(now.getTime() + REMIND_BEFORE_MINUTES * 60_000).toISOString();
+  for (const claim of await deps.repos.claims.dueReminders(nowIso, soon)) {
+    if (await deps.repos.claims.markReminded(claim.id, nowIso)) deps.onOrderEvent?.({ kind: 'reminder', claim });
   }
   return swept;
 }
@@ -190,6 +209,7 @@ export async function claimListing(deps: MarketDeps, user: StoredUser, listingId
       claimantPhone: user.phone,
     }
   );
+  if (accepted) deps.onOrderEvent?.({ kind: 'reserved', claim: accepted });
   return accepted ?? claim;
 }
 
@@ -211,12 +231,13 @@ export async function collect(deps: MarketDeps, owner: StoredUser, claimId: stri
  * that is no longer offered. No new reservation can start: reserving needs
  * the listing, which is already gone.
  */
-export async function withdrawListing(deps: Pick<MarketDeps, 'repos'>, ownerId: string, listingId: string) {
+export async function withdrawListing(deps: Pick<MarketDeps, 'repos' | 'onOrderEvent'>, ownerId: string, listingId: string) {
   const removed = await deps.repos.listings.removeForOwner(ownerId, listingId);
   if (!removed) return null;
   for (const c of await deps.repos.claims.listFor(ownerId)) {
     if (c.listingId !== listingId || c.ownerId !== ownerId || (c.status !== 'pending' && c.status !== 'accepted')) continue;
-    await deps.repos.claims.transition(c.id, { from: ['pending', 'accepted'], ownerId }, { status: 'cancelled' });
+    const won = await deps.repos.claims.transition(c.id, { from: ['pending', 'accepted'], ownerId }, { status: 'cancelled' });
+    if (won) deps.onOrderEvent?.({ kind: 'cancelledForClaimant', claim: won, why: 'withdrawn' });
   }
   return removed;
 }
@@ -225,6 +246,7 @@ export async function cancelClaim(deps: MarketDeps, claimant: StoredUser, claimI
   const cancelled = await deps.repos.claims.transition(claimId, { from: ['pending', 'accepted'], claimantId: claimant.id }, { status: 'cancelled' });
   if (!cancelled) throw new ApiError('That pickup can no longer be cancelled.', 409, undefined, 'not_reserved');
   await deps.repos.listings.release(cancelled.listingId, cancelled.quantity);
+  deps.onOrderEvent?.({ kind: 'cancelledByClaimant', claim: cancelled });
   return cancelled;
 }
 

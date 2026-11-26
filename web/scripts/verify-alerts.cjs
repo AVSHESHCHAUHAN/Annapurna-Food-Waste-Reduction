@@ -1,5 +1,5 @@
 /**
- * Nearby-food alerts against a REAL local server (Web Push), 12 checks:
+ * Nearby-food alerts against a REAL local server (Web Push), 13 checks:
  * a buyer turns alerts on (and off, and on) from the profile page, a
  * business posts food nearby, the server sends to the buyer's push service,
  * the app's service worker shows the alert and points it at the listing,
@@ -113,9 +113,9 @@ async function devicesOf(page) {
     const { ctx: buyerCtx, page: buyer } = await phone(browser, true);
     await signUp(buyer, { name: 'Priya', email: 'priya@example.com' });
     await buyer.goto(BASE + '/account');
-    const card = buyer.locator('section', { has: buyer.getByRole('heading', { name: 'Food alerts' }) });
+    const card = buyer.locator('section', { has: buyer.getByRole('heading', { name: 'Notifications' }) });
     await card.getByRole('button', { name: 'Turn on alerts' }).waitFor();
-    check('Profile page has the Food alerts card for a buyer (sales only, no donations choice)', (await card.getByText('Food for sale near you.').isVisible()) && (await card.getByLabel('Donations (free, for NGOs)').count()) === 0);
+    check('Profile page has the Notifications card for a buyer: orders, food near me (sales only, no donations choice)', (await card.getByText('My orders and pickups').isVisible()) && (await card.getByText('Food for sale near you.').isVisible()) && (await card.getByLabel('Donations (free, for NGOs)').count()) === 0);
     await card.getByRole('button', { name: '5 km' }).click();
     await card.getByRole('button', { name: 'Turn on alerts' }).click();
     await card.getByText('Alerts are on. You will hear', { exact: false }).waitFor({ timeout: 8000 }).catch(() => {});
@@ -148,6 +148,10 @@ async function devicesOf(page) {
     await biz.getByRole('button', { name: 'Approve' }).click();
     await biz.getByText('Sharma Dhaba is verified.').waitFor();
     const logBefore = fs.readFileSync(LOG, 'utf8').length;
+    await biz.goto(BASE + '/account');
+    const bizCard = biz.locator('section', { has: biz.getByRole('heading', { name: 'Notifications' }) });
+    await bizCard.getByText('My orders and pickups').waitFor({ timeout: 8000 }).catch(() => {});
+    check('A business gets the Notifications card for its orders, without "Food posted near me"', (await bizCard.getByText('My orders and pickups').isVisible()) && (await bizCard.getByText('Food posted near me').count()) === 0);
     await biz.goto(BASE + '/post');
     await biz.getByLabel('Sale').check();
     await biz.getByLabel('What food is it?').fill('Veg thali boxes');
@@ -230,5 +234,5 @@ async function devicesOf(page) {
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.n}${r.ok ? '' : '\n      ' + r.d}`);
   const passed = results.filter((r) => r.ok).length;
   console.log(`\n${passed}/${results.length} passed`);
-  if (passed !== results.length || results.length !== 12) process.exitCode = 1;
+  if (passed !== results.length || results.length !== 13) process.exitCode = 1;
 })();

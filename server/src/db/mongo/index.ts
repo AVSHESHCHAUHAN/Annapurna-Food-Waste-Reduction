@@ -303,6 +303,7 @@ function toClaim(doc: Lean): Claim {
     collectedAt: doc.collectedAt,
     photo: doc.photo,
     pickupUntil: doc.pickupUntil,
+    remindedAt: doc.remindedAt ?? undefined,
     createdAt: new Date(doc.createdAt as string).toISOString(),
     updatedAt: new Date(doc.updatedAt as string).toISOString(),
   } as unknown as Claim);
@@ -742,6 +743,19 @@ export function createMongoRepositories(): Repositories {
       return doc ? toClaim(doc) : null;
     },
 
+    async dueReminders(nowIso, untilIso, limit = 100) {
+      const docs = await ClaimModel.find({ status: 'accepted', remindedAt: null, pickupUntil: { $gt: nowIso, $lte: untilIso } })
+        .limit(limit)
+        .lean<Lean[]>();
+      return docs.map(toClaim);
+    },
+
+    async markReminded(claimId, nowIso) {
+      if (!isObjectId(claimId)) return false;
+      const result = await ClaimModel.updateOne({ _id: claimId, remindedAt: null }, { $set: { remindedAt: nowIso } });
+      return result.modifiedCount === 1;
+    },
+
     async forgetParty(userId, placeholderName) {
       if (!isObjectId(userId)) return;
       await ClaimModel.updateMany({ claimantId: userId }, { $set: { claimantName: placeholderName }, $unset: { claimantPhone: 1 } });
@@ -768,6 +782,8 @@ export function createMongoRepositories(): Repositories {
       donations: d.donations === true,
       sales: d.sales === true,
       vegOnly: d.vegOnly === true,
+      // Devices from before order notifications existed get them too: they are about the person's own orders.
+      orders: d.orders !== false,
       language: d.language === 'hi' ? 'hi' : 'en',
       createdAt: String(d.createdAt),
       ...(d.lastSentAt ? { lastSentAt: String(d.lastSentAt) } : {}),
@@ -788,6 +804,7 @@ export function createMongoRepositories(): Repositories {
             donations: input.donations,
             sales: input.sales,
             vegOnly: input.vegOnly,
+            orders: input.orders,
             language: input.language,
           },
           $setOnInsert: { createdAt: nowIso },

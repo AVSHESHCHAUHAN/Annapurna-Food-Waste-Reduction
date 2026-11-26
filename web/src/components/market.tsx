@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { rupees } from '../lib/fees';
 import { CheckBadgeIcon } from './icons';
-import { freshness, timeLeft } from '../lib/listingRules';
+import { freshness, tickEvery, timeLeft } from '../lib/listingRules';
 import type { FoodType, ListingKind, NearbyListing } from '../services/api/market';
 import { DEFAULT_CENTER, type LatLng } from '../utils/geo';
 
@@ -43,14 +43,17 @@ export function KindBadge({ kind }: { kind: ListingKind }) {
 /** "Safe for 3 h 20 min" — computed from availableUntil every time (rule 3). */
 export function useTimeLeft(untilIso: string): string {
   const { t } = useTranslation();
+  const { hours, minutes, seconds, ms } = timeLeft(untilIso);
+  // A live countdown: every second in the last hour, every 30 s before that.
+  const every = tickEvery(ms);
   const [, tick] = useState(0);
   useEffect(() => {
-    const timer = setInterval(() => tick((n) => n + 1), 60_000);
+    if (ms <= 0) return;
+    const timer = setInterval(() => tick((n) => n + 1), every);
     return () => clearInterval(timer);
-  }, []);
-  const { hours, minutes, ms } = timeLeft(untilIso);
+  }, [every, ms <= 0]);
   if (ms <= 0) return t('market.time.over');
-  if (hours === 0) return t('market.time.minutes', { minutes });
+  if (hours === 0) return t('market.time.minutesSeconds', { minutes, seconds: String(seconds).padStart(2, '0') });
   if (minutes === 0) return t('market.time.hours', { hours });
   return t('market.time.hoursMinutes', { hours, minutes });
 }

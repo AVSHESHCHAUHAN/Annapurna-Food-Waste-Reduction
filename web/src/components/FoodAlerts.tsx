@@ -4,7 +4,7 @@ import { useAuth } from '../auth/context';
 import { ENV } from '../config/env';
 import { alertsApi, type AlertSettings, type AlertsState } from '../services/api/push';
 import { AuthError } from '../services/api/types';
-import { DEFAULT_RADIUS, RADII } from '../utils/geo';
+import { DEFAULT_CENTER, DEFAULT_RADIUS, RADII } from '../utils/geo';
 import { FormAlert } from './Field';
 import { Badge } from './market';
 import { buttonClass } from './ui';
@@ -31,9 +31,11 @@ export function FoodAlerts() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const ngo = user?.accountType === 'ngo';
-  const eligible = ngo || user?.accountType === 'buyer';
+  // Everyone hears about their own orders; only those who may take food hear about food nearby.
+  const eligible = !!user;
+  const canNearby = ngo || user?.accountType === 'buyer';
   const [load, setLoad] = useState<Load>({ state: 'loading' });
-  const [settings, setSettings] = useState<AlertSettings>({ radiusKm: DEFAULT_RADIUS, donations: ngo, sales: !ngo, vegOnly: false });
+  const [settings, setSettings] = useState<AlertSettings>({ radiusKm: DEFAULT_RADIUS, donations: ngo, sales: user?.accountType === 'buyer', vegOnly: false, orders: true });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
 
@@ -54,6 +56,7 @@ export function FoodAlerts() {
   }, [eligible]);
 
   if (!eligible) return null;
+  const nearby = settings.donations || settings.sales;
   const alerts = load.state === 'ready' ? load.alerts : null;
   const on = alerts?.status === 'on';
 
@@ -73,11 +76,13 @@ export function FoodAlerts() {
 
   const save = () =>
     act(async () => {
-      const where = await here();
-      if (!where) {
+      // The device's point matters only for food nearby; order notifications need none.
+      const found = nearby ? await here() : null;
+      if (nearby && !found) {
         setMessage({ tone: 'error', text: t('alerts.needLocation') });
         return;
       }
+      const where = found ?? DEFAULT_CENTER;
       const result = await alertsApi.turnOn(settings, where, i18n.resolvedLanguage === 'hi' ? 'hi' : 'en');
       if (result === 'blocked') {
         setLoad({ state: 'ready', alerts: { status: 'blocked' } });
@@ -104,7 +109,7 @@ export function FoodAlerts() {
   const step = (active: boolean) =>
     `inline-flex min-h-11 min-w-0 items-center justify-center rounded-full border-2 font-bold ${active ? 'border-primary bg-primary-soft text-primary-ink' : 'border-border bg-card text-text'}`;
   const tick = 'flex min-h-touch cursor-pointer items-center gap-3 font-semibold';
-  const nothingChosen = !settings.donations && !settings.sales;
+  const nothingChosen = !settings.orders && !nearby;
 
   return (
     <section aria-labelledby="alerts-title" className="rounded-card border border-border bg-card p-4">
@@ -128,44 +133,69 @@ export function FoodAlerts() {
 
         {(alerts?.status === 'off' || on) && (
           <>
-            <fieldset className="min-w-0">
-              <legend className="mb-2 font-semibold">{t('alerts.distance')}</legend>
-              <div className="grid grid-cols-5 gap-2">
-                {RADII.map((km) => (
-                  <button
-                    key={km}
-                    type="button"
-                    aria-pressed={settings.radiusKm === km}
-                    aria-label={t('discover.km', { km })}
-                    onClick={() => setSettings({ ...settings, radiusKm: km })}
-                    className={step(settings.radiusKm === km)}
-                  >
-                    {km}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="grid min-w-0">
-              <legend className="mb-1 font-semibold">{t('alerts.what')}</legend>
-              {ngo && (
-                <label className={tick}>
-                  <input type="checkbox" checked={settings.donations} onChange={(e) => setSettings({ ...settings, donations: e.target.checked })} className="size-5 accent-primary" />
-                  {t('alerts.donations')}
-                </label>
-              )}
-              {ngo && (
-                <label className={tick}>
-                  <input type="checkbox" checked={settings.sales} onChange={(e) => setSettings({ ...settings, sales: e.target.checked })} className="size-5 accent-primary" />
-                  {t('alerts.sales')}
-                </label>
-              )}
-              {!ngo && <p className="text-text-2">{t('alerts.salesOnly')}</p>}
+            <label className={tick}>
+              <input type="checkbox" checked={settings.orders} onChange={(e) => setSettings({ ...settings, orders: e.target.checked })} className="size-5 shrink-0 accent-primary" />
+              <span>
+                <span className="block">{t('alerts.orders')}</span>
+                <span className="block text-caption font-normal text-text-2">{t('alerts.ordersHint')}</span>
+              </span>
+            </label>
+            {canNearby && (
               <label className={tick}>
-                <input type="checkbox" checked={settings.vegOnly} onChange={(e) => setSettings({ ...settings, vegOnly: e.target.checked })} className="size-5 accent-primary" />
-                {t('alerts.vegOnly')}
+                <input
+                  type="checkbox"
+                  checked={nearby}
+                  onChange={(e) => setSettings({ ...settings, donations: e.target.checked && ngo, sales: e.target.checked && !ngo })}
+                  className="size-5 shrink-0 accent-primary"
+                />
+                <span>
+                  <span className="block">{t('alerts.nearby')}</span>
+                  <span className="block text-caption font-normal text-text-2">{t('alerts.nearbyHint')}</span>
+                </span>
               </label>
-              {nothingChosen && <p className="text-caption font-semibold text-danger">{t('alerts.chooseOne')}</p>}
-            </fieldset>
+            )}
+            {canNearby && nearby && (
+              <div className="grid gap-4 border-l-2 border-border pl-4">
+                <fieldset className="min-w-0">
+                  <legend className="mb-2 font-semibold">{t('alerts.distance')}</legend>
+                  <div className="grid grid-cols-5 gap-2">
+                    {RADII.map((km) => (
+                      <button
+                        key={km}
+                        type="button"
+                        aria-pressed={settings.radiusKm === km}
+                        aria-label={t('discover.km', { km })}
+                        onClick={() => setSettings({ ...settings, radiusKm: km })}
+                        className={step(settings.radiusKm === km)}
+                      >
+                        {km}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset className="grid min-w-0">
+                  <legend className="mb-1 font-semibold">{t('alerts.what')}</legend>
+                  {ngo && (
+                    <label className={tick}>
+                      <input type="checkbox" checked={settings.donations} onChange={(e) => setSettings({ ...settings, donations: e.target.checked })} className="size-5 accent-primary" />
+                      {t('alerts.donations')}
+                    </label>
+                  )}
+                  {ngo && (
+                    <label className={tick}>
+                      <input type="checkbox" checked={settings.sales} onChange={(e) => setSettings({ ...settings, sales: e.target.checked })} className="size-5 accent-primary" />
+                      {t('alerts.sales')}
+                    </label>
+                  )}
+                  {!ngo && <p className="text-text-2">{t('alerts.salesOnly')}</p>}
+                  <label className={tick}>
+                    <input type="checkbox" checked={settings.vegOnly} onChange={(e) => setSettings({ ...settings, vegOnly: e.target.checked })} className="size-5 accent-primary" />
+                    {t('alerts.vegOnly')}
+                  </label>
+                </fieldset>
+              </div>
+            )}
+            {nothingChosen && <p className="text-caption font-semibold text-danger">{t('alerts.chooseOne')}</p>}
 
             {message && <FormAlert tone={message.tone}>{message.text}</FormAlert>}
             <button type="button" disabled={busy || nothingChosen} onClick={() => void save()} className={buttonClass.primary}>

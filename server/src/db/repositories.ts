@@ -262,6 +262,10 @@ export type ClaimRepository = {
    * `expiresAt`, the pickup deadline: no-shows. Never call from a route.
    */
   expiredOpen(nowIso: string, limit?: number): Promise<Claim[]>;
+  /** SYSTEM ONLY (reminders): accepted claims whose pickup closes before `untilIso`, not yet reminded. */
+  dueReminders(nowIso: string, untilIso: string, limit?: number): Promise<Claim[]>;
+  /** ONE guarded update: marks the reminder sent, only if it was not. Two sweeps never both send. */
+  markReminded(id: string, nowIso: string): Promise<boolean>;
   /** Account deletion: this person's name and phone leave every order they are on, either side. */
   forgetParty(userId: string, placeholderName: string): Promise<void>;
 };
@@ -282,6 +286,8 @@ export type PushSubscriptionRecord = {
   donations: boolean;
   sales: boolean;
   vegOnly: boolean;
+  /** Notifications about this person's own orders (every role). */
+  orders: boolean;
   language: 'en' | 'hi';
   createdAt: string;
   lastSentAt?: string;

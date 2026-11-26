@@ -254,6 +254,7 @@ const claimSchema = new Schema(
     photo: String,
     pickupUntil: String,
     collectedAt: String,
+    remindedAt: { type: String, default: null },
   },
   { timestamps: true, toJSON }
 );
@@ -346,6 +347,7 @@ const pushSubscriptionSchema = new Schema(
     donations: { type: Boolean, required: true },
     sales: { type: Boolean, required: true },
     vegOnly: { type: Boolean, required: true },
+    orders: { type: Boolean, default: true },
     language: { type: String, enum: ['en', 'hi'], required: true },
     createdAt: { type: String, required: true },
     lastSentAt: { type: String, default: null },

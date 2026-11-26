@@ -14,7 +14,8 @@ import { claimRoutes, listingRoutes } from './routes/market.js';
 import { photoRoutes } from './routes/photos.js';
 import { pushRoutes } from './routes/push.js';
 import type { Listing } from './types/index.js';
-import { notifyNearby, webPushSender, type PushSender } from './services/push/index.js';
+import type { OrderEvent } from './services/market.js';
+import { notifyNearby, notifyOrder, webPushSender, type PushSender } from './services/push/index.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/auth.js';
 import { inventoryRoutes } from './routes/inventory.js';
@@ -135,9 +136,12 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
   const onPosted = (listing: Listing) => {
     notifyNearby(push, listing).catch((err: unknown) => console.error('[push] nearby alerts failed', err));
   };
-  v1.use('/listings', listingRoutes(repos, { repos, now, onPosted }));
+  const onOrderEvent = (event: OrderEvent) => {
+    notifyOrder(push, event).catch((err: unknown) => console.error('[push] order notification failed', err));
+  };
+  v1.use('/listings', listingRoutes(repos, { repos, now, onPosted, onOrderEvent }));
   v1.use('/push', pushRoutes(repos, { ...push, publicKey: pushPublicKey }));
-  v1.use('/claims', claimRoutes(repos, { repos, now }));
+  v1.use('/claims', claimRoutes(repos, { repos, now, onOrderEvent }));
   // Before /media: photos are served without sign-in (an <img> sends no token).
   v1.use('/media', photoRoutes(repos, options.photos ?? defaultPhotos(), now));
   v1.use('/admin', adminRoutes(repos, verification));

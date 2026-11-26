@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { PushSubscriptionRecord, Repositories } from '../db/repositories.js';
+import { can } from '../config/permissions.js';
 import { currentUser, requireAuth } from '../middleware/auth.js';
-import { requirePermission } from '../middleware/permissions.js';
 import { RADII } from '../services/market.js';
 import { deliver, isPushEndpoint, testMessage, type PushDeps } from '../services/push/index.js';
 import { ApiError } from '../utils/errors.js';
@@ -24,6 +24,8 @@ const subscriptionBody = z.object({
   donations: z.boolean(),
   sales: z.boolean(),
   vegOnly: z.boolean(),
+  // Older app versions do not send it: their devices hear about their own orders too.
+  orders: z.boolean().default(true),
   language: z.enum(['en', 'hi']),
 });
 
@@ -31,7 +33,7 @@ const endpointBody = z.object({ endpoint: z.string().max(1000) });
 
 /** What the app sees of a device: its settings, never its keys or point. */
 function publicDevice(d: PushSubscriptionRecord) {
-  return { endpoint: d.endpoint, radiusKm: d.radiusKm, donations: d.donations, sales: d.sales, vegOnly: d.vegOnly, language: d.language };
+  return { endpoint: d.endpoint, radiusKm: d.radiusKm, donations: d.donations, sales: d.sales, vegOnly: d.vegOnly, orders: d.orders, language: d.language };
 }
 
 /** Food alerts (Web Push). `publicKey` is null when the server has no VAPID keys. */
@@ -46,8 +48,9 @@ export function pushRoutes(repos: Repositories, deps: PushDeps & { publicKey: st
     res.json({ publicKey: deps.publicKey });
   });
 
+  // Every signed-in person may hear about their own orders; food posted
+  // nearby only for those who may take food (checked when subscribing).
   router.use(requireAuth(repos, deps.now));
-  router.use(requirePermission('get_food_alerts'));
 
   router.get('/subscriptions', async (req, res, next) => {
     try {
@@ -62,8 +65,11 @@ export function pushRoutes(repos: Repositories, deps: PushDeps & { publicKey: st
       if (!deps.sender) throw pushOff();
       const input = subscriptionBody.parse(req.body);
       const user = currentUser(req);
+      if ((input.donations || input.sales) && !can(user, 'get_food_alerts')) {
+        throw new ApiError('Only buyers and NGOs get alerts about food nearby.', 403, undefined, 'wrong_role');
+      }
       if (input.donations && user.accountType !== 'ngo') throw new ApiError('Donations go only to NGOs.', 400, 'donations', 'donations_ngo_only');
-      if (!input.donations && !input.sales) throw new ApiError('Choose donations, sales or both.', 400, 'sales', 'nothing_chosen');
+      if (!input.donations && !input.sales && !input.orders) throw new ApiError('Choose at least one kind of notification.', 400, 'sales', 'nothing_chosen');
       const mine = await repos.push.listForUser(user.id);
       if (!mine.some((d) => d.endpoint === input.endpoint) && mine.length >= MAX_DEVICES) {
         const oldest = [...mine].sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
