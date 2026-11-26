@@ -211,6 +211,8 @@ export type Claim = {
   /** The listing's first photo and pickup deadline, copied at claim time. */
   photo?: string;
   pickupUntil?: string;
+  /** When the "pickup closes soon" reminder went out (once per claim). */
+  remindedAt?: string;
 };
 
 /**

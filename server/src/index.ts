@@ -6,6 +6,7 @@ import type { Repositories } from './db/repositories.js';
 import { applyAdminEmails } from './services/admin.js';
 import { AzureDocumentStore } from './services/documents/azure.js';
 import { sweepExpiredClaims } from './services/market.js';
+import { notifyOrder, webPushSender } from './services/push/index.js';
 
 /** How often no-shows are released: within a minute of the pickup deadline. */
 const SWEEP_EVERY_MS = 60_000;
@@ -63,13 +64,19 @@ async function main() {
    * Without this a deploy can cut a request off mid-write, which for a claim
    * means the listing quantity is decremented and the claim never recorded.
    */
+  // Order notifications from the sweeper (expired, reminders), same as the routes send.
+  const push = { repos, now: () => new Date(), sender: env.push ? webPushSender(env.push) : null };
+  const onOrderEvent = (event: Parameters<typeof notifyOrder>[1]) => {
+    notifyOrder(push, event).catch((err: unknown) => console.error('[push] order notification failed', err));
+  };
+
   // No-shows: reservations past their pickup time give their food back.
   // One sweep at a time; a failure is logged and the next minute tries again.
   let sweeping = false;
   const sweeper = setInterval(() => {
     if (sweeping) return;
     sweeping = true;
-    sweepExpiredClaims({ repos, now: () => new Date() })
+    sweepExpiredClaims({ repos, now: () => new Date(), onOrderEvent })
       .then((n) => n && console.log(`[sweeper] released ${n} expired reservation(s)`))
       .catch((err: unknown) => console.error('[sweeper] failed', err))
       .finally(() => {

@@ -100,7 +100,7 @@ node scripts/verify-phone.cjs      # 28 phone checks + screenshots (production b
 node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 10 post/find/reserve/handover/thank-you checks on a real local server
-node scripts/verify-alerts.cjs        # 12 food-alert checks on a real local server, throwaway VAPID keys (see its header)
+node scripts/verify-alerts.cjs        # 13 notification checks on a real local server, throwaway VAPID keys (see its header)
 node scripts/verify-market.cjs        # 18 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
@@ -168,6 +168,15 @@ deletes the verification document and erases the user record
 erased record can never be revived by a sign-up or Google (guarded in the
 same update). At startup the server logs `[storage] container "…" is
 missing` if a storage container does not exist (photos once failed silently).
+
+**Order notifications + live timers (2026-11-26):** every role may turn on
+notifications (Account > Notifications); a device's `orders` flag covers the
+person's own orders. `OrderEvent`s from `services/market.ts` (reserved,
+cancelled by the claimant → the business; withdrawn, expired, a reminder 30
+min before pickup closes → the claimant) go through `notifyOrder`; never the
+pickup code (lock screens). Reminders are sent once per claim by a guarded
+update (`markReminded`), from the sweeper. Countdowns tick every second in
+the last hour (`tickEvery`).
 
 **Food alerts (2026-11-25):** Web Push for buyers and NGOs
 (`get_food_alerts`), turned on per device in the profile

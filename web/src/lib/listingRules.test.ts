@@ -68,3 +68,14 @@ describe('pickup point', () => {
     expect(validateListing(base, now).location).toBeUndefined();
   });
 });
+
+describe('live countdown', () => {
+  it('counts seconds, and redraws every second only in the last hour', async () => {
+    const { timeLeft, tickEvery } = await import('./listingRules');
+    const now = Date.parse('2026-11-26T12:00:00.000Z');
+    expect(timeLeft('2026-11-26T12:42:07.500Z', now)).toMatchObject({ hours: 0, minutes: 42, seconds: 7 });
+    expect(tickEvery(42 * 60_000)).toBe(1000);
+    expect(tickEvery(2 * 3_600_000)).toBe(30_000);
+    expect(tickEvery(0)).toBe(30_000);
+  });
+});

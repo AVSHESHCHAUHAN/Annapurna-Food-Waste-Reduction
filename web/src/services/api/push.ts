@@ -3,8 +3,11 @@ import { storage } from '../../lib/storage';
 import { requireToken } from './currentSession';
 import { request } from './http';
 
-/** What a device wants to hear about. Buyers: sales only (donations go to NGOs). */
-export type AlertSettings = { radiusKm: number; donations: boolean; sales: boolean; vegOnly: boolean };
+/**
+ * What a device wants to hear about: its owner's orders (every role), and
+ * food posted nearby (buyers: sales only; NGOs: donations and/or sales).
+ */
+export type AlertSettings = { radiusKm: number; donations: boolean; sales: boolean; vegOnly: boolean; orders: boolean };
 
 export type AlertsState =
   /** This browser cannot get push; on an iPhone it can once added to the Home Screen. */
@@ -90,7 +93,9 @@ const realAlerts: AlertsApi = {
     const token = await requireToken();
     const { items } = await request<{ items: Device[] }>('/v1/push/subscriptions', { method: 'GET', token });
     const mine = items.find((d) => d.endpoint === subscription.endpoint);
-    return mine ? { status: 'on', settings: { radiusKm: mine.radiusKm, donations: mine.donations, sales: mine.sales, vegOnly: mine.vegOnly } } : { status: 'off' };
+    return mine
+      ? { status: 'on', settings: { radiusKm: mine.radiusKm, donations: mine.donations, sales: mine.sales, vegOnly: mine.vegOnly, orders: mine.orders !== false } }
+      : { status: 'off' };
   },
 
   async turnOn(settings, where, language) {

@@ -322,6 +322,7 @@ describe('push devices (food alerts)', () => {
     donations: true,
     sales: true,
     vegOnly: false,
+    orders: true,
     language: 'en',
   });
 

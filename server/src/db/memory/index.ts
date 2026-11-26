@@ -505,6 +505,20 @@ export function createMemoryRepositories(): Repositories {
       return clone(c);
     },
 
+    async dueReminders(nowIso, untilIso, limit = 100) {
+      return [...claims.values()]
+        .filter((c) => c.status === 'accepted' && !c.remindedAt && (c.pickupUntil ?? c.expiresAt) > nowIso && (c.pickupUntil ?? c.expiresAt) <= untilIso)
+        .slice(0, limit)
+        .map(clone);
+    },
+
+    async markReminded(id, nowIso) {
+      const c = claims.get(id);
+      if (!c || c.remindedAt) return false;
+      c.remindedAt = nowIso;
+      return true;
+    },
+
     async forgetParty(userId, placeholderName) {
       for (const c of claims.values()) {
         if (c.claimantId === userId) {

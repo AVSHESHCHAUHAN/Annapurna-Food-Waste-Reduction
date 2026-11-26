@@ -1,4 +1,5 @@
 import type { Listing } from '../../types/index.js';
+import type { OrderEvent } from '../market.js';
 
 /**
  * What a phone shows when food is posted nearby, in each launch language
@@ -12,6 +13,16 @@ export const PUSH_TEXT = {
     km: '{{km}} km',
     testTitle: 'Annapurna alerts are on',
     testBody: 'You will hear about food posted near you.',
+    reservedTitle: 'New reservation',
+    reservedBody: '{{name}} reserved {{qty}} of {{title}}.',
+    claimantCancelledTitle: 'Reservation cancelled',
+    claimantCancelledBody: '{{name}} cancelled {{qty}} of {{title}}. It is available again.',
+    withdrawnTitle: 'Pickup cancelled',
+    withdrawnBody: '{{name}} withdrew {{title}}. Please do not go to collect it.',
+    expiredTitle: 'Pickup time passed',
+    expiredBody: 'Your reservation for {{title}} has ended.',
+    reminderTitle: 'Pickup closes soon',
+    reminderBody: 'Collect {{title}} in {{area}} within 30 minutes. Your code is in the app.',
   },
   hi: {
     donation: 'आपके पास मुफ़्त खाना',
@@ -19,6 +30,16 @@ export const PUSH_TEXT = {
     km: '{{km}} किमी',
     testTitle: 'अन्नपूर्णा अलर्ट चालू हैं',
     testBody: 'आपके पास खाना पोस्ट होने पर आपको बताया जाएगा।',
+    reservedTitle: 'नई बुकिंग',
+    reservedBody: '{{name}} ने {{title}} की {{qty}} सर्विंग बुक कीं।',
+    claimantCancelledTitle: 'बुकिंग रद्द',
+    claimantCancelledBody: '{{name}} ने {{title}} की {{qty}} सर्विंग रद्द कीं। यह फिर से उपलब्ध है।',
+    withdrawnTitle: 'पिकअप रद्द',
+    withdrawnBody: '{{name}} ने {{title}} हटा दिया। कृपया इसे लेने न जाएँ।',
+    expiredTitle: 'पिकअप का समय निकल गया',
+    expiredBody: '{{title}} की आपकी बुकिंग समाप्त हो गई।',
+    reminderTitle: 'पिकअप का समय जल्द खत्म',
+    reminderBody: '{{area}} से {{title}} 30 मिनट के अंदर लें। आपका कोड ऐप में है।',
   },
 } as const;
 
@@ -41,4 +62,28 @@ export function nearbyMessage(language: PushLanguage, listing: Pick<Listing, 'id
 export function testMessage(language: PushLanguage): PushMessage {
   const text = PUSH_TEXT[language];
   return { title: text.testTitle, body: text.testBody, url: '/discover', tag: 'test' };
+}
+
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(values[k] ?? ''));
+
+/**
+ * About one order, in the device's language. Only what the person already
+ * knows: no address and never the pickup code (notifications show on a
+ * locked screen).
+ */
+export function orderMessage(language: PushLanguage, event: OrderEvent): PushMessage {
+  const text = PUSH_TEXT[language];
+  const c = event.claim;
+  const v = { qty: c.quantity, title: c.listingTitle, area: c.area };
+  const [title, body] =
+    event.kind === 'reserved'
+      ? [text.reservedTitle, fill(text.reservedBody, { ...v, name: c.claimantName })]
+      : event.kind === 'cancelledByClaimant'
+        ? [text.claimantCancelledTitle, fill(text.claimantCancelledBody, { ...v, name: c.claimantName })]
+        : event.kind === 'reminder'
+          ? [text.reminderTitle, fill(text.reminderBody, v)]
+          : event.why === 'withdrawn'
+            ? [text.withdrawnTitle, fill(text.withdrawnBody, { ...v, name: c.ownerName })]
+            : [text.expiredTitle, fill(text.expiredBody, v)];
+  return { title, body, url: '/orders', tag: `order-${c.id}` };
 }

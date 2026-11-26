@@ -348,7 +348,8 @@
       "over": "time over",
       "minutes": "{{minutes}} min",
       "hours": "{{hours}} h",
-      "hoursMinutes": "{{hours}} h {{minutes}} min"
+      "hoursMinutes": "{{hours}} h {{minutes}} min",
+      "minutesSeconds": "{{minutes}} min {{seconds}} s"
     },
     "safeFor": "Safe for {{time}}",
     "free": "Free",
@@ -656,8 +657,8 @@
     "later": "Not now"
   },
   "alerts": {
-    "title": "Food alerts",
-    "intro": "Get a notification on this device when food is posted near you.",
+    "title": "Notifications",
+    "intro": "Choose what this device tells you about.",
     "on": "On",
     "off": "Off",
     "distance": "How far (km)",
@@ -666,7 +667,7 @@
     "sales": "Food for sale",
     "salesOnly": "Food for sale near you.",
     "vegOnly": "Veg only",
-    "chooseOne": "Choose donations, food for sale, or both.",
+    "chooseOne": "Choose at least one kind of notification.",
     "turnOn": "Turn on alerts",
     "save": "Save changes",
     "test": "Send a test alert",
@@ -683,7 +684,11 @@
     "needLocation": "Allow location, so alerts match where you are.",
     "failed": "Could not change alerts. Try again.",
     "serverOff": "Alerts are not switched on on our server yet.",
-    "testMode": "Test mode: settings stay on this device and the test alert is shown here. Real alerts come from the live app."
+    "testMode": "Test mode: settings stay on this device and the test alert is shown here. Real alerts come from the live app.",
+    "orders": "My orders and pickups",
+    "ordersHint": "New reservations, cancellations, and a reminder 30 minutes before a pickup closes.",
+    "nearby": "Food posted near me",
+    "nearbyHint": "When food you can take is posted within your distance."
   },
   "buyerHome": {
     "subtitle": "Good food near you, for less.",

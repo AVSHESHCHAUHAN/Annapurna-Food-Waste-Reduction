@@ -87,10 +87,13 @@ export function validateListing(d: ListingDraft, now = Date.now()): ListingError
 }
 
 /** "3 h 20 min" style parts, for the translated freshness labels. */
-export function timeLeft(untilIso: string, now = Date.now()): { hours: number; minutes: number; ms: number } {
+export function timeLeft(untilIso: string, now = Date.now()): { hours: number; minutes: number; seconds: number; ms: number } {
   const ms = Math.max(0, Date.parse(untilIso) - now);
-  return { hours: Math.floor(ms / 3_600_000), minutes: Math.floor((ms % 3_600_000) / 60_000), ms };
+  return { hours: Math.floor(ms / 3_600_000), minutes: Math.floor((ms % 3_600_000) / 60_000), seconds: Math.floor((ms % 60_000) / 1000), ms };
 }
+
+/** How often a countdown redraws: every second in the last hour, else every 30 s. */
+export const tickEvery = (msLeft: number) => (msLeft > 0 && msLeft <= 3_600_000 ? 1000 : 30_000);
 
 /** Freshness from `availableUntil`, on read (rule 3). */
 export function freshness(untilIso: string, now = Date.now()): 'expired' | 'urgent' | 'soon' | 'fresh' {

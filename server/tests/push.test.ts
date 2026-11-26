@@ -7,7 +7,8 @@ import { createApp } from '../src/app.js';
 import { createMemoryRepositories } from '../src/db/memory/index.js';
 import { MemoryDocumentStore } from '../src/services/documents/index.js';
 import { MemoryMailer } from '../src/services/email/index.js';
-import { isPushEndpoint, notifyNearby, PUSH_TEXT, pushRequest, type PushMessage, type PushSender, type PushTarget } from '../src/services/push/index.js';
+import { isPushEndpoint, notifyNearby, notifyOrder, PUSH_TEXT, pushRequest, type PushMessage, type PushSender, type PushTarget } from '../src/services/push/index.js';
+import { cancelClaim, claimListing, sweepExpiredClaims, withdrawListing, type OrderEvent } from '../src/services/market.js';
 import { startSession } from '../src/services/sessions.js';
 import type { AccountType, Listing, StoredUser } from '../src/types/index.js';
 import { defaultVerificationStatus } from '../src/utils/accounts.js';
@@ -156,7 +157,7 @@ describe('subscribing', () => {
     const donations = await t.subscribe(buyer.auth, { donations: true });
     assert.equal(donations.status, 400);
     assert.equal(donations.body.code, 'donations_ngo_only');
-    assert.equal((await t.subscribe(buyer.auth, { sales: false })).body.code, 'nothing_chosen');
+    assert.equal((await t.subscribe(buyer.auth, { sales: false, orders: false })).body.code, 'nothing_chosen');
     assert.equal((await t.subscribe(buyer.auth, { radiusKm: 20 })).status, 400);
     assert.equal((await request(t.app).post('/v1/push/subscriptions').send({})).status, 401);
   });
@@ -396,5 +397,80 @@ describe('what goes to the push service', () => {
     const testAlert = pushRequest(config, { ...message, url: '/discover', tag: 'test' }, 300).options;
     assert.equal(testAlert.urgency, 'normal');
     assert.equal(testAlert.topic, 'test');
+  });
+});
+
+describe('order notifications', () => {
+  test('every role may hear about its own orders; food nearby only buyers and NGOs', async () => {
+    const t = await setup();
+    const biz = await t.account('biz@example.com', 'business', { verificationStatus: 'verified' });
+    assert.equal((await t.subscribe(biz.auth, { sales: false, orders: true })).status, 201);
+    assert.equal((await t.subscribe(biz.auth, { sales: true })).status, 403);
+    assert.equal((await t.subscribe(biz.auth, { sales: false, orders: false })).body.code, 'nothing_chosen');
+  });
+
+  test('the business hears of a reservation and a cancellation; the claimant of a withdrawal, the end, and one reminder; never the code', async () => {
+    const t = await setup();
+    const biz = await t.account('biz@example.com', 'business', { verificationStatus: 'verified', fssaiNumber: '12345678901234' });
+    const buyer = await t.account('priya@example.com', 'buyer', { name: 'Priya' });
+    const silent = await t.account('silent@example.com', 'buyer');
+    await t.subscribe(biz.auth, { sales: false, orders: true });
+    await t.subscribe(buyer.auth, { orders: true });
+    await t.subscribe(silent.auth, { orders: false });
+
+    const events: OrderEvent[] = [];
+    const deps = { repos: t.repos, now: () => new Date(), onOrderEvent: (e: OrderEvent) => events.push(e) };
+    const owner = { id: biz.id, name: 'Sharma Dhaba', accountType: 'business' as const };
+    const input = {
+      title: 'Veg thali', category: 'other', quantity: 6, unit: 'servings', kind: 'sale' as const, price: 60, originalPrice: 150,
+      location: HERE, area: 'Sector 15', fulfilment: 'pickup' as const, availableUntil: inHours(4), pickupUntil: inHours(3),
+    };
+    const priya = (await t.repos.users.findById(buyer.id))!;
+    const listing = await t.repos.listings.create(owner, input as never);
+    const claim = await claimListing(deps, priya, listing.id, 2);
+
+    assert.equal(events.at(-1)?.kind, 'reserved');
+    assert.equal(await notifyOrder(t.deps, events.at(-1)!), 1, "the business's device");
+    const reserved = t.sender!.sent.at(-1)!;
+    assert.equal(reserved.message.title, 'New reservation');
+    assert.equal(reserved.message.body, 'Priya reserved 2 of Veg thali.');
+    assert.ok(!JSON.stringify(reserved.message).includes(claim.pickupCode!), 'never the pickup code');
+
+    await cancelClaim(deps, priya, claim.id);
+    assert.equal(events.at(-1)?.kind, 'cancelledByClaimant');
+    await notifyOrder(t.deps, events.at(-1)!);
+    assert.equal(t.sender!.sent.at(-1)!.message.title, 'Reservation cancelled');
+
+    const again = await claimListing(deps, priya, listing.id, 1);
+    await withdrawListing(deps, biz.id, listing.id);
+    const withdrawn = events.at(-1)!;
+    assert.equal(withdrawn.kind, 'cancelledForClaimant');
+    assert.equal(withdrawn.claim.id, again.id);
+    await notifyOrder(t.deps, withdrawn);
+    assert.equal(t.sender!.sent.at(-1)!.message.body, 'Sharma Dhaba withdrew Veg thali. Please do not go to collect it.');
+    assert.equal(t.sender!.sent.at(-1)!.target.endpoint, (await t.repos.push.listForUser(buyer.id))[0]!.endpoint, "to Priya's device");
+
+    // Reminder once (two sweeps), then the end once the time has passed.
+    const second = await t.repos.listings.create(owner, input as never);
+    await claimListing(deps, priya, second.id, 1);
+    const soon = () => new Date(Date.now() + 2.6 * 3_600_000); // 24 min before the 3 h pickup deadline
+    const before = events.length;
+    // Two sweeps at the same moment (two server instances, or a slow one): one reminder.
+    await Promise.all([sweepExpiredClaims({ ...deps, now: soon }), sweepExpiredClaims({ ...deps, now: soon })]);
+    await sweepExpiredClaims({ ...deps, now: soon });
+    assert.deepEqual(events.slice(before).map((e) => e.kind), ['reminder']);
+    await sweepExpiredClaims({ ...deps, now: () => new Date(Date.now() + 3.2 * 3_600_000) });
+    assert.equal(events.at(-1)?.kind, 'cancelledForClaimant');
+    assert.equal((events.at(-1) as { why: string }).why, 'expired');
+
+    // A device that turned order notifications off hears nothing.
+    const silentEvent = { kind: 'reminder' as const, claim: { ...claim, claimantId: silent.id } };
+    assert.equal(await notifyOrder(t.deps, silentEvent), 0);
+  });
+
+  test('order texts exist in every language', () => {
+    for (const key of ['reservedTitle', 'reservedBody', 'withdrawnBody', 'expiredBody', 'reminderBody'] as const) {
+      assert.ok(PUSH_TEXT.en[key] && PUSH_TEXT.hi[key], key);
+    }
   });
 });
