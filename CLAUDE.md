@@ -99,7 +99,7 @@ npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 28 phone checks + screenshots (production build; needs Playwright)
 node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
-node scripts/verify-market-live.cjs   # 10 post/find/reserve/handover/thank-you checks on a real local server
+node scripts/verify-market-live.cjs   # 11 post/find/reserve/handover/thank-you/impact checks on a real local server
 node scripts/verify-alerts.cjs        # 13 notification checks on a real local server, throwaway VAPID keys (see its header)
 node scripts/verify-market.cjs        # 18 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
@@ -177,6 +177,17 @@ min before pickup closes → the claimant) go through `notifyOrder`; never the
 pickup code (lock screens). Reminders are sent once per claim by a guarded
 update (`markReminded`), from the sweeper. Countdowns tick every second in
 the last hour (`tickEvery`).
+
+**Impact (2026-11-26):** a confirmed handover stores `quantityKg` (servings ×
+`KG_PER_MEAL` 0.4; `CO2_KG_PER_KG_FOOD` 2.5, FAO 2013 — both ONLY in
+`server/src/config/impact.ts`; `web/src/lib/impact.ts` copies them for test
+mode and `tests/impact.test.ts` fails if they differ). `GET /v1/impact`
+(public, nothing personal, `max-age=60`) and `GET /v1/impact/me` (no-store)
+are summed by the database (`$group`/`$sum`; older pickups without
+`quantityKg` count servings × 0.4). Months are India's: the route passes each
+month's start instant and the stores bucket by ISO string comparison, never
+by slicing the UTC date. Shown at the top of the home page
+(`components/ImpactStrip.tsx`).
 
 **Food alerts (2026-11-25):** Web Push for buyers and NGOs
 (`get_food_alerts`), turned on per device in the profile

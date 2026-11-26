@@ -201,3 +201,22 @@ export function EyeOffIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function LeafIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15" />
+      <path d="M5 19c3-4 6-6 10-8" />
+    </Svg>
+  );
+}
+
+export function ScaleIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5 8h14l-1.5 12h-11z" />
+      <circle cx="12" cy="5" r="2" />
+      <path d="M12 12v3l2 1" />
+    </Svg>
+  );
+}

@@ -43,9 +43,12 @@ const SAMPLES: Array<
 const pad = (n: number) => String(n).padStart(4, '0');
 const code4 = () => pad(Math.floor(Math.random() * 10_000));
 
+/** Where test mode keeps its marketplace (also read by the test-mode impact figures). */
+export const DEMO_MARKET_STORE = 'annapurna.demo.market';
+
 export function createDemoMarket(delayMs = 250, me: () => User | undefined = () => currentSession.session?.user): MarketApi {
   const wait = () => new Promise((r) => setTimeout(r, delayMs));
-  const STORE = 'annapurna.demo.market';
+  const STORE = DEMO_MARKET_STORE;
   const saved = demoStore.load<{ listings: [string, Listing & { address: string }][]; claims: [string, Claim][]; seededAround: LatLng | null }>(STORE);
   const listings = new Map<string, Listing & { address: string }>(saved?.listings ?? []);
   const claims = new Map<string, Claim>(saved?.claims ?? []);

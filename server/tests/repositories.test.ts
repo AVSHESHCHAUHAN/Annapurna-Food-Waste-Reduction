@@ -312,6 +312,51 @@ describe('admin overview (listing and claim counts)', () => {
   });
 });
 
+describe('impact (aggregated, for the home page)', () => {
+  // October and November 2026 as India counts them: each starts at 18:30 UTC the day before.
+  const MONTHS = [
+    { month: '2026-10', fromIso: '2026-09-30T18:30:00.000Z' },
+    { month: '2026-11', fromIso: '2026-10-31T18:30:00.000Z' },
+  ];
+  const close = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+
+  test('kg per Indian month (boundary inclusive), stored kg or servings x 0.4 for older pickups, open claims ignored', async () => {
+    const l = await repos.listings.create(OWNER, listingInput({ quantity: 20 }));
+    const collect = async (claimant: string, qty: number, at: string, quantityKg?: number) => {
+      const c = await repos.claims.create(claimInput(l, claimant, qty));
+      await repos.claims.transition(c.id, { from: ['pending'] }, { status: 'collected', collectedAt: at, ...(quantityKg === undefined ? {} : { quantityKg }) });
+    };
+    await collect(NGO1, 4, '2026-10-31T18:00:00.000Z', 2); // 23:30 on 31 Oct in India: October
+    await collect(NGO2, 5, '2026-10-31T18:30:00.000Z'); // midnight 1 Nov in India: November; no stored kg -> 2
+    await collect(NGO3, 1, '2026-09-15T10:00:00.000Z'); // before the months asked: in the totals only
+    await repos.claims.create(claimInput(l, STRANGER, 3)); // still open: not counted
+
+    const t = await repos.stats.impact(MONTHS);
+    close(t.kg, 4.4);
+    assert.equal(t.servings, 10);
+    assert.equal(t.pickups, 3);
+    assert.deepEqual(t.byMonth.map((m) => m.month), ['2026-10', '2026-11']);
+    close(t.byMonth[0]!.kg, 2);
+    close(t.byMonth[1]!.kg, 2);
+  });
+
+  test('personal impact counts only this person, either side of the handover', async () => {
+    const l = await repos.listings.create(OWNER, listingInput({ quantity: 20 }));
+    for (const [who, qty, at] of [[NGO1, 5, '2026-11-02T10:00:00.000Z'], [NGO1, 1, '2026-10-10T10:00:00.000Z'], [NGO2, 10, '2026-11-03T10:00:00.000Z']] as const) {
+      const c = await repos.claims.create(claimInput(l, who, qty));
+      await repos.claims.transition(c.id, { from: ['pending'] }, { status: 'collected', collectedAt: at });
+    }
+    const ngo = await repos.stats.personalImpact(NGO1, MONTHS[1]!.fromIso);
+    close(ngo.kgSince, 2);
+    close(ngo.kgEver, 2.4);
+    assert.equal(ngo.pickupsEver, 2);
+    const owner = await repos.stats.personalImpact(OWNER_ID, MONTHS[1]!.fromIso);
+    close(owner.kgEver, 6.4);
+    assert.equal(owner.servingsEver, 16);
+    assert.equal((await repos.stats.personalImpact(STRANGER, MONTHS[1]!.fromIso)).pickupsEver, 0);
+  });
+});
+
 describe('push devices (food alerts)', () => {
   const device = (userId: string, n: number, location = BALLABGARH): NewPushSubscription => ({
     userId,

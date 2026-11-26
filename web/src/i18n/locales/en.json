@@ -721,5 +721,30 @@
     "donationsNear": "Donations near you now",
     "noDonations": "No donations near you right now. Turn on alerts to hear the moment one is posted.",
     "salesNear": "Food for sale near you"
+  },
+  "impact": {
+    "title": "Food saved on Annapurna",
+    "subtitle": "Counted live from every pickup confirmed with its code.",
+    "loading": "Loading the latest figures…",
+    "failed": "Couldn't load the figures.",
+    "retry": "Try again",
+    "empty": "No pickups yet. Every completed pickup will be counted here.",
+    "kg": "kg of food saved",
+    "meals": "meals served",
+    "co2": "kg of CO₂ avoided",
+    "partners": "verified donors and NGOs",
+    "donors_one": "{{count}} donor",
+    "donors_other": "{{count}} donors",
+    "ngos_one": "{{count}} NGO",
+    "ngos_other": "{{count}} NGOs",
+    "chartTitle": "Food saved, last 6 months",
+    "chartSummary": "{{kg}} kg",
+    "chartEmpty": "No food saved in the last 6 months yet.",
+    "chartBar": "{{month}}: {{kg}} kg",
+    "mine": "You saved {{kg}} kg this month",
+    "mineTotal": "{{kg}} kg in all · {{meals}} meals · {{co2}} kg CO₂ avoided",
+    "mineNone": "Your first completed pickup will show here.",
+    "mineFailed": "Couldn't load your own figures.",
+    "method": "How we count: 1 meal ≈ 0.4 kg of food; 1 kg of food wasted ≈ 2.5 kg of CO₂ (FAO, Food Wastage Footprint, 2013)."
   }
 }

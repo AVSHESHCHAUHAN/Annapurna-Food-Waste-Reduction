@@ -1,7 +1,8 @@
 /**
  * Marketplace against a REAL server (not test data): a business posts food
  * with a photo, a buyer finds and reserves it, the business confirms the
- * handover with the buyer's code, then the thank-you. 10 checks.
+ * handover with the buyer's code, then the thank-you and the impact it
+ * adds on the home page. 11 checks.
  *
  *   cd server && EMAIL_PROVIDER=log DOCUMENTS_PROVIDER=memory ADMIN_EMAILS=boss@example.com \
  *     npm run dev > /tmp/annapurna-server.log 2>&1
@@ -106,6 +107,22 @@ async function signUp(page, { type, name, business, email }) {
   const chosenShown = await buyer.getByText('You chose ₹50.', { exact: false }).isVisible();
   const comingSoon = await buyer.getByText('will appear here soon', { exact: false }).isVisible();
   check('Support page: the amount chosen, or "coming soon" while no payment details are set up', chosenShown || comingSoon, (await buyer.locator('main').innerText()).replace(/\s+/g, ' '));
+  // Impact, counted by the server from that handover (2 servings = 0.8 kg): the buyer's own line,
+  // and the totals a visitor who is not signed in sees on the home page.
+  await buyer.goto(BASE + '/');
+  const mine = await buyer.getByText('You saved 0.8 kg this month').waitFor({ timeout: 8000 }).then(() => true, () => false);
+  await buyer.locator('#impact-title').scrollIntoViewIfNeeded();
+  await buyer.screenshot({ path: OUT + '/live-impact-mine.png' });
+  const visitorCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-IN' });
+  const visitor = await visitorCtx.newPage();
+  await visitor.goto(BASE + '/language'); await visitor.locator('main button').last().click();
+  await visitor.goto(BASE + '/');
+  const impact = visitor.locator('section[aria-labelledby="impact-title"]');
+  await impact.getByText('kg of food saved').waitFor({ timeout: 8000 }).catch(() => {});
+  const text = (await impact.innerText()).replace(/\s+/g, ' ');
+  await impact.screenshot({ path: OUT + '/live-impact-visitor.png' });
+  check('Impact: the buyer sees "You saved 0.8 kg this month"; a visitor sees 0.8 kg, 2 meals, 2 kg CO2 and a 6-month chart', mine && /0\.8 kg of food saved/.test(text) && /2 meals served/.test(text) && /2 kg of CO₂ avoided/.test(text) && (await visitor.locator('#impact-chart').count()) === 1, text);
+  await visitorCtx.close();
   check('No script errors', !biz.errors.length && !buyer.errors.length, [...biz.errors, ...buyer.errors].join(' | '));
   await browser.close();
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.n}${r.ok ? '' : '\n      ' + r.d}`);

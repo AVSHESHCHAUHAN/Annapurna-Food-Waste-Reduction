@@ -236,7 +236,7 @@ export type ClaimGuard = {
 };
 
 export type ClaimTransition = { status: ClaimStatus } & Partial<
-  Pick<Claim, 'claimantPhone' | 'ownerPhone' | 'pickupLocation' | 'pickupAddress' | 'pickupCode' | 'collectedAt'>
+  Pick<Claim, 'claimantPhone' | 'ownerPhone' | 'pickupLocation' | 'pickupAddress' | 'pickupCode' | 'collectedAt' | 'quantityKg'>
 >;
 
 /** Thrown by `claims.create` when this person already has an open claim on
@@ -326,9 +326,33 @@ export type Overview = {
   servingsRescued: number;
 };
 
+export type ImpactTotals = {
+  kg: number;
+  servings: number;
+  pickups: number;
+  verifiedDonors: number;
+  verifiedNgos: number;
+  /** kg per requested month, in the order asked. */
+  byMonth: { month: string; kg: number }[];
+};
+
+/**
+ * A calendar month as the caller counts it (India's), given by the instant it
+ * starts. Months are consecutive: each runs until the next one's start, the
+ * last one until now.
+ */
+export type MonthBucket = { month: string; fromIso: string };
+
 export type StatsRepository = {
   /** SYSTEM ONLY (admin overview): deliberately not scoped to a user. Never call from a non-admin route. */
   overview(nowIso: string, sinceIso: string): Promise<Overview>;
+  /**
+   * Public impact (aggregated, nothing personal): everything ever collected,
+   * kg in each of `months`, and how many donors and NGOs are verified (accounts not deleted).
+   */
+  impact(months: MonthBucket[]): Promise<ImpactTotals>;
+  /** One person's collected pickups (either side): kg and servings since `sinceIso`, and ever. */
+  personalImpact(userId: string, sinceIso: string): Promise<{ kgSince: number; kgEver: number; servingsEver: number; pickupsEver: number }>;
   /** SYSTEM ONLY (admin charts): when accounts were created, and pickups collected, since `sinceIso`. */
   recent(sinceIso: string): Promise<{ signups: string[]; pickups: { collectedAt: string; quantity: number }[] }>;
 };

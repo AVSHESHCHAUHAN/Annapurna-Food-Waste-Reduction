@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ActivityEvent, Claim, ClaimStatus, FoodItem, Listing, StoredUser } from '../../types/index.js';
 import { ERASED_NAME, erasedEmail } from '../../types/index.js';
+import { kgForServings } from '../../config/impact.js';
 import { ApiError } from '../../utils/errors.js';
 import { haversineKm } from '../../utils/geo.js';
 import {
@@ -590,6 +591,36 @@ export function createMemoryRepositories(): Repositories {
         listingsLive: [...listings.values()].filter((l) => l.status === 'active' && l.availableUntil > nowIso).length,
         pickupsToday: collected.filter((c) => (c.collectedAt ?? '') >= sinceIso).length,
         servingsRescued: collected.reduce((n, c) => n + c.quantity, 0),
+      };
+    },
+    async impact(months) {
+      const collected = [...claims.values()].filter((c) => c.status === 'collected' && c.collectedAt);
+      const kgOf = (c: Claim) => c.quantityKg ?? kgForServings(c.quantity);
+      // Latest month whose start is not after the pickup (ISO strings compare in time order).
+      const monthOf = (at: string) => [...months].reverse().find((m) => at >= m.fromIso)?.month;
+      const byMonth = new Map(months.map((m) => [m.month, 0]));
+      for (const c of collected) {
+        const m = monthOf(c.collectedAt as string);
+        if (m) byMonth.set(m, (byMonth.get(m) ?? 0) + kgOf(c));
+      }
+      const all = [...users.values()].filter((u) => !u.deletedAt);
+      return {
+        kg: collected.reduce((n, c) => n + kgOf(c), 0),
+        servings: collected.reduce((n, c) => n + c.quantity, 0),
+        pickups: collected.length,
+        verifiedDonors: all.filter((u) => u.accountType === 'business' && u.verificationStatus === 'verified').length,
+        verifiedNgos: all.filter((u) => u.accountType === 'ngo' && u.verificationStatus === 'verified').length,
+        byMonth: months.map((m) => ({ month: m.month, kg: byMonth.get(m.month) ?? 0 })),
+      };
+    },
+    async personalImpact(userId, sinceIso) {
+      const mine = [...claims.values()].filter((c) => c.status === 'collected' && (c.claimantId === userId || c.ownerId === userId));
+      const kgOf = (c: Claim) => c.quantityKg ?? kgForServings(c.quantity);
+      return {
+        kgSince: mine.filter((c) => (c.collectedAt ?? '') >= sinceIso).reduce((n, c) => n + kgOf(c), 0),
+        kgEver: mine.reduce((n, c) => n + kgOf(c), 0),
+        servingsEver: mine.reduce((n, c) => n + c.quantity, 0),
+        pickupsEver: mine.length,
       };
     },
     async recent(sinceIso) {

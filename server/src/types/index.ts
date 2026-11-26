@@ -211,6 +211,8 @@ export type Claim = {
   /** The listing's first photo and pickup deadline, copied at claim time. */
   photo?: string;
   pickupUntil?: string;
+  /** Food saved, in kg, written when the handover is confirmed (servings × KG_PER_MEAL). */
+  quantityKg?: number;
   /** When the "pickup closes soon" reminder went out (once per claim). */
   remindedAt?: string;
 };
