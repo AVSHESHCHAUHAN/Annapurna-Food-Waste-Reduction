@@ -142,7 +142,7 @@ export function PostPage() {
   // ("Room temperature") get the whole width of the box instead of spilling.
   const segment =
     'flex min-h-touch cursor-pointer flex-col items-center justify-center gap-1.5 rounded-card border-2 border-border bg-card px-2 py-3 text-center has-[:checked]:border-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary';
-  const section = 'grid gap-4 rounded-card border border-border bg-card p-4 sm:p-5';
+  const section = 'grid gap-4 card p-4 sm:p-5';
   const known: Record<string, string> = { not_verified: t('post.verifyFirst'), no_fssai: t('post.needFssai') };
 
   // Not checked yet: say so plainly, instead of a long form that cannot be sent.
@@ -150,7 +150,7 @@ export function PostPage() {
     const pending = user.verificationStatus === 'pending';
     return (
       <Page width="narrow" title={t('post.title')}>
-        <section className="grid gap-4 rounded-card border border-border bg-card p-5">
+        <section className="grid gap-4 card p-5">
           <h2 className="text-h2 font-bold">{pending ? t('post.pendingTitle') : t('post.verifyTitle')}</h2>
           <p className="text-text-2">{pending ? t('post.pendingBody') : t('post.verifyBody')}</p>
           {pending ? (
@@ -204,7 +204,7 @@ export function PostPage() {
               maxLength={300}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-control border-2 border-border-strong bg-card p-3 text-text focus-visible:border-primary"
+              className="w-full rounded-control border border-border-strong bg-card p-3 text-text focus-visible:border-primary"
             />
           </div>
 

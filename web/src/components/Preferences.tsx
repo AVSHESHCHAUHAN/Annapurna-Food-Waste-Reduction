@@ -24,7 +24,7 @@ export function Preferences() {
   };
 
   return (
-    <section aria-labelledby="settings-title" className="rounded-card border border-border bg-card p-4">
+    <section aria-labelledby="settings-title" className="card p-4">
       <h2 id="settings-title" className="text-h2 font-bold">
         {t('settings.title')}
       </h2>

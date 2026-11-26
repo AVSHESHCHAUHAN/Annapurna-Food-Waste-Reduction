@@ -51,19 +51,19 @@ export function BottomNav() {
   const { status, user } = useAuth();
   if (status !== 'signedIn' || !user) return null;
   return (
-    <nav aria-label={t('nav.label')} className="safe-bottom fixed inset-x-0 bottom-0 z-10 border-t border-border bg-bg lg:hidden">
+    <nav aria-label={t('nav.label')} className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/90 shadow-raised backdrop-blur-md backdrop-saturate-150 lg:hidden">
       <ul className="mx-auto grid max-w-md auto-cols-fr grid-flow-col">
         {navFor(user).map(({ to, key, Icon }) => (
           <li key={key}>
             <NavLink
               to={to}
               className={({ isActive }) =>
-                `flex min-h-touch flex-col items-center justify-center gap-0.5 px-1 pt-2 pb-1.5 text-caption font-semibold ${isActive ? 'text-primary-ink' : 'text-text-2'}`
+                `flex min-h-touch flex-col items-center justify-center gap-0.5 px-1 pt-2 pb-1.5 text-caption transition-colors ${isActive ? 'font-bold text-primary-ink' : 'font-semibold text-text-2'}`
               }
             >
               {({ isActive }) => (
                 <>
-                  <span aria-hidden="true" className={`inline-flex h-7 w-12 items-center justify-center rounded-full ${isActive ? 'bg-primary-soft' : ''}`}>
+                  <span aria-hidden="true" className={`inline-flex h-7 w-14 items-center justify-center rounded-full transition-colors ${isActive ? 'bg-primary-soft' : ''}`}>
                     <Icon className="size-5" />
                   </span>
                   {t(`nav.${key}`)}

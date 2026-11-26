@@ -110,7 +110,7 @@ export function HomePage() {
           <div>
             <ul className="grid gap-3">
               {STATS.map((s) => (
-                <li key={s} className="rounded-card border border-border bg-card px-5 py-4">
+                <li key={s} className="card px-5 py-4">
                   <span className="block text-h1 font-extrabold text-primary-ink">{t(`home.stats.${s}.value`)}</span>
                   <span className="block text-text-2">{t(`home.stats.${s}.label`)}</span>
                 </li>
@@ -129,7 +129,7 @@ export function HomePage() {
         </h2>
         <ol className="mt-5 grid gap-3 md:grid-cols-3">
           {STEPS.map(({ key, Icon }, index) => (
-            <li key={key} className="flex gap-4 rounded-card border border-border bg-card p-5 md:flex-col">
+            <li key={key} className="flex gap-4 card p-5 md:flex-col">
               <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink" aria-hidden="true">
                 <Icon className="size-6" />
               </span>
@@ -150,7 +150,7 @@ export function HomePage() {
         </h2>
         <ul className="mt-5 grid gap-3 md:grid-cols-3">
           {AUDIENCES.map(({ key, Icon }) => (
-            <li key={key} className="rounded-card border border-border bg-card p-5">
+            <li key={key} className="card p-5">
               <Icon className="size-7 text-saffron" />
               <h3 className="mt-3 text-title font-bold">{t(`home.who.${key}.title`)}</h3>
               <p className="mt-1 text-text-2">{t(`home.who.${key}.body`)}</p>

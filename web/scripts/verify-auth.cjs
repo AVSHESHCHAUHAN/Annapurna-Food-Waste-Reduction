@@ -106,7 +106,8 @@ const lastCode = (email) => { const text = fs.readFileSync(LOG, 'utf8'); const p
   await page.getByRole('button', { name: 'Create account' }).click(); await page.waitForURL('**/verify');
   await page.goto(BASE + '/login'); await page.getByLabel('Email').fill(email2); await page.getByLabel('Password', { exact: true }).fill('longenough2');
   await page.getByRole('button', { name: 'Log in', exact: true }).click(); await page.waitForURL('**/verify');
-  check('Unconfirmed account: log in leads to the code screen', await page.getByText('Please confirm your email first', { exact: false }).isVisible());
+  // The message arrives with the screen, a moment after the address changes: wait for it, don't sample once.
+  check('Unconfirmed account: log in leads to the code screen', await page.getByText('Please confirm your email first', { exact: false }).waitFor({ timeout: 5000 }).then(() => true, () => false));
   // Delete account: wrong password refused; right one erases it for good.
   await page.goto(BASE + '/login'); await page.getByLabel('Email').fill(email); await page.getByLabel('Password', { exact: true }).fill('brand-new-pass');
   await page.getByRole('button', { name: 'Log in', exact: true }).click(); await toAccount();

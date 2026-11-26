@@ -37,7 +37,7 @@ export function SideNav() {
   const cta = ROLE_CTA[user.accountType];
 
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-border bg-card lg:block">
+    <aside className="hidden w-64 shrink-0 border-r border-border bg-card/60 lg:block">
       <div className="sticky top-20 flex flex-col gap-6 p-5">
         <div className="flex items-center gap-3">
           <Avatar name={name} />
@@ -56,7 +56,7 @@ export function SideNav() {
                 <NavLink
                   to={to}
                   className={({ isActive }) =>
-                    `flex min-h-touch items-center gap-3 rounded-control px-3 font-semibold ${isActive ? 'bg-primary-soft text-primary-ink' : 'text-text-2 hover:bg-muted'}`
+                    `flex min-h-touch items-center gap-3 rounded-control px-3 font-semibold transition-colors ${isActive ? 'bg-primary-soft font-bold text-primary-ink' : 'text-text-2 hover:bg-muted hover:text-text'}`
                   }
                 >
                   <Icon className="size-5" />
@@ -67,7 +67,7 @@ export function SideNav() {
           </ul>
         </nav>
         {cta && (
-          <div className="rounded-card bg-hero p-4 text-on-hero">
+          <div className="rounded-card bg-hero p-4 text-on-hero shadow-raised">
             <p className="font-bold">{t(cta.title)}</p>
             <Link to={cta.to} className="mt-3 inline-flex min-h-touch w-full items-center justify-center rounded-control bg-on-hero px-4 font-bold text-hero active:opacity-80">
               {t(cta.label)}

@@ -108,7 +108,7 @@ export function ListingPage() {
           <Price price={listing.price} originalPrice={listing.originalPrice} />
           {listing.description && <p>{listing.description}</p>}
 
-          <dl className="grid grid-cols-2 gap-3 rounded-card border border-border bg-card p-4">
+          <dl className="grid grid-cols-2 gap-3 card p-4">
             <div>
               <dt className="text-caption text-text-2">{t('listing.left')}</dt>
               <dd className="font-semibold">{t('market.servingsLeft', { count: listing.remainingQuantity })}</dd>

@@ -201,7 +201,7 @@ function Application({ item, onDone }: { item: QueueItem; onDone: (id: string, m
       : t(`admin.kinds.${item.registrationKind as 'trust' | 'society' | 'section8'}`);
 
   return (
-    <article className="rounded-card border border-border bg-card p-4">
+    <article className="card p-4">
       <h2 className="text-h2 font-bold">{display}</h2>
       <p className="text-text-2">
         {t(`auth.account.type.${item.accountType}`)} · {item.name}
@@ -270,7 +270,7 @@ function Application({ item, onDone }: { item: QueueItem; onDone: (id: string, m
                 setReason(e.target.value);
                 setReasonError(false);
               }}
-              className="w-full rounded-control border-2 border-border-strong bg-card p-3 text-text focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[invalid=true]:border-danger"
+              className="w-full rounded-control border border-border-strong bg-card p-3 text-text focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[invalid=true]:border-danger"
             />
             {reasonError && (
               <p id={`reason-${item.id}-error`} className="text-caption font-semibold text-danger">

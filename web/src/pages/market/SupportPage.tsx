@@ -46,7 +46,7 @@ export function SupportPage() {
           <FormAlert tone="info">{t('support.qrMissing')}</FormAlert>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 md:items-start">
-            <section aria-labelledby="upi-title" className="grid justify-items-center gap-3 rounded-card border border-border bg-card p-5 text-center">
+            <section aria-labelledby="upi-title" className="grid justify-items-center gap-3 card p-5 text-center">
               <h2 id="upi-title" className="text-title font-bold">
                 {t('support.upiTitle')}
               </h2>
@@ -66,7 +66,7 @@ export function SupportPage() {
             </section>
 
             {bank && (
-              <section aria-labelledby="bank-title" className="rounded-card border border-border bg-card p-5">
+              <section aria-labelledby="bank-title" className="card p-5">
                 <h2 id="bank-title" className="text-title font-bold">
                   {t('support.bankTitle')}
                 </h2>

@@ -82,7 +82,7 @@ export function Price({ price, originalPrice }: { price: number; originalPrice?:
 export function ListingCard({ listing }: { listing: NearbyListing }) {
   const { t } = useTranslation();
   return (
-    <Link to={`/listing/${listing.id}`} className="block overflow-hidden rounded-card border border-border bg-card active:opacity-90">
+    <Link to={`/listing/${listing.id}`} className="block overflow-hidden card active:opacity-90">
       <img src={listing.photos[0]} alt="" className="aspect-[4/3] w-full bg-muted object-cover" loading="lazy" />
       <div className="grid gap-2 p-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -114,7 +114,7 @@ export function ListingCard({ listing }: { listing: NearbyListing }) {
 
 export function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-card border border-border bg-card p-4">
+    <div className="card p-4">
       <p className="text-caption text-text-2">{label}</p>
       <p className="mt-1 text-h2 font-extrabold">{value}</p>
     </div>
@@ -141,7 +141,7 @@ export function QrCode({ value, label }: { value: string; label: string }) {
 /** − 1 + : big enough for a thumb, never past the limits. */
 export function Stepper({ value, min, max, onChange, label }: { value: number; min: number; max: number; onChange: (n: number) => void; label: string }) {
   const { t } = useTranslation();
-  const button = 'inline-flex size-12 items-center justify-center rounded-control border-2 border-border-strong bg-card text-h2 font-bold disabled:opacity-40';
+  const button = 'inline-flex size-12 items-center justify-center rounded-control border border-border-strong bg-card text-h2 font-bold disabled:opacity-40';
   return (
     <div className="flex items-center gap-3" role="group" aria-label={label}>
       <button type="button" className={button} disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))} aria-label={t('market.less')}>

@@ -9,7 +9,7 @@ export function BarChart({ id, title, summary, empty, bars }: { id: string; titl
   const most = Math.max(1, ...bars.map((b) => b.value));
   const total = bars.reduce((n, b) => n + b.value, 0);
   return (
-    <section aria-labelledby={id} className="min-w-0 rounded-card border border-border bg-card p-4">
+    <section aria-labelledby={id} className="min-w-0 card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id={id} className="text-title font-bold">
           {title}
