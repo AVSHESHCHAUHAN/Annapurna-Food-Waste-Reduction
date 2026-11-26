@@ -7,6 +7,7 @@ import { createMemoryRepositories } from '../src/db/memory/index.js';
 import { MemoryDocumentStore } from '../src/services/documents/index.js';
 import { MemoryMailer } from '../src/services/email/index.js';
 import { sweepExpiredClaims } from '../src/services/market.js';
+import { lastSixMonths, monthStartIso } from '../src/routes/impact.js';
 import { startSession } from '../src/services/sessions.js';
 import type { AccountType, StoredUser } from '../src/types/index.js';
 import { defaultVerificationStatus } from '../src/utils/accounts.js';
@@ -346,5 +347,61 @@ describe('deleting an account', () => {
     const mine = (await request(t.app).get('/v1/claims/mine').set('authorization', t.ngo.auth)).body.items as { id: string; status: string; ownerName: string }[];
     assert.equal(mine.find((c) => c.id === reserved.id)?.status, 'cancelled');
     assert.equal(mine.find((c) => c.id === reserved.id)?.ownerName, 'Deleted account');
+  });
+});
+
+describe('impact', () => {
+  test('a handover stores its kg; the public totals and each side\'s own figures follow, nothing personal', async () => {
+    const t = await setup();
+    const empty = await request(t.app).get('/v1/impact');
+    assert.equal(empty.status, 200, 'public: no sign-in needed');
+    assert.match(empty.headers['cache-control'] ?? '', /max-age=60\b/);
+    assert.equal(empty.body.kgSaved, 0);
+    assert.equal(empty.body.verifiedDonors, 1);
+    assert.equal(empty.body.verifiedNgos, 1);
+    assert.equal(empty.body.byMonth.length, 6);
+
+    const listing = (await t.post()).body;
+    const made = (await t.claim(t.ngo.auth, listing.id, 5)).body;
+    await request(t.app).post(`/v1/claims/${made.id}/collect`).set('authorization', t.biz.auth).send({ code: made.pickupCode });
+    assert.equal((await t.repos.claims.findFor(t.ngo.id, made.id))?.quantityKg, 2, '5 servings x 0.4 kg');
+
+    const after = (await request(t.app).get('/v1/impact')).body;
+    assert.equal(after.kgSaved, 2);
+    assert.equal(after.mealsServed, 5);
+    assert.equal(after.co2AvoidedKg, 5, '2 kg x 2.5');
+    assert.equal(after.pickups, 1);
+    assert.equal(after.byMonth.at(-1).kg, 2, 'this month');
+    assert.deepEqual(after.formula, { kgPerMeal: 0.4, co2KgPerKgFood: 2.5 });
+    assert.equal(/biz@|ngo@|Sharma|Dal and rice/.test(JSON.stringify(after)), false);
+
+    for (const side of [t.ngo, t.biz]) {
+      const me = await request(t.app).get('/v1/impact/me').set('authorization', side.auth);
+      assert.equal(me.status, 200);
+      assert.equal(me.headers['cache-control'], 'no-store');
+      assert.equal(me.body.kgThisMonth, 2);
+      assert.equal(me.body.mealsServed, 5);
+    }
+    assert.equal((await request(t.app).get('/v1/impact/me').set('authorization', t.buyer.auth)).body.kgSaved, 0);
+    assert.equal((await request(t.app).get('/v1/impact/me')).status, 401);
+  });
+
+  test('a cancelled or open order counts for nothing', async () => {
+    const t = await setup();
+    const listing = (await t.post()).body;
+    const open = (await t.claim(t.ngo.auth, listing.id, 2)).body;
+    const gone = (await t.claim(t.buyer.auth, listing.id, 3)).body;
+    await request(t.app).post(`/v1/claims/${gone.id}/cancel`).set('authorization', t.buyer.auth);
+    assert.ok(open.id);
+    const body = (await request(t.app).get('/v1/impact')).body;
+    assert.equal(body.kgSaved, 0);
+    assert.equal(body.pickups, 0);
+  });
+
+  test('months are India\'s: just after midnight on the 1st is already the new month', () => {
+    assert.equal(monthStartIso('2026-11'), '2026-10-31T18:30:00.000Z');
+    assert.deepEqual(lastSixMonths(new Date('2026-10-31T19:00:00.000Z')), ['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']);
+    assert.equal(lastSixMonths(new Date('2026-10-31T18:00:00.000Z')).at(-1), '2026-10');
+    assert.deepEqual(lastSixMonths(new Date('2026-02-10T00:00:00.000Z')).slice(0, 2), ['2025-09', '2025-10'], 'across a new year');
   });
 });

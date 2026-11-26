@@ -255,6 +255,7 @@ const claimSchema = new Schema(
     pickupUntil: String,
     collectedAt: String,
     remindedAt: { type: String, default: null },
+    quantityKg: { type: Number, min: 0 },
   },
   { timestamps: true, toJSON }
 );

@@ -8,6 +8,7 @@ import { AzureMailer } from './services/email/azure.js';
 import { MemoryDocumentStore, type DocumentStore } from './services/documents/index.js';
 import { AzureDocumentStore } from './services/documents/azure.js';
 import { accountRoutes } from './routes/account.js';
+import { impactRoutes } from './routes/impact.js';
 import { adminRoutes } from './routes/admin.js';
 import { verificationRoutes } from './routes/verification.js';
 import { claimRoutes, listingRoutes } from './routes/market.js';
@@ -142,6 +143,7 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
   v1.use('/listings', listingRoutes(repos, { repos, now, onPosted, onOrderEvent }));
   v1.use('/push', pushRoutes(repos, { ...push, publicKey: pushPublicKey }));
   v1.use('/claims', claimRoutes(repos, { repos, now, onOrderEvent }));
+  v1.use('/impact', impactRoutes(repos, { now }));
   // Before /media: photos are served without sign-in (an <img> sends no token).
   v1.use('/media', photoRoutes(repos, options.photos ?? defaultPhotos(), now));
   v1.use('/admin', adminRoutes(repos, verification));

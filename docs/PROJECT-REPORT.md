@@ -60,6 +60,12 @@ Who may do what is decided in **one permission table** (`server/src/config/permi
 - **Food alerts.** A Web Push notification when food is posted nearby: each device chooses its own radius, kind and veg-only, at most one alert per device every 10 minutes. Works on Android and desktop browsers, and on iPhone once the app is added to the Home Screen.
 - **Support / donation page and pricing page.** Fee: 10% of a sale, minimum ₹5. NGO fee proposed, not charged yet.
 
+**Impact** (home page, live)
+- Every pickup confirmed with its code stores its weight (`quantityKg` = servings × 0.4 kg).
+- The home page shows kg of food saved, meals served, CO₂ avoided, verified donors and NGOs, and a 6-month chart (India's calendar months). A signed-in person also sees "You saved X kg this month".
+- Totals are computed by the database (`$group` / `$sum`; MongoDB's equivalent of SQL `SUM … GROUP BY`) from completed pickups. Nothing is typed in by hand.
+- Formulas: 1 meal ≈ 0.4 kg of cooked food (the team's working figure; a published source, e.g. WRAP, is still to be confirmed before quoting one). 1 kg of food wasted ≈ 2.5 kg CO₂-equivalent: FAO (2013), *Food Wastage Footprint: Impacts on Natural Resources*, which puts food wastage at 3.3 Gt CO₂e for 1.3 Gt of food. Both factors live in one place (`server/src/config/impact.ts`), and the API returns them with the figures.
+
 **Dashboards** (one address, `/dashboard`, per role)
 - **Buyer:** money saved, servings rescued, pickups ready (code and directions), deals ending soon, best deals.
 - **NGO:** meals collected, pickups ready, donations near you now, food for sale, a get-verified note.
@@ -197,7 +203,7 @@ Who may do what is decided in **one permission table** (`server/src/config/permi
 | `verify-phone` | Language, install, offline, speed, storage blocked, film, live support page | 28/28, also run against the live site |
 | `verify-auth` | Sign-up, code, log-in, reset, log out, delete account, on a real server | 22/22 |
 | `verify-verification` | Documents and admin queue | 17/17 |
-| `verify-market-live` | Post, find, reserve, hand over, thank-you, admin landing | 10/10 |
+| `verify-market-live` | Post, find, reserve, hand over, thank-you, admin landing, impact on the home page | 11/11 |
 | `verify-market` | Marketplace in test mode, the homes for each role, the chart | 17/17 |
 | `verify-alerts` | Turn on, send to a real push service, show, tap, turn off, log out | 12/12 |
 

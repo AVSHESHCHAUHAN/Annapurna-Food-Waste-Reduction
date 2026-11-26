@@ -14,6 +14,7 @@ import {
   type ListingRepository,
   type PushRepository,
   type PushSubscriptionRecord,
+  type MonthBucket,
   type StatsRepository,
   type Repositories,
   type UserRepository,
@@ -30,6 +31,7 @@ import type {
   StoredUser,
 } from '../../types/index.js';
 import { ERASED_NAME, erasedEmail, LEGACY_BUYER } from '../../types/index.js';
+import { KG_PER_MEAL } from '../../config/impact.js';
 import { ApiError } from '../../utils/errors.js';
 import { defaultVerificationStatus } from '../../utils/accounts.js';
 
@@ -304,6 +306,7 @@ function toClaim(doc: Lean): Claim {
     photo: doc.photo,
     pickupUntil: doc.pickupUntil,
     remindedAt: doc.remindedAt ?? undefined,
+    quantityKg: typeof doc.quantityKg === 'number' ? doc.quantityKg : undefined,
     createdAt: new Date(doc.createdAt as string).toISOString(),
     updatedAt: new Date(doc.updatedAt as string).toISOString(),
   } as unknown as Claim);
@@ -312,6 +315,11 @@ function toClaim(doc: Lean): Claim {
 const OPEN_STATUSES: ClaimStatus[] = ['pending', 'accepted'];
 
 /** Mongo throws on a malformed id; the app should get a 404 instead. */
+/** The month a `collectedAt` falls in: nested $cond, latest month checked first. */
+function monthBucketExpr(months: MonthBucket[]): unknown {
+  return months.reduce<unknown>((otherwise, m) => ({ $cond: [{ $gte: ['$collectedAt', m.fromIso] }, m.month, otherwise] }), null);
+}
+
 function isObjectId(value: string): boolean {
   return mongoose.Types.ObjectId.isValid(value) && String(new mongoose.Types.ObjectId(value)) === value;
 }
@@ -867,6 +875,53 @@ export function createMongoRepositories(): Repositories {
         ClaimModel.aggregate<{ total: number }>([{ $match: { status: 'collected' } }, { $group: { _id: null, total: { $sum: '$quantity' } } }]),
       ]);
       return { accounts: { buyer, ngo, business }, pendingVerifications, listingsLive, pickupsToday, servingsRescued: rescued[0]?.total ?? 0 };
+    },
+    async impact(months) {
+      // kg per pickup: the stored quantityKg, or servings × KG_PER_MEAL for pickups from before it was stored.
+      const kgExpr = { $ifNull: ['$quantityKg', { $multiply: ['$quantity', KG_PER_MEAL] }] };
+      const [totals, monthRows, verifiedDonors, verifiedNgos] = await Promise.all([
+        ClaimModel.aggregate<{ kg: number; servings: number; pickups: number }>([
+          { $match: { status: 'collected' } },
+          { $group: { _id: null, kg: { $sum: kgExpr }, servings: { $sum: '$quantity' }, pickups: { $sum: 1 } } },
+        ]),
+        months.length === 0
+          ? Promise.resolve([])
+          : ClaimModel.aggregate<{ _id: string; kg: number }>([
+              { $match: { status: 'collected', collectedAt: { $gte: months[0]!.fromIso } } },
+              // Which month: the latest whose start is not after collectedAt (ISO strings compare
+              // in time order). Nested $cond rather than $switch: plain and supported everywhere.
+              { $group: { _id: monthBucketExpr(months), kg: { $sum: kgExpr } } },
+            ]),
+        UserModel.countDocuments({ accountType: 'business', verificationStatus: 'verified', deletedAt: { $exists: false } }),
+        UserModel.countDocuments({ accountType: 'ngo', verificationStatus: 'verified', deletedAt: { $exists: false } }),
+      ]);
+      const t = totals[0];
+      return {
+        kg: t?.kg ?? 0,
+        servings: t?.servings ?? 0,
+        pickups: t?.pickups ?? 0,
+        verifiedDonors,
+        verifiedNgos,
+        byMonth: months.map((m) => ({ month: m.month, kg: monthRows.find((r) => r._id === m.month)?.kg ?? 0 })),
+      };
+    },
+    async personalImpact(userId, sinceIso) {
+      if (!isObjectId(userId)) return { kgSince: 0, kgEver: 0, servingsEver: 0, pickupsEver: 0 };
+      const kgExpr = { $ifNull: ['$quantityKg', { $multiply: ['$quantity', KG_PER_MEAL] }] };
+      const id = new mongoose.Types.ObjectId(userId);
+      const [row] = await ClaimModel.aggregate<{ kgSince: number; kgEver: number; servingsEver: number; pickupsEver: number }>([
+        { $match: { status: 'collected', $or: [{ claimantId: id }, { ownerId: id }] } },
+        {
+          $group: {
+            _id: null,
+            kgEver: { $sum: kgExpr },
+            kgSince: { $sum: { $cond: [{ $gte: ['$collectedAt', sinceIso] }, kgExpr, 0] } },
+            servingsEver: { $sum: '$quantity' },
+            pickupsEver: { $sum: 1 },
+          },
+        },
+      ]);
+      return { kgSince: row?.kgSince ?? 0, kgEver: row?.kgEver ?? 0, servingsEver: row?.servingsEver ?? 0, pickupsEver: row?.pickupsEver ?? 0 };
     },
     async recent(sinceIso) {
       const [users, claims] = await Promise.all([

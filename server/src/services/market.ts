@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { kgForServings } from '../config/impact.js';
 import { check, type Action } from '../config/permissions.js';
 import { DUPLICATE_OPEN_CLAIM, type Repositories } from '../db/repositories.js';
 import type { Allergen, Claim, Coordinates, FoodType, Listing, ListingKind, StoredUser, Temperature } from '../types/index.js';
@@ -215,10 +216,14 @@ export async function claimListing(deps: MarketDeps, user: StoredUser, listingId
 
 /** The business types the code the claimant shows. One guarded update. */
 export async function collect(deps: MarketDeps, owner: StoredUser, claimId: string, code: string): Promise<Claim> {
+  // The quantity never changes after reserving, so reading it first is safe:
+  // the guarded update below still decides (right owner, right code, still open).
+  const claim = await deps.repos.claims.findFor(owner.id, claimId);
+  if (!claim) throw new ApiError("That code doesn't match.", 400, 'code', 'code_wrong');
   const done = await deps.repos.claims.transition(
     claimId,
     { from: ['accepted'], ownerId: owner.id, pickupCode: code },
-    { status: 'collected', collectedAt: deps.now().toISOString() }
+    { status: 'collected', collectedAt: deps.now().toISOString(), quantityKg: kgForServings(claim.quantity) }
   );
   if (!done) throw new ApiError("That code doesn't match.", 400, 'code', 'code_wrong');
   return done;

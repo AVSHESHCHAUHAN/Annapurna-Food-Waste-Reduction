@@ -9,6 +9,7 @@ import { useAuth } from '../auth/context';
 import { container } from '../components/Page';
 import { homeFor } from '../components/BottomNav';
 import { DonateButton } from '../components/DonateButton';
+import { ImpactStrip } from '../components/ImpactStrip';
 import { BagIcon, CameraIcon, HandIcon, HeartIcon, PlayIcon, QrIcon, StoreIcon } from '../components/icons';
 import { FILM_EMBED_URL, FILM_WATCH_URL } from '../lib/film';
 import { MARKET_ENABLED } from '../services/api/market';
@@ -94,6 +95,11 @@ export function HomePage() {
           <HeroPhoto />
         </div>
       </section>
+
+      {/* 1b. What has been saved so far: live, from completed pickups */}
+      <div className={`${container('wide')} pt-10`}>
+        <ImpactStrip />
+      </div>
 
       {/* 2. Why it matters: the numbers, and the film they come from */}
       <section aria-labelledby="why-title" className={`${container('wide')} pt-12`}>
