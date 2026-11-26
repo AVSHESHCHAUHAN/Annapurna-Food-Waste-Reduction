@@ -78,7 +78,7 @@ export function OrdersPage() {
         {load.state === 'loading' && <p role="status">{t('discover.loading')}</p>}
         {load.state === 'failed' && <FormAlert>{t('orders.failed')}</FormAlert>}
         {load.state === 'ready' && load.data.length === 0 && (
-          <div className="grid gap-3 rounded-card border border-border bg-card p-4 md:col-span-2 md:max-w-md">
+          <div className="grid gap-3 card p-4 md:col-span-2 md:max-w-md">
             <p className="text-text-2">{business ? t('orders.emptyBusiness') : t('orders.empty')}</p>
             <Link to={business ? '/post' : '/discover'} className={buttonClass.primary}>
               {business ? t('nav.post') : t('nav.discover')}
@@ -261,7 +261,7 @@ function IncomingCard({ claim, onChange }: { claim: Claim; onChange: (c: Claim) 
   };
 
   return (
-    <article className="grid gap-3 rounded-card border border-border bg-card p-4">
+    <article className="grid gap-3 card p-4">
       <div>
         <h2 className="text-title font-bold">{claim.claimantName}</h2>
         <p className="text-caption text-text-2">{claim.listingTitle}</p>

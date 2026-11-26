@@ -106,7 +106,7 @@ function BusinessDashboard() {
             </div>
           </section>
 
-          <aside aria-labelledby="pickups-title" className="rounded-card border border-border bg-card p-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          <aside aria-labelledby="pickups-title" className="card p-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-3 lg:row-start-1">
             <div className="flex items-center justify-between gap-3">
               <h2 id="pickups-title" className="text-title font-bold">
                 {t('dashboard.pickupsTitle')}
@@ -169,7 +169,7 @@ function BusinessDashboard() {
               </h2>
               <ul className="mt-3 grid gap-2">
                 {earlier.map((l) => (
-                  <li key={l.id} className="flex items-center gap-3 rounded-card border border-border bg-card p-3">
+                  <li key={l.id} className="flex items-center gap-3 card p-3">
                     <img src={l.photos[0]} alt="" loading="lazy" className="size-12 shrink-0 rounded-control bg-muted object-cover" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{l.title}</p>
@@ -208,7 +208,7 @@ function WeekChart({ claims }: { claims: Claim[] }) {
   const most = Math.max(1, ...days.map((d) => d.servings));
   const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short' });
   return (
-    <section aria-labelledby="week-title" className="min-w-0 rounded-card border border-border bg-card p-4 lg:col-start-1">
+    <section aria-labelledby="week-title" className="min-w-0 card p-4 lg:col-start-1">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="week-title" className="text-title font-bold">
           {t('dashboard.weekTitle')}
@@ -256,7 +256,7 @@ function LiveCard({ listing }: { listing: Listing }) {
   const total = Date.parse(listing.availableUntil) - Date.parse(listing.createdAt);
   const timeShare = total > 0 ? (Date.parse(listing.availableUntil) - Date.now()) / total : 0;
   return (
-    <article className="h-full overflow-hidden rounded-card border border-border bg-card">
+    <article className="h-full overflow-hidden card">
       <div className="relative">
         <img src={listing.photos[0]} alt="" loading="lazy" className="aspect-[4/3] w-full bg-muted object-cover" />
         <div className="absolute top-3 left-3">

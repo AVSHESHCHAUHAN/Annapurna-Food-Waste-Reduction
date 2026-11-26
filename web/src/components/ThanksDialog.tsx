@@ -31,7 +31,7 @@ export function ThanksDialog({ onClose }: { onClose: () => void }) {
       ref={ref}
       aria-labelledby="thanks-title"
       onClose={onClose}
-      className="m-auto w-[min(26rem,calc(100%-2rem))] rounded-card border border-border bg-card p-0 text-text shadow-xl backdrop:bg-scrim/70"
+      className="m-auto w-[min(26rem,calc(100%-2rem))] card p-0 text-text shadow-xl backdrop:bg-scrim/70"
     >
       <div className="grid gap-4 p-6">
         <span aria-hidden="true" className="inline-flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-ink">

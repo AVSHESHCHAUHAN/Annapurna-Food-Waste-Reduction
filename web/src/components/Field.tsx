@@ -17,7 +17,7 @@ export function Field({ id, label, hint, error, className, ...input }: Props) {
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         {...input}
-        className={`min-h-touch w-full rounded-control border-2 border-border-strong bg-card px-3 text-text focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[invalid=true]:border-danger ${className ?? ''}`}
+        className={`min-h-touch w-full rounded-control border border-border-strong bg-card px-3.5 text-text transition placeholder:text-text-2 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[invalid=true]:border-danger ${className ?? ''}`}
       />
       {hint && (
         <p id={`${id}-hint`} className="text-caption text-text-2">
@@ -34,7 +34,7 @@ export function Field({ id, label, hint, error, className, ...input }: Props) {
 }
 
 const inputClass =
-  'min-h-touch w-full rounded-control border-2 border-border-strong bg-card px-3 text-text focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[invalid=true]:border-danger';
+  'min-h-touch w-full rounded-control border border-border-strong bg-card px-3.5 text-text transition placeholder:text-text-2 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[invalid=true]:border-danger';
 
 /** A password with an eye button to show or hide it (one tap, read out as a toggle). */
 export function PasswordField({ id, label, hint, error, ...input }: Omit<Props, 'type'>) {

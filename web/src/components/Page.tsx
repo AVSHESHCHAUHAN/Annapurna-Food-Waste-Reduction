@@ -39,7 +39,7 @@ export function Page({
       {title !== undefined && (
         <header className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           <div className="min-w-0">
-            <h1 className="text-h1 font-extrabold">{title}</h1>
+            <h1 className="text-h1 font-extrabold tracking-tight">{title}</h1>
             {subtitle && <p className="mt-1 text-text-2">{subtitle}</p>}
           </div>
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

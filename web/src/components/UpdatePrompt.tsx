@@ -21,7 +21,7 @@ export function UpdatePrompt() {
   if (!needRefresh) return null;
 
   return (
-    <div role="status" className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-card border border-border bg-card px-4 py-3 shadow-lg">
+    <div role="status" className="pointer-events-auto flex w-full max-w-md items-center gap-3 card px-4 py-3 shadow-lg">
       <p className="flex-1 text-caption font-semibold">{t('update.message')}</p>
       <button type="button" className={buttonClass.primary} onClick={() => void updateServiceWorker(true)}>
         {t('update.action')}

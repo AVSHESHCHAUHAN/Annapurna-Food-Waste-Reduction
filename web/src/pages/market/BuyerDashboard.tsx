@@ -118,7 +118,7 @@ export function BuyerDashboard() {
         )}
         <Link
           to="/discover"
-          className="flex min-h-touch items-center gap-3 rounded-full border-2 border-border-strong bg-card px-4 text-text-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="flex min-h-touch items-center gap-3 rounded-full border border-border-strong bg-card px-4 text-text-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <SearchIcon className="size-5 shrink-0" />
           <span>{t('discover.search')}</span>
@@ -171,7 +171,7 @@ export function BuyerDashboard() {
         )}
 
         {alertsOn === false && (
-          <section aria-labelledby="alerts-nudge" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card p-4">
+          <section aria-labelledby="alerts-nudge" className="flex flex-wrap items-center justify-between gap-3 card p-4">
             <div className="min-w-0">
               <h2 id="alerts-nudge" className="font-bold">
                 {t('buyerHome.alertsTitle')}
@@ -262,7 +262,7 @@ function DealCard({ listing }: { listing: NearbyListing }) {
   const { t } = useTranslation();
   const left = useTimeLeft(listing.pickupUntil);
   return (
-    <Link to={`/listing/${listing.id}`} className="block h-full overflow-hidden rounded-card border border-border bg-card active:opacity-90">
+    <Link to={`/listing/${listing.id}`} className="block h-full overflow-hidden card active:opacity-90">
       {listing.photos[0] ? (
         <img src={listing.photos[0]} alt="" className="aspect-[4/3] w-full bg-muted object-cover" loading="lazy" />
       ) : (

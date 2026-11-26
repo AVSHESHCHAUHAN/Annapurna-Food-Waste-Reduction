@@ -66,7 +66,7 @@ export function ImpactStrip() {
       )}
 
       {load.state === 'failed' && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card p-4">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 card p-4">
           <p className="font-semibold">{t('impact.failed')}</p>
           <button type="button" onClick={retry} className={buttonClass.secondary}>
             {t('impact.retry')}
@@ -78,7 +78,7 @@ export function ImpactStrip() {
         <>
           {status === 'signedIn' && <Mine load={own} num={num} />}
           {load.data.pickups === 0 ? (
-            <p className="rounded-card border border-border bg-card p-4 text-text-2">{t('impact.empty')}</p>
+            <p className="card p-4 text-text-2">{t('impact.empty')}</p>
           ) : (
             <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Stat Icon={ScaleIcon} value={num(load.data.kgSaved)} label={t('impact.kg')} />
@@ -132,7 +132,7 @@ function Mine({ load, num }: { load: Load<MyImpact>; num: (n: number) => string 
 
 function Stat({ Icon, value, label, detail }: { Icon: ComponentType<{ className?: string }>; value: string; label: string; detail?: string }) {
   return (
-    <li className="flex min-w-0 flex-col gap-2 rounded-card border border-border bg-card p-4">
+    <li className="flex min-w-0 flex-col gap-2 card p-4">
       <span aria-hidden="true" className="inline-flex size-10 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
         <Icon className="size-5" />
       </span>

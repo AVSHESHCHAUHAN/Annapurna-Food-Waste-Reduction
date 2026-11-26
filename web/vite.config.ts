@@ -4,6 +4,11 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  build: {
+    // Fonts stay separate files: the CSP allows fonts from our own site only
+    // (font-src 'self'), never as data: URIs, and Workbox caches them for offline.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -34,7 +39,7 @@ export default defineConfig({
       },
       workbox: {
         // The manifest is added by the plugin itself.
-        globPatterns: ['**/*.{js,css,html,png,svg}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         globIgnores: ['pwa-*.png', 'apple-touch-icon.png', 'favicon-64.png'],
         // Every in-app URL opens offline too (deep links, home-screen launch).
         navigateFallback: '/index.html',

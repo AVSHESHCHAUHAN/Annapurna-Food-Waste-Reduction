@@ -138,7 +138,7 @@ export function FoodAlerts() {
   const nothingChosen = !settings.orders && !nearby;
 
   return (
-    <section aria-labelledby="alerts-title" className="rounded-card border border-border bg-card p-4">
+    <section aria-labelledby="alerts-title" className="card p-4">
       <div className="flex items-center justify-between gap-3">
         <h2 id="alerts-title" className="text-h2 font-bold">
           {t('alerts.title')}

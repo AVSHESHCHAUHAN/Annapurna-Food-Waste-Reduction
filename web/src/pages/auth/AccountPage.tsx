@@ -76,7 +76,7 @@ export function AccountPage() {
       {/* Laptops: the account on the left, settings on the right. */}
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="grid gap-4">
-          <section aria-labelledby="who" className="rounded-card border border-border bg-card p-5">
+          <section aria-labelledby="who" className="card p-5">
             <div className="flex items-center gap-4">
               <Avatar name={user.businessName || user.name} />
               <div className="min-w-0">
@@ -105,7 +105,7 @@ export function AccountPage() {
           {user.accountType !== 'buyer' && <Verification />}
 
           {MARKET_ENABLED && (
-            <nav aria-labelledby="shortcuts-title" className="overflow-hidden rounded-card border border-border bg-card">
+            <nav aria-labelledby="shortcuts-title" className="overflow-hidden card">
               <h2 id="shortcuts-title" className="px-5 pt-4 pb-1 text-title font-bold">
                 {t('auth.account.shortcuts')}
               </h2>

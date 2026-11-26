@@ -17,7 +17,7 @@ export function PricingPage() {
     <Page width="medium" title={t('pricing.title')} subtitle={t('pricing.intro')}>
       <dl className="grid gap-3 sm:grid-cols-2">
         {rows.map((r) => (
-          <div key={r.who} className="rounded-card border border-border bg-card p-4">
+          <div key={r.who} className="card p-4">
             <dt className="font-bold">{r.who}</dt>
             <dd className="mt-1 text-text-2">{r.what}</dd>
           </div>

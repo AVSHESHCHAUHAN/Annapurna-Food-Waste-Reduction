@@ -22,11 +22,11 @@ export function Header() {
   const withSideMenu = MARKET_ENABLED && signedIn;
 
   return (
-    <header className="safe-top sticky top-0 z-10 border-b border-border bg-card shadow-sm">
+    <header className="safe-top sticky top-0 z-20 border-b border-border bg-card/85 backdrop-blur-md backdrop-saturate-150">
       <div className={`flex h-16 items-center gap-3 ${withSideMenu ? 'w-full px-4 sm:px-6 lg:px-5' : container('wide')}`}>
         <Link to="/" className={`flex min-h-touch min-w-0 items-center gap-2.5 rounded-control ${focusRing}`}>
           {/* Decorative: the name is right next to it. */}
-          <img src="/logo-96.png" alt="" width={40} height={40} className="size-10 shrink-0 rounded-full border border-border bg-logo-tile" />
+          <img src="/logo-96.png" alt="" width={40} height={40} className="size-10 shrink-0 rounded-full bg-logo-tile shadow-card ring-1 ring-border" />
           <span className="min-w-0">
             <span className="block truncate text-title font-extrabold tracking-tight">{t('app.name')}</span>
             <span className="hidden truncate text-caption text-text-2 sm:block">{t('app.tagline')}</span>

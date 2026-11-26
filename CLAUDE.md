@@ -78,7 +78,12 @@ colour pair in every theme and that the script picks what the app picks. A new
 third-party host (API, maps, photos) must be added to the CSP. The only
 framed site is YouTube's privacy-enhanced player (`frame-src`), for FSSAI's
 film on the home page; it loads only after a tap (`web/src/lib/film.ts`).
-We never copy the film. Home photos (`web/src/assets/home`) are from
+We never copy the film. Fonts (redesign, 2026-11-26): Plus Jakarta Sans (Latin) and Noto Sans
+Devanagari (Hindi, ₹), self-hosted from `web/src/assets/fonts` (OFL, texts in
+`web/public/licences/`), never inlined (`assetsInlineLimit`, CSP `font-src
+'self'`) and precached for offline. Every panel uses the `card` utility
+(`styles.css`), never its own border/background/shadow list.
+Home photos (`web/src/assets/home`) are from
 Wikimedia Commons; their licences require the credits in the page footer
 (and the GFDL text, `web/public/licences/`). Check a licence before adding one.
 Codes: **email** via Azure Communication Services Email until DLT

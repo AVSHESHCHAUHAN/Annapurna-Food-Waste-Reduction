@@ -85,7 +85,7 @@ export function DiscoverPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('discover.search')}
-            className="min-h-touch w-full rounded-full border-2 border-border-strong bg-card py-2 pr-4 pl-12 text-text placeholder:text-text-2 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="min-h-touch w-full rounded-full border border-border-strong bg-card py-2 pr-4 pl-12 text-text placeholder:text-text-2 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
         </label>
         {/* Phones: each row of choices scrolls sideways instead of wrapping. */}
@@ -142,7 +142,7 @@ export function DiscoverPage() {
           </div>
         )}
         {load.state === 'ready' && roleKnown && items.length === 0 && (
-          <p className="rounded-card border border-border bg-card p-4 text-text-2">
+          <p className="card p-4 text-text-2">
             {nothingNear || !q ? t('discover.empty', { km: radius }) : t('discover.noMatch', { query: query.trim() })}
           </p>
         )}
