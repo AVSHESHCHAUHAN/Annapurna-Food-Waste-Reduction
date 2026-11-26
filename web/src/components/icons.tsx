@@ -220,3 +220,12 @@ export function ScaleIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function ArrowRightIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </Svg>
+  );
+}

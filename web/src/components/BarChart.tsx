@@ -5,11 +5,11 @@
  */
 export type Bar = { key: string; label: string; value: number; srLabel: string };
 
-export function BarChart({ id, title, summary, empty, bars }: { id: string; title: string; summary: string; empty: string; bars: Bar[] }) {
+export function BarChart({ id, title, summary, empty, bars, framed = true }: { id: string; title: string; summary: string; empty: string; bars: Bar[]; framed?: boolean }) {
   const most = Math.max(1, ...bars.map((b) => b.value));
   const total = bars.reduce((n, b) => n + b.value, 0);
   return (
-    <section aria-labelledby={id} className="min-w-0 card p-4">
+    <section aria-labelledby={id} className={`min-w-0 ${framed ? 'card p-4' : ''}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id={id} className="text-title font-bold">
           {title}

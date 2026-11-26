@@ -46,7 +46,11 @@ export function ImpactStrip() {
   return (
     <section aria-labelledby="impact-title" className="grid gap-4">
       <div>
-        <h2 id="impact-title" className="text-h2 font-bold">
+        <p className="flex items-center gap-2 text-caption font-bold tracking-wide text-primary-ink uppercase">
+          <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-primary" />
+          {t('impact.eyebrow')}
+        </p>
+        <h2 id="impact-title" className="mt-2 text-h2 font-extrabold tracking-tight">
           {t('impact.title')}
         </h2>
         <p className="mt-1 text-text-2">{t('impact.subtitle')}</p>
@@ -59,14 +63,14 @@ export function ImpactStrip() {
           </p>
           <div aria-hidden="true" className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-24 animate-pulse rounded-card bg-muted" />
+              <div key={i} className="h-28 animate-pulse rounded-control bg-muted" />
             ))}
           </div>
         </div>
       )}
 
       {load.state === 'failed' && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 card p-4">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-muted p-4">
           <p className="font-semibold">{t('impact.failed')}</p>
           <button type="button" onClick={retry} className={buttonClass.secondary}>
             {t('impact.retry')}
@@ -78,7 +82,15 @@ export function ImpactStrip() {
         <>
           {status === 'signedIn' && <Mine load={own} num={num} />}
           {load.data.pickups === 0 ? (
-            <p className="card p-4 text-text-2">{t('impact.empty')}</p>
+            <div className="flex flex-col gap-3 rounded-control bg-muted p-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-text-2">{t('impact.empty')}</p>
+              {load.data.verifiedDonors + load.data.verifiedNgos > 0 && (
+                <p className="inline-flex shrink-0 items-center gap-2 font-semibold">
+                  <CheckBadgeIcon className="size-5 text-primary" />
+                  {`${t('impact.donors', { count: load.data.verifiedDonors })} · ${t('impact.ngos', { count: load.data.verifiedNgos })}`}
+                </p>
+              )}
+            </div>
           ) : (
             <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Stat Icon={ScaleIcon} value={num(load.data.kgSaved)} label={t('impact.kg')} />
@@ -94,6 +106,7 @@ export function ImpactStrip() {
           )}
           {load.data.pickups > 0 && (
             <BarChart
+              framed={false}
               id="impact-chart"
               title={t('impact.chartTitle')}
               summary={t('impact.chartSummary', { kg: num(load.data.byMonth.reduce((n, m) => n + m.kg, 0)) })}
@@ -132,11 +145,11 @@ function Mine({ load, num }: { load: Load<MyImpact>; num: (n: number) => string 
 
 function Stat({ Icon, value, label, detail }: { Icon: ComponentType<{ className?: string }>; value: string; label: string; detail?: string }) {
   return (
-    <li className="flex min-w-0 flex-col gap-2 card p-4">
-      <span aria-hidden="true" className="inline-flex size-10 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
+    <li className="flex min-w-0 flex-col gap-2 rounded-control bg-muted p-4">
+      <span aria-hidden="true" className="inline-flex size-10 items-center justify-center rounded-full bg-card text-primary-ink shadow-card">
         <Icon className="size-5" />
       </span>
-      <span className="block break-words text-h2 font-extrabold">{value}</span>
+      <span className="block text-h1 font-extrabold tracking-tight break-words">{value}</span>
       <span className="block text-caption text-text-2">
         {label}
         {detail && <span className="block">{detail}</span>}
