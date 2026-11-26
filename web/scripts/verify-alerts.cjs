@@ -1,9 +1,12 @@
 /**
- * Nearby-food alerts against a REAL local server (Web Push), 13 checks:
+ * Nearby-food alerts against a REAL local server (Web Push), 16 checks:
  * a buyer turns alerts on (and off, and on) from the profile page, a
  * business posts food nearby, the server sends to the buyer's push service,
  * the app's service worker shows the alert and points it at the listing,
- * and logging out turns alerts off on that device.
+ * and logging out turns alerts off on that device. The card is honest:
+ * unsaved changes are flagged, a test to a device the push service no
+ * longer knows says so, and a device subscribed with older server keys is
+ * shown as needing "Turn on again" (then renewed with the current key).
  *
  * A test browser cannot get a real push subscription (that needs Google's
  * servers behind Chrome), so the device is a stand-in with real encryption
@@ -135,6 +138,34 @@ async function devicesOf(page) {
     await card.getByText('Alerts are on. You will hear', { exact: false }).waitFor({ timeout: 8000 });
     devices = await devicesOf(buyer);
     if (devices?.length !== 1) throw new Error('turning alerts on again did not register the device: ' + JSON.stringify(devices));
+    const saveBtn = card.getByRole('button', { name: 'Save changes' });
+    const savedDisabled = await saveBtn.isDisabled();
+    await card.getByRole('button', { name: '8 km' }).click();
+    const flagged = await card.getByText('You have changes that are not saved yet.').isVisible();
+    const enabledAfter = await saveBtn.isEnabled();
+    await card.getByRole('button', { name: '5 km' }).click();
+    check('Settings: "Save changes" only once something changed, and unsaved changes are flagged', savedDisabled && flagged && enabledAfter && (await saveBtn.isDisabled()), JSON.stringify({ savedDisabled, flagged, enabledAfter }));
+
+    // The test alert really goes to the push service. This stand-in device is unknown to Google's FCM (410):
+    // the card must say the device stopped working, not "Test sent".
+    await card.getByRole('button', { name: 'Send a test alert' }).click();
+    await card.getByText('Notifications stopped working on this device', { exact: false }).waitFor({ timeout: 15000 }).catch(() => {});
+    devices = await devicesOf(buyer);
+    check('A test to a device the push service no longer knows says so (no false "Test sent"), and offers "Turn on again"', (await card.getByRole('button', { name: 'Turn on again' }).isVisible()) && !(await card.getByText('Sent. It should appear', { exact: false }).count()) && devices.length === 0, JSON.stringify(devices));
+    await buyer.screenshot({ path: OUT + '/alerts-1b-renew.png', fullPage: true });
+
+    // Subscribed with older server keys (the keys were changed): the card must not claim "On".
+    await card.getByRole('button', { name: 'Turn on again' }).click();
+    await card.getByText('Alerts are on. You will hear', { exact: false }).waitFor({ timeout: 8000 });
+    await buyer.evaluate(() => localStorage.setItem('test.pushSubscribedWith', btoa(String.fromCharCode(4, ...Array.from({ length: 64 }, (_, i) => i)))));
+    await buyer.reload();
+    await card.getByRole('button', { name: 'Turn on again' }).waitFor({ timeout: 8000 }).catch(() => {});
+    const renewShown = (await card.getByRole('button', { name: 'Turn on again' }).isVisible()) && !(await card.getByRole('button', { name: 'Send a test alert' }).count());
+    await card.getByRole('button', { name: 'Turn on again' }).click();
+    await card.getByText('Alerts are on. You will hear', { exact: false }).waitFor({ timeout: 8000 }).catch(() => {});
+    const renewedWith = await buyer.evaluate(() => localStorage.getItem('test.pushSubscribedWith'));
+    devices = await devicesOf(buyer);
+    check('A device subscribed with old server keys shows "Turn on again", and is renewed with the current key', renewShown && renewedWith && Buffer.from(renewedWith, 'base64').equals(Buffer.from(publicKey, 'base64url')) && devices.length === 1, JSON.stringify({ renewShown, devices: devices.length }));
 
     // 2. A business posts food nearby
     const { page: biz } = await phone(browser, false);
@@ -183,8 +214,8 @@ async function devicesOf(page) {
 
     // 3. The profile is honest about it
     await buyer.goto(BASE + '/account');
-    await card.getByRole('button', { name: 'Turn on alerts' }).waitFor({ timeout: 8000 }).catch(() => {});
-    check('The profile then shows alerts as off on this device (no false "on")', (await card.getByRole('button', { name: 'Turn on alerts' }).isVisible()) && !(await card.getByText('Alerts are on for this device.').isVisible()));
+    await card.getByRole('button', { name: 'Turn on again' }).waitFor({ timeout: 8000 }).catch(() => {});
+    check('The profile then shows alerts as stopped on this device, with "Turn on again" (no false "on")', (await card.getByRole('button', { name: 'Turn on again' }).isVisible()) && (await card.getByText('Notifications stopped working on this device', { exact: false }).isVisible()) && !(await card.getByRole('button', { name: 'Send a test alert' }).count()));
 
     // 4. The service worker shows an alert (handed over as a push would be)
     await buyer.goto(BASE + '/discover');
@@ -213,7 +244,7 @@ async function devicesOf(page) {
 
     // 5. Logging out turns alerts off on this device (a shared phone)
     await buyer.goto(BASE + '/account');
-    await card.getByRole('button', { name: 'Turn on alerts' }).click();
+    await card.getByRole('button', { name: 'Turn on again' }).click();
     await card.getByText('Alerts are on. You will hear', { exact: false }).waitFor({ timeout: 8000 });
     const beforeLogout = (await devicesOf(buyer)).length;
     await buyer.getByRole('button', { name: 'Log out', exact: true }).click();
@@ -234,5 +265,5 @@ async function devicesOf(page) {
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.n}${r.ok ? '' : '\n      ' + r.d}`);
   const passed = results.filter((r) => r.ok).length;
   console.log(`\n${passed}/${results.length} passed`);
-  if (passed !== results.length || results.length !== 13) process.exitCode = 1;
+  if (passed !== results.length || results.length !== 16) process.exitCode = 1;
 })();

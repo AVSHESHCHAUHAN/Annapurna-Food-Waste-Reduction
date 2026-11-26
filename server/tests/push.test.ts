@@ -7,7 +7,7 @@ import { createApp } from '../src/app.js';
 import { createMemoryRepositories } from '../src/db/memory/index.js';
 import { MemoryDocumentStore } from '../src/services/documents/index.js';
 import { MemoryMailer } from '../src/services/email/index.js';
-import { isPushEndpoint, notifyNearby, notifyOrder, PUSH_TEXT, pushRequest, type PushMessage, type PushSender, type PushTarget } from '../src/services/push/index.js';
+import { isPushEndpoint, vapidPairMatches, notifyNearby, notifyOrder, PUSH_TEXT, pushRequest, type PushMessage, type PushSender, type PushTarget } from '../src/services/push/index.js';
 import { cancelClaim, claimListing, sweepExpiredClaims, withdrawListing, type OrderEvent } from '../src/services/market.js';
 import { startSession } from '../src/services/sessions.js';
 import type { AccountType, Listing, StoredUser } from '../src/types/index.js';
@@ -186,6 +186,40 @@ describe('subscribing', () => {
     const devices = await t.repos.push.listForUser(buyer.id);
     assert.equal(devices.length, 5);
     assert.ok(!devices.some((d) => d.endpoint === first));
+  });
+
+  test('a VAPID public key is checked against its private key (two halves of different pairs are refused)', () => {
+    const a = webpush.generateVAPIDKeys();
+    const b = webpush.generateVAPIDKeys();
+    assert.equal(vapidPairMatches(a.publicKey, a.privateKey), true);
+    assert.equal(vapidPairMatches(a.publicKey, b.privateKey), false);
+    assert.equal(vapidPairMatches(a.publicKey, 'not a key'), false);
+  });
+
+  test('a test from this device says what really happened: sent, gone (forgotten), refused, or not set up', async () => {
+    const t = await setup();
+    const buyer = await t.account('buyer@example.com', 'buyer');
+    const test = (endpoint?: string) => {
+      t.tick(1); // past the 30 s gap between tests
+      return request(t.app).post('/v1/push/test').set('authorization', buyer.auth).send(endpoint === undefined ? {} : { endpoint });
+    };
+    const ok = (await t.subscribe(buyer.auth)).body.endpoint as string;
+    const gone = (await t.subscribe(buyer.auth)).body.endpoint as string;
+    const broken = (await t.subscribe(buyer.auth)).body.endpoint as string;
+    t.sender!.gone.add(gone);
+    t.sender!.broken.add(broken);
+
+    const sent = await test(ok);
+    assert.deepEqual(sent.body, { sent: 1, result: 'sent' });
+    assert.equal(t.sender!.sent.length, 1, 'only this device, not every device of the person');
+    assert.deepEqual((await test(gone)).body, { sent: 0, result: 'gone' });
+    assert.ok(!(await t.repos.push.listForUser(buyer.id)).some((d) => d.endpoint === gone), 'a gone device is forgotten');
+    assert.deepEqual((await test(broken)).body, { sent: 0, result: 'refused' });
+    const unknown = await test('https://fcm.googleapis.com/fcm/send/never-saved');
+    assert.equal(unknown.status, 404);
+    assert.equal(unknown.body.code, 'device_unknown');
+    // Older app versions send no endpoint: every device, as before.
+    assert.equal((await test()).body.sent, 1);
   });
 
   test('with no VAPID keys the server says alerts are off', async () => {

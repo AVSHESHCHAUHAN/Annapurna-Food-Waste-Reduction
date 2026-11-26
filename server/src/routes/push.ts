@@ -4,7 +4,7 @@ import type { PushSubscriptionRecord, Repositories } from '../db/repositories.js
 import { can } from '../config/permissions.js';
 import { currentUser, requireAuth } from '../middleware/auth.js';
 import { RADII } from '../services/market.js';
-import { deliver, isPushEndpoint, testMessage, type PushDeps } from '../services/push/index.js';
+import { deliver, deliverTo, isPushEndpoint, testMessage, type PushDeps } from '../services/push/index.js';
 import { ApiError } from '../utils/errors.js';
 
 /** Devices per person (phone, laptop, …); the oldest goes when a sixth signs up. */
@@ -30,6 +30,8 @@ const subscriptionBody = z.object({
 });
 
 const endpointBody = z.object({ endpoint: z.string().max(1000) });
+// Newer apps test only the device they are on, and are told what happened.
+const testBody = z.object({ endpoint: z.string().max(1000).optional() });
 
 /** What the app sees of a device: its settings, never its keys or point. */
 function publicDevice(d: PushSubscriptionRecord) {
@@ -97,15 +99,23 @@ export function pushRoutes(repos: Repositories, deps: PushDeps & { publicKey: st
   router.post('/test', async (req, res, next) => {
     try {
       if (!deps.sender) throw pushOff();
+      const { endpoint } = testBody.parse(req.body ?? {});
       const user = currentUser(req);
+      const devices = await repos.push.listForUser(user.id);
+      const device = endpoint === undefined ? null : devices.find((d) => d.endpoint === endpoint);
+      // The server does not know this device (it was forgotten, or saved under another account): it hears nothing.
+      if (endpoint !== undefined && !device) throw new ApiError('This device is not set up for notifications.', 404, undefined, 'device_unknown');
       const now = deps.now().getTime();
       if (now - (lastTest.get(user.id) ?? 0) < TEST_GAP_SECONDS * 1000) throw new ApiError('Wait a moment before another test.', 429, undefined, 'too_soon');
       for (const [id, at] of lastTest) if (now - at >= TEST_GAP_SECONDS * 1000) lastTest.delete(id);
       lastTest.set(user.id, now);
-      let sent = 0;
-      for (const device of await repos.push.listForUser(user.id)) {
-        if (await deliver(deps, device, testMessage(device.language), 300)) sent += 1;
+      if (device) {
+        const r = await deliverTo(deps, device, testMessage(device.language), 300);
+        // 'gone': the push service no longer knows this device; 'refused': it would not take our message.
+        return void res.json({ sent: r.ok ? 1 : 0, result: r.ok ? 'sent' : r.gone ? 'gone' : 'refused' });
       }
+      let sent = 0;
+      for (const d of devices) if (await deliver(deps, d, testMessage(d.language), 300)) sent += 1;
       res.json({ sent });
     } catch (err) {
       next(err);

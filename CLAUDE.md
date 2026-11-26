@@ -100,7 +100,7 @@ node scripts/verify-phone.cjs      # 28 phone checks + screenshots (production b
 node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 11 post/find/reserve/handover/thank-you/impact checks on a real local server
-node scripts/verify-alerts.cjs        # 13 notification checks on a real local server, throwaway VAPID keys (see its header)
+node scripts/verify-alerts.cjs        # 16 notification checks on a real local server, throwaway VAPID keys (see its header)
 node scripts/verify-market.cjs        # 18 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
@@ -203,6 +203,13 @@ worker part is `web/public/push-sw.js` (imported by Workbox); a tap opens
 only our own pages. Needs `VAPID_*` on the server (`server/README.md`);
 without them alerts are off. iPhone: only in the app added to the Home
 Screen (iOS 16.4+).
+The card never claims "On" for a device that cannot hear (2026-11-26): a
+subscription made with other server keys, or one the server no longer has,
+shows "Turn on again" (`renew`). "Send a test alert" tests only this device
+and shows what the push service answered (`sent`/`gone`/`refused`/
+`device_unknown`). At startup the server checks the VAPID public key belongs
+to the private key (`vapidPairMatches`); if not, it logs it and runs with
+alerts off rather than sending messages every push service refuses.
 
 ## How to work with us
 

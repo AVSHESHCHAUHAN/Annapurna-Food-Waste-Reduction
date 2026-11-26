@@ -5,6 +5,7 @@ import type { Listing } from '../../types/index.js';
 import type { OrderEvent } from '../market.js';
 import { nearbyMessage, orderMessage, type PushMessage } from './messages.js';
 
+export { vapidPairMatches } from './vapid.js';
 export { nearbyMessage, orderMessage, testMessage, PUSH_TEXT, type PushLanguage, type PushMessage } from './messages.js';
 
 /** Alerts reach at most this far, the largest radius anyone can choose. */
@@ -75,19 +76,36 @@ export type PushDeps = { repos: Repositories; sender: PushSender | null; now: ()
 
 const statusOf = (err: unknown) => (err as { statusCode?: number } | null)?.statusCode;
 
-/** Sends, and forgets devices the push service says are gone. True if sent. */
-export async function deliver(deps: PushDeps, target: PushTarget, message: PushMessage, ttlSeconds: number): Promise<boolean> {
-  if (!deps.sender) return false;
+export type DeliveryResult = { ok: true } | { ok: false; gone: boolean; status?: number };
+
+/** Sends one message and says what happened; forgets devices the push service says are gone. */
+export async function deliverTo(deps: PushDeps, target: PushTarget, message: PushMessage, ttlSeconds: number): Promise<DeliveryResult> {
+  if (!deps.sender) return { ok: false, gone: false };
   try {
     await deps.sender.send(target, message, ttlSeconds);
-    return true;
+    return { ok: true };
   } catch (err) {
     const status = statusOf(err);
-    if (status === 404 || status === 410) await deps.repos.push.removeEndpoint(target.endpoint);
-    else console.error('[push] send failed', { status, host: new URL(target.endpoint).hostname });
-    return false;
+    const host = new URL(target.endpoint).hostname;
+    if (status === 404 || status === 410) {
+      await deps.repos.push.removeEndpoint(target.endpoint);
+      return { ok: false, gone: true, status };
+    }
+    if (status === 401 || status === 403) {
+      // The push service did not accept our VAPID signature for this device: the
+      // server's keys are not one pair, or the device subscribed with older keys
+      // (the app renews such devices when they next open their settings).
+      console.error('[push] refused our VAPID key', { status, host });
+    } else console.error('[push] send failed', { status, host });
+    return { ok: false, gone: false, status };
   }
 }
+
+/** Sends, and forgets devices the push service says are gone. True if sent. */
+export async function deliver(deps: PushDeps, target: PushTarget, message: PushMessage, ttlSeconds: number): Promise<boolean> {
+  return (await deliverTo(deps, target, message, ttlSeconds)).ok;
+}
+
 
 /**
  * Tells devices near a new listing. Each device: within its own radius, not

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth/context';
 import { ENV } from '../config/env';
-import { alertsApi, type AlertSettings, type AlertsState } from '../services/api/push';
+import { alertsApi, AlertsSetupError, type AlertSettings, type AlertsState } from '../services/api/push';
 import { AuthError } from '../services/api/types';
 import { DEFAULT_CENTER, DEFAULT_RADIUS, RADII } from '../utils/geo';
 import { FormAlert } from './Field';
@@ -36,29 +36,38 @@ export function FoodAlerts() {
   const canNearby = ngo || user?.accountType === 'buyer';
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [settings, setSettings] = useState<AlertSettings>({ radiusKm: DEFAULT_RADIUS, donations: ngo, sales: user?.accountType === 'buyer', vegOnly: false, orders: true });
+  /** What the server has for this device; the form differs from it until saved. */
+  const [saved, setSaved] = useState<AlertSettings | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!eligible) return;
     let alive = true;
+    setLoad({ state: 'loading' });
     alertsApi
       .state()
       .then((alerts) => {
         if (!alive) return;
         setLoad({ state: 'ready', alerts });
-        if (alerts.status === 'on') setSettings(alerts.settings);
+        if (alerts.status === 'on') {
+          setSettings(alerts.settings);
+          setSaved(alerts.settings);
+        }
       })
       .catch(() => alive && setLoad({ state: 'failed' }));
     return () => {
       alive = false;
     };
-  }, [eligible]);
+  }, [eligible, attempt]);
 
   if (!eligible) return null;
   const nearby = settings.donations || settings.sales;
   const alerts = load.state === 'ready' ? load.alerts : null;
   const on = alerts?.status === 'on';
+  const renew = alerts?.status === 'off' && alerts.renew === true;
+  const changed = !saved || JSON.stringify(saved) !== JSON.stringify(settings);
 
   const act = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -66,9 +75,20 @@ export function FoodAlerts() {
     try {
       await action();
     } catch (err) {
-      const off = err instanceof AuthError && err.serverCode === 'push_off';
+      if (err instanceof AuthError && err.serverCode === 'push_off') {
+        setLoad({ state: 'ready', alerts: { status: 'serverOff' } });
+        return;
+      }
       if (!(err instanceof AuthError)) console.error(err);
-      setMessage({ tone: 'error', text: off ? t('alerts.serverOff') : t('alerts.failed') });
+      const text =
+        err instanceof AlertsSetupError
+          ? t(err.reason === 'worker' ? 'alerts.worker' : 'alerts.pushService')
+          : err instanceof AuthError && err.code === 'tooMany'
+            ? t('alerts.tooSoon')
+            : err instanceof AuthError && err.code === 'network'
+              ? t('alerts.offline')
+              : t('alerts.failed');
+      setMessage({ tone: 'error', text });
     } finally {
       setBusy(false);
     }
@@ -89,20 +109,26 @@ export function FoodAlerts() {
         return;
       }
       setLoad({ state: 'ready', alerts: { status: 'on', settings } });
+      setSaved(settings);
       setMessage({ tone: 'info', text: on ? t('alerts.saved') : t('alerts.nowOn') });
     });
 
   const turnOff = () =>
     act(async () => {
       await alertsApi.turnOff();
+      setSaved(null);
       setLoad({ state: 'ready', alerts: { status: 'off' } });
       setMessage({ tone: 'info', text: t('alerts.nowOff') });
     });
 
   const test = () =>
     act(async () => {
-      await alertsApi.test({ title: t('alerts.testTitle'), body: t('alerts.testBody') });
-      setMessage({ tone: 'info', text: t('alerts.testSent') });
+      const result = await alertsApi.test({ title: t('alerts.testTitle'), body: t('alerts.testBody') });
+      if (result === 'sent') return setMessage({ tone: 'info', text: t('alerts.testSent') });
+      if (result === 'refused') return setMessage({ tone: 'error', text: t('alerts.testRefused') });
+      // Gone, or unknown to our server: this device hears nothing until it is turned on again.
+      setSaved(null);
+      setLoad({ state: 'ready', alerts: { status: 'off', renew: true } });
     });
 
   // Numbers only ("km" is in the heading), so all five fit on the smallest phone, in Hindi too.
@@ -124,12 +150,23 @@ export function FoodAlerts() {
       <div className="mt-4 grid gap-4">
         {load.state === 'loading' && (
           <p role="status" className="text-text-2">
-            {t('discover.loading')}
+            {t('alerts.loading')}
           </p>
         )}
-        {load.state === 'failed' && <FormAlert>{t('alerts.failed')}</FormAlert>}
-        {alerts?.status === 'unsupported' && <FormAlert tone="info">{alerts.needsHomeScreen ? t('alerts.homeScreenFirst') : t('alerts.unsupported')}</FormAlert>}
+        {load.state === 'failed' && (
+          <div className="grid gap-3">
+            <FormAlert>{t('alerts.loadFailed')}</FormAlert>
+            <button type="button" onClick={() => setAttempt((n) => n + 1)} className={buttonClass.secondary}>
+              {t('alerts.retry')}
+            </button>
+          </div>
+        )}
+        {alerts?.status === 'unsupported' && (
+          <FormAlert tone="info">{alerts.inAppBrowser ? t('alerts.inApp') : alerts.needsHomeScreen ? t('alerts.homeScreenFirst') : t('alerts.unsupported')}</FormAlert>
+        )}
         {alerts?.status === 'blocked' && <FormAlert tone="info">{t('alerts.blocked')}</FormAlert>}
+        {alerts?.status === 'serverOff' && <FormAlert tone="info">{t('alerts.serverOff')}</FormAlert>}
+        {renew && <FormAlert tone="info">{t('alerts.renew')}</FormAlert>}
 
         {(alerts?.status === 'off' || on) && (
           <>
@@ -197,9 +234,10 @@ export function FoodAlerts() {
             )}
             {nothingChosen && <p className="text-caption font-semibold text-danger">{t('alerts.chooseOne')}</p>}
 
+            {on && changed && !nothingChosen && <p className="text-caption font-semibold text-text-2">{t('alerts.unsaved')}</p>}
             {message && <FormAlert tone={message.tone}>{message.text}</FormAlert>}
-            <button type="button" disabled={busy || nothingChosen} onClick={() => void save()} className={buttonClass.primary}>
-              {busy ? t('auth.busy') : on ? t('alerts.save') : t('alerts.turnOn')}
+            <button type="button" disabled={busy || nothingChosen || (on && !changed)} onClick={() => void save()} className={buttonClass.primary}>
+              {busy ? t('auth.busy') : on ? t('alerts.save') : renew ? t('alerts.turnOnAgain') : t('alerts.turnOn')}
             </button>
             {on && (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -215,7 +253,23 @@ export function FoodAlerts() {
           </>
         )}
         {!(alerts?.status === 'off' || on) && message && <FormAlert tone={message.tone}>{message.text}</FormAlert>}
+        {load.state === 'ready' && alerts?.status !== 'serverOff' && <Help />}
       </div>
     </section>
+  );
+}
+
+/** "Not getting notifications?": the settings outside our app that silence them, per device. */
+function Help() {
+  const { t } = useTranslation();
+  return (
+    <details className="rounded-control border border-border p-3">
+      <summary className="min-h-touch cursor-pointer content-center font-semibold">{t('alerts.help.title')}</summary>
+      <ul className="mt-2 grid list-disc gap-2 pl-5 text-text-2">
+        {(['android', 'iphone', 'windows', 'mac', 'brave', 'quiet'] as const).map((k) => (
+          <li key={k}>{t(`alerts.help.${k}`)}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
