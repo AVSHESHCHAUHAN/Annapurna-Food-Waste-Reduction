@@ -53,16 +53,16 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   // Language and light/dark live on the profile page, not in the header.
   check('Header (signed out): logo, Log in and the profile button only', (await page.locator('header button').count()) === 0 && (await page.locator('header a').count()) === 3 && (await page.locator('header a[href="/login"]').isVisible()));
   await page.locator('header a[href="/account"]').click(); await page.waitForURL('**/account');
-  await page.getByRole('radio', { name: 'गहरा' }).check();
-  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+  await page.getByRole('radio', { name: 'डार्क' }).check();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'saffron-dark');
   const meta = await page.$eval('meta[name=theme-color]', m => m.content);
-  check('Profile settings: dark mode, and the status bar colour follows', meta.toLowerCase() === '#0b0f0c', meta);
+  check('Profile settings: dark mode, and the status bar colour follows', meta.toLowerCase() === '#100c09', meta);
   await page.screenshot({ path: OUT + '/app-4a-settings-hi-dark.png', fullPage: true });
   await page.locator('header a').first().click(); await page.waitForURL(BASE + '/');
   await page.screenshot({ path: OUT + '/app-4-home-hi-dark.png', fullPage: true });
   await page.reload();
   const kept = await page.evaluate(() => ({ lang: document.documentElement.lang, theme: document.documentElement.dataset.theme, path: location.pathname }));
-  check('Hindi + dark mode remembered after reload', kept.lang === 'hi' && kept.theme === 'dark' && kept.path === '/', JSON.stringify(kept));
+  check('Hindi + dark mode remembered after reload', kept.lang === 'hi' && kept.theme === 'saffron-dark' && kept.path === '/', JSON.stringify(kept));
 
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.reload();
@@ -102,7 +102,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   // 2 — phone in dark mode, English
   ctx = await phone({ colorScheme: 'dark' }); page = await ctx.newPage();
   await page.goto(BASE + '/'); await page.waitForURL('**/language');
-  check('First visit follows the phone\'s dark mode', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'dark');
+  check('First visit follows the phone\'s dark mode', (await page.evaluate(() => document.documentElement.dataset.theme)) === 'saffron-dark');
   await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
   await page.screenshot({ path: OUT + '/app-6-home-en-dark.png', fullPage: true });
   await page.locator('header a[href="/account"]').click(); await page.waitForURL('**/account');
@@ -111,7 +111,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   const inHindi = await page.locator('h1').innerText();
   await page.getByRole('radio', { name: 'English' }).check();
   await page.getByRole('radio', { name: 'Light' }).check();
-  await page.waitForFunction(() => document.documentElement.lang === 'en' && document.documentElement.dataset.theme === 'light');
+  await page.waitForFunction(() => document.documentElement.lang === 'en' && document.documentElement.dataset.theme === 'saffron-light');
   check('Profile settings: language and light mode change at once', inHindi === 'स्वागत है' && (await page.locator('h1').innerText()) === 'Welcome', inHindi);
   await page.screenshot({ path: OUT + '/app-6b-settings-en-light.png', fullPage: true });
   await page.locator('header a').first().click(); await page.waitForURL(BASE + '/');
@@ -121,7 +121,9 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   // 2b — home photos load; the film loads nothing from YouTube until play is tapped
   ctx = await phone(); page = await ctx.newPage();
   const elsewhere = [];
-  page.on('request', r => { const host = new URL(r.url()).hostname; if (host !== new URL(BASE).hostname) elsewhere.push(r.url()); });
+  // Our own API (the live impact figures) is not "another site": only third parties count.
+  const API_HOST = 'api.annapurna.my.id';
+  page.on('request', r => { const host = new URL(r.url()).hostname; if (host !== new URL(BASE).hostname && host !== API_HOST && host !== 'localhost') elsewhere.push(r.url()); });
   await page.goto(BASE + '/'); await page.waitForURL('**/language');
   await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
   const play = page.getByRole('button', { name: /Play FSSAI/ });

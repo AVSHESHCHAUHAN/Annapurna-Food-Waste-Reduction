@@ -6,7 +6,9 @@ import { parsePreference, resolveTheme, type ThemePreference } from './theme';
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreference] = useState<ThemePreference>(() => parsePreference(storage.get(STORAGE_KEYS.theme)));
+  const [preference, setPreference] = useState<ThemePreference>(() =>
+    parsePreference(storage.get(STORAGE_KEYS.palette), storage.get(STORAGE_KEYS.mode), storage.get(STORAGE_KEYS.theme))
+  );
   const [systemDark, setSystemDark] = useState(() => window.matchMedia(DARK_QUERY).matches);
 
   // Follow the phone switching between light and dark while the app is open.
@@ -28,7 +30,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   const choose = useCallback((next: ThemePreference) => {
-    storage.set(STORAGE_KEYS.theme, next);
+    storage.set(STORAGE_KEYS.palette, next.palette);
+    storage.set(STORAGE_KEYS.mode, next.mode);
     setPreference(next);
   }, []);
 

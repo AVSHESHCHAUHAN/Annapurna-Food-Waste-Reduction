@@ -649,15 +649,18 @@
   "settings": {
     "title": "सेटिंग",
     "language": "भाषा",
-    "theme": "थीम",
-    "themes": {
-      "system": "फ़ोन के जैसा",
-      "light": "हल्का",
-      "dark": "गहरा",
-      "ocean": "समुद्री",
+    "colour": "रंग",
+    "mode": "दिखावट",
+    "palettes": {
       "saffron": "केसरिया",
-      "royal": "शाही",
-      "midnight": "आधी रात"
+      "royal": "रॉयल",
+      "teal": "टील",
+      "graphite": "ग्रेफ़ाइट"
+    },
+    "modes": {
+      "system": "अपने-आप",
+      "light": "लाइट",
+      "dark": "डार्क"
     }
   },
   "thanks": {

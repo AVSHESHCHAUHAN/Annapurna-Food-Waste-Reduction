@@ -72,7 +72,10 @@ instead (`.github/workflows/deploy-web.yml`).
 Headers, CSP and page fallback: `web/public/staticwebapp.config.json`. The
 CSP allows one inline script by hash; `tests/hosting.test.ts` fails if
 `index.html`'s inline script changes without updating the hash. That script
-lists the colour themes (Settings): a new theme goes in `styles.css`,
+picks the theme: a palette (saffron — the default —, royal, teal, graphite)
+in light or dark, `data-theme="saffron-light"` etc., saved as
+`annapurna.palette` + `annapurna.mode` (older single-key choices are carried
+over). A new palette goes in `styles.css` (light AND dark block),
 `theme/theme.ts` and that script; `tests/themes.test.ts` checks every
 colour pair in every theme and that the script picks what the app picks. A new
 third-party host (API, maps, photos) must be added to the CSP. The only
@@ -343,6 +346,7 @@ generator. Never a third.
 | Rate limiter tripped the test suite | `AppOptions.authRateLimit` |
 | `tsx watch` crashed on model recompile | `compile()` reuses `mongoose.models[name]` |
 | Photos saved as base64 | upload first via `mediaApi.toStorableUrl` |
+| The database cluster was created at M30 with zone-redundant high availability: ≈ ₹700/day, ~₹20,000/month (Nov 2026), and a cluster at M30+ can never scale back below M30 | Production moved (2026-11-28) to `annapurna-db2`, **Free tier**, no HA, with `server/scripts/copy-database.mjs` (indexes first, counts checked); the M30 was deleted. Never create a cluster above the tier you need. Keep a ₹4,000 budget alert in Cost Management |
 
 ## Open decisions
 

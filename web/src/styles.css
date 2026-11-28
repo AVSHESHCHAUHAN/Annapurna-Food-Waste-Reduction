@@ -22,28 +22,32 @@
 
 /* Dark mode follows the data-theme attribute on <html>, set by the theme
    provider (and by the inline script in index.html before first paint). */
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant dark (&:where([data-theme$="-dark"], [data-theme$="-dark"] *));
 
 /* ---------------------------------------------------------------------------
-   Design tokens — approved 2026-11-23 (docs/SPEC.md §11).
-   Every colour in the app comes from here. Contrast was measured for every
-   text pair (≥ 4.5:1) and every border / icon / food mark (≥ 3:1), in both
-   themes. Change a value only after re-measuring.
+   Design tokens. Every colour in the app comes from here. A theme is a
+   palette (saffron, royal, teal, graphite) in light or dark:
+   data-theme="saffron-light" and so on (src/theme/theme.ts). Contrast is
+   measured for every pair a screen uses in every theme (tests/themes.test.ts):
+   text 4.5:1, borders, icons and food marks 3:1. Food marks and
+   donation/sale colours keep their meaning in every theme (veg is always
+   green). The logo sits on a white tile, QR codes are black on white.
    ------------------------------------------------------------------------- */
+/* Saffron (the default): warm, like the logo. */
 :root,
-[data-theme="light"] {
-  --bg: #f8faf8;
+[data-theme="saffron-light"] {
+  --bg: #fbf8f5;
   --card: #ffffff;
-  --muted: #f1f5f1;
-  --border: #e5e7eb;
-  --border-strong: #7c8681;
-  --text: #172018;
-  --text-2: #5b6560;
-  --primary: #15803d;
+  --muted: #f5eee7;
+  --border: #ece2d8;
+  --border-strong: #7d6f63;
+  --text: #1f1712;
+  --text-2: #5f5249;
+  --primary: #c2410c;
   --on-primary: #ffffff;
-  --primary-soft: #dcfce7;
-  --primary-ink: #14532d;
-  --saffron: #c2410c;
+  --primary-soft: #ffedd5;
+  --primary-ink: #7c2d12;
+  --saffron: #b45309;
   --on-saffron: #ffffff;
   --danger: #b91c1c;
   --donate: #166534;
@@ -56,36 +60,30 @@
   --urgent-soft: #fee2e2;
   --veg: #15803d;
   --nonveg: #7c2d12;
-  /* The logo is drawn for white; it sits on a white tile in both themes. */
   --logo-tile: #ffffff;
-  /* Home page band: the same deep green in both themes (contrast 7:1+). */
-  --hero: #0f3d22;
+  --hero: #431407;
   --on-hero: #ffffff;
-  --on-hero-muted: #d1fae5;
+  --on-hero-muted: #fed7aa;
   --hero-accent: #fcd34d;
-  /* Darkens a photo under white text (film cover). The text sits where the
-     scrim is at least 70% opaque: white text stays above 7:1 even over a
-     pure-white part of the photo (measured). */
-  --scrim: #04140a;
-  /* QR codes: black on white in both themes. Scanners expect dark modules
-     on a light background; light-on-dark fails on some phones. */
+  --scrim: #1a0902;
   --qr-bg: #ffffff;
   --qr-ink: #000000;
 }
 
-[data-theme="dark"] {
-  --bg: #0b0f0c;
-  --card: #111812;
-  --muted: #161f18;
-  --border: #1f2a21;
-  --border-strong: #5f6b63;
-  --text: #f5f7f5;
-  --text-2: #a3ada6;
-  --primary: #22c55e;
-  --on-primary: #04140a;
-  --primary-soft: #0f2416;
-  --primary-ink: #86efac;
-  --saffron: #f97316;
+/* Saffron, dark. Buttons are LIGHT orange with dark text. */
+[data-theme="saffron-dark"] {
+  --bg: #100c09;
+  --card: #191310;
+  --muted: #221a14;
+  --border: #30251d;
+  --border-strong: #7c6e63;
+  --text: #f8f3ee;
+  --text-2: #b8aa9e;
+  --primary: #fb923c;
+  --on-primary: #1c0a02;
+  --primary-soft: #2c1709;
+  --primary-ink: #fdba74;
+  --saffron: #fbbf24;
   --on-saffron: #1c0a02;
   --danger: #f87171;
   --donate: #86efac;
@@ -99,92 +97,17 @@
   --veg: #4ade80;
   --nonveg: #f0a27a;
   --logo-tile: #ffffff;
-  --hero: #0a2a17;
+  --hero: #2a0e03;
   --on-hero: #ffffff;
-  --on-hero-muted: #d1fae5;
+  --on-hero-muted: #fed7aa;
   --hero-accent: #fcd34d;
-  --scrim: #04140a;
+  --scrim: #0a0401;
   --qr-bg: #ffffff;
   --qr-ink: #000000;
 }
 
-/* ---------------------------------------------------------------------------
-   Colour themes (chosen in Settings). Each is a complete token set. Food
-   marks and donation/sale colours keep their meaning in every theme (veg is
-   always green). Every pair a screen uses is measured in
-   src/theme/contrast.test.ts: text 4.5:1, borders/icons 3:1.
-   ------------------------------------------------------------------------- */
-[data-theme="ocean"] {
-  --bg: #f5f8fc;
-  --card: #ffffff;
-  --muted: #edf2f9;
-  --border: #dbe3ee;
-  --border-strong: #64748b;
-  --text: #0f1c2e;
-  --text-2: #475569;
-  --primary: #1d4ed8;
-  --on-primary: #ffffff;
-  --primary-soft: #dbeafe;
-  --primary-ink: #1e3a8a;
-  --saffron: #c2410c;
-  --on-saffron: #ffffff;
-  --danger: #b91c1c;
-  --donate: #166534;
-  --donate-soft: #dcfce7;
-  --sale: #9a3412;
-  --sale-soft: #ffedd5;
-  --warn: #92400e;
-  --warn-soft: #fef3c7;
-  --urgent: #991b1b;
-  --urgent-soft: #fee2e2;
-  --veg: #15803d;
-  --nonveg: #7c2d12;
-  --logo-tile: #ffffff;
-  --hero: #0c2d5e;
-  --on-hero: #ffffff;
-  --on-hero-muted: #dbeafe;
-  --hero-accent: #fcd34d;
-  --scrim: #04101f;
-  --qr-bg: #ffffff;
-  --qr-ink: #000000;
-}
-
-[data-theme="saffron"] {
-  --bg: #fdf8f3;
-  --card: #ffffff;
-  --muted: #f8eee4;
-  --border: #ebdfd2;
-  --border-strong: #7d7064;
-  --text: #221a14;
-  --text-2: #62554a;
-  --primary: #c2410c;
-  --on-primary: #ffffff;
-  --primary-soft: #ffedd5;
-  --primary-ink: #7c2d12;
-  --saffron: #b45309;
-  --on-saffron: #ffffff;
-  --danger: #b91c1c;
-  --donate: #166534;
-  --donate-soft: #dcfce7;
-  --sale: #9a3412;
-  --sale-soft: #fde7d3;
-  --warn: #854d0e;
-  --warn-soft: #fef3c7;
-  --urgent: #991b1b;
-  --urgent-soft: #fee2e2;
-  --veg: #15803d;
-  --nonveg: #7c2d12;
-  --logo-tile: #ffffff;
-  --hero: #5a1f05;
-  --on-hero: #ffffff;
-  --on-hero-muted: #ffedd5;
-  --hero-accent: #fcd34d;
-  --scrim: #1a0902;
-  --qr-bg: #ffffff;
-  --qr-ink: #000000;
-}
-
-[data-theme="royal"] {
+/* Royal: deep purple. */
+[data-theme="royal-light"] {
   --bg: #f8f7fc;
   --card: #ffffff;
   --muted: #f1eef9;
@@ -219,20 +142,19 @@
   --qr-ink: #000000;
 }
 
-/* Dark, with blue. Buttons are LIGHT blue with dark text: dark text on a
-   dark-blue button is exactly what must never happen. */
-[data-theme="midnight"] {
-  --bg: #0a1020;
-  --card: #111a2e;
-  --muted: #17223a;
-  --border: #22304d;
-  --border-strong: #63718d;
-  --text: #eef2fb;
-  --text-2: #a7b2c9;
-  --primary: #60a5fa;
-  --on-primary: #06122a;
-  --primary-soft: #13233f;
-  --primary-ink: #93c5fd;
+/* Royal, dark. */
+[data-theme="royal-dark"] {
+  --bg: #0d0a17;
+  --card: #151124;
+  --muted: #1d1831;
+  --border: #2a2443;
+  --border-strong: #716a92;
+  --text: #f3f1fa;
+  --text-2: #b1aac9;
+  --primary: #a78bfa;
+  --on-primary: #170b33;
+  --primary-soft: #231a43;
+  --primary-ink: #c4b5fd;
   --saffron: #fb923c;
   --on-saffron: #1c0a02;
   --danger: #f87171;
@@ -247,11 +169,155 @@
   --veg: #4ade80;
   --nonveg: #f0a27a;
   --logo-tile: #ffffff;
-  --hero: #0b1a3a;
+  --hero: #1e0b4b;
   --on-hero: #ffffff;
-  --on-hero-muted: #dbeafe;
+  --on-hero-muted: #ede9fe;
   --hero-accent: #fcd34d;
-  --scrim: #020611;
+  --scrim: #06020f;
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
+}
+
+/* Teal: calm and fresh. */
+[data-theme="teal-light"] {
+  --bg: #f4f9f8;
+  --card: #ffffff;
+  --muted: #e8f2f0;
+  --border: #d6e6e2;
+  --border-strong: #5f7772;
+  --text: #0f1f1c;
+  --text-2: #4a5f5a;
+  --primary: #0f766e;
+  --on-primary: #ffffff;
+  --primary-soft: #ccfbf1;
+  --primary-ink: #134e4a;
+  --saffron: #c2410c;
+  --on-saffron: #ffffff;
+  --danger: #b91c1c;
+  --donate: #166534;
+  --donate-soft: #dcfce7;
+  --sale: #9a3412;
+  --sale-soft: #ffedd5;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
+  --urgent: #991b1b;
+  --urgent-soft: #fee2e2;
+  --veg: #15803d;
+  --nonveg: #7c2d12;
+  --logo-tile: #ffffff;
+  --hero: #042f2e;
+  --on-hero: #ffffff;
+  --on-hero-muted: #ccfbf1;
+  --hero-accent: #fcd34d;
+  --scrim: #021413;
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
+}
+
+/* Teal, dark. */
+[data-theme="teal-dark"] {
+  --bg: #071312;
+  --card: #0d1c1a;
+  --muted: #132624;
+  --border: #1d3431;
+  --border-strong: #5c7a75;
+  --text: #eefaf8;
+  --text-2: #a2bcb7;
+  --primary: #2dd4bf;
+  --on-primary: #022c28;
+  --primary-soft: #0f2e2a;
+  --primary-ink: #5eead4;
+  --saffron: #fb923c;
+  --on-saffron: #1c0a02;
+  --danger: #f87171;
+  --donate: #86efac;
+  --donate-soft: #0f2416;
+  --sale: #fdba74;
+  --sale-soft: #2a1608;
+  --warn: #fcd34d;
+  --warn-soft: #261c05;
+  --urgent: #fca5a5;
+  --urgent-soft: #2a0e0e;
+  --veg: #4ade80;
+  --nonveg: #f0a27a;
+  --logo-tile: #ffffff;
+  --hero: #042f2e;
+  --on-hero: #ffffff;
+  --on-hero-muted: #ccfbf1;
+  --hero-accent: #fcd34d;
+  --scrim: #010908;
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
+}
+
+/* Graphite: neutral, near-black buttons. */
+[data-theme="graphite-light"] {
+  --bg: #f7f8fa;
+  --card: #ffffff;
+  --muted: #eff1f4;
+  --border: #e1e4ea;
+  --border-strong: #6b7280;
+  --text: #111827;
+  --text-2: #4b5563;
+  --primary: #1f2937;
+  --on-primary: #ffffff;
+  --primary-soft: #e9ebef;
+  --primary-ink: #111827;
+  --saffron: #c2410c;
+  --on-saffron: #ffffff;
+  --danger: #b91c1c;
+  --donate: #166534;
+  --donate-soft: #dcfce7;
+  --sale: #9a3412;
+  --sale-soft: #ffedd5;
+  --warn: #92400e;
+  --warn-soft: #fef3c7;
+  --urgent: #991b1b;
+  --urgent-soft: #fee2e2;
+  --veg: #15803d;
+  --nonveg: #7c2d12;
+  --logo-tile: #ffffff;
+  --hero: #111827;
+  --on-hero: #ffffff;
+  --on-hero-muted: #e5e7eb;
+  --hero-accent: #fcd34d;
+  --scrim: #05070c;
+  --qr-bg: #ffffff;
+  --qr-ink: #000000;
+}
+
+/* Graphite, dark: light buttons with dark text. */
+[data-theme="graphite-dark"] {
+  --bg: #0b0d11;
+  --card: #13161c;
+  --muted: #1a1e26;
+  --border: #262b35;
+  --border-strong: #6b7280;
+  --text: #f3f4f6;
+  --text-2: #a8aeba;
+  --primary: #e5e7eb;
+  --on-primary: #111827;
+  --primary-soft: #232833;
+  --primary-ink: #f3f4f6;
+  --saffron: #fb923c;
+  --on-saffron: #1c0a02;
+  --danger: #f87171;
+  --donate: #86efac;
+  --donate-soft: #0f2416;
+  --sale: #fdba74;
+  --sale-soft: #2a1608;
+  --warn: #fcd34d;
+  --warn-soft: #261c05;
+  --urgent: #fca5a5;
+  --urgent-soft: #2a0e0e;
+  --veg: #4ade80;
+  --nonveg: #f0a27a;
+  --logo-tile: #ffffff;
+  --hero: #111827;
+  --on-hero: #ffffff;
+  --on-hero-muted: #e5e7eb;
+  --hero-accent: #fcd34d;
+  --scrim: #020305;
   --qr-bg: #ffffff;
   --qr-ink: #000000;
 }

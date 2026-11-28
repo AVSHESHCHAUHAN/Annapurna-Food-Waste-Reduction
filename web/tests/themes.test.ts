@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { parsePreference, resolveTheme, THEMES } from '../src/theme/theme';
+import { MODES, PALETTES, parsePreference, resolveTheme, THEMES } from '../src/theme/theme';
 
 // Reads the real stylesheet, so a colour changed there is checked here.
 const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8');
 
 function tokens(theme: string): Record<string, string> {
-  const selector = theme === 'light' ? /:root,\s*\[data-theme="light"\]\s*\{([^}]*)\}/ : new RegExp(`\\[data-theme="${theme}"\\]\\s*\\{([^}]*)\\}`);
+  const selector = theme === 'saffron-light' ? /:root,\s*\[data-theme="saffron-light"\]\s*\{([^}]*)\}/ : new RegExp(`\\[data-theme="${theme}"\\]\\s*\\{([^}]*)\\}`);
   const block = css.match(selector)?.[1];
   if (!block) throw new Error(`no token block for theme "${theme}"`);
   return Object.fromEntries([...block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1] as string, (m[2] as string).toLowerCase()]));
@@ -74,7 +74,7 @@ describe('every theme is readable', () => {
 
   it('the themes define the same tokens (none forgotten)', () => {
     const names = (theme: string) => Object.keys(tokens(theme)).sort();
-    for (const theme of THEMES) expect(names(theme)).toEqual(names('light'));
+    for (const theme of THEMES) expect(names(theme)).toEqual(names('saffron-light'));
   });
 });
 
@@ -84,21 +84,30 @@ describe('the theme set before first paint matches the app', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1] ?? '';
 
-  function firstPaint(saved: string | null, phoneDark: boolean): string {
+  type Saved = { palette: string | null; mode: string | null; theme: string | null };
+  function firstPaint(saved: Saved, phoneDark: boolean): string {
     const root = { dataset: {} as Record<string, string> };
     const window = {
-      localStorage: { getItem: () => saved },
+      localStorage: { getItem: (key: string) => saved[key.replace('annapurna.', '') as keyof Saved] ?? null },
       matchMedia: () => ({ matches: phoneDark }),
     };
     new Function('window', 'document', script)(window, { documentElement: root });
     return root.dataset.theme ?? '';
   }
 
-  for (const saved of [null, 'system', 'nonsense', ...THEMES]) {
-    for (const phoneDark of [false, true]) {
-      it(`saved ${String(saved)}, phone ${phoneDark ? 'dark' : 'light'}`, () => {
-        expect(firstPaint(saved, phoneDark)).toBe(resolveTheme(parsePreference(saved), phoneDark));
-      });
+  const palettes = [null, 'nonsense', ...PALETTES];
+  const modes = [null, 'nonsense', ...MODES];
+  const legacy = [null, 'nonsense', 'constructor', 'light', 'dark', 'ocean', 'saffron', 'royal', 'midnight'];
+  for (const palette of palettes) {
+    for (const mode of modes) {
+      for (const theme of legacy) {
+        for (const phoneDark of [false, true]) {
+          const saved = { palette, mode, theme };
+          it(`saved ${JSON.stringify(saved)}, phone ${phoneDark ? 'dark' : 'light'}`, () => {
+            expect(firstPaint(saved, phoneDark)).toBe(resolveTheme(parsePreference(palette, mode, theme), phoneDark));
+          });
+        }
+      }
     }
   }
 });
