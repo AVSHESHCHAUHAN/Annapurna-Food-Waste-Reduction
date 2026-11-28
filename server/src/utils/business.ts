@@ -1,6 +1,12 @@
 import type { BusinessProfile, PublicBusiness } from '../types/index.js';
 
-/** What anyone may see of a business: never the street address, landmark, phone, WhatsApp or GSTIN. */
+const round = (n: number, step: number, digits: number) => Number((Math.round(n / step) * step).toFixed(digits));
+
+/**
+ * What anyone may see of a business: never the street address, landmark,
+ * phone, WhatsApp or GSTIN; the map point rounded to about 1 km and the
+ * distance to 100 m, as for listings (the exact point comes with a reservation).
+ */
 export function publicBusiness(p: BusinessProfile, distanceKm?: number): PublicBusiness {
   return {
     id: p.userId,
@@ -15,9 +21,9 @@ export function publicBusiness(p: BusinessProfile, distanceKm?: number): PublicB
     payments: p.payments,
     ...(p.zomatoUrl ? { zomatoUrl: p.zomatoUrl } : {}),
     ...(p.swiggyUrl ? { swiggyUrl: p.swiggyUrl } : {}),
-    location: p.location,
+    location: { lat: round(p.location.lat, 0.01, 2), lng: round(p.location.lng, 0.01, 2) },
     verified: false,
-    ...(distanceKm === undefined ? {} : { distanceKm }),
+    ...(distanceKm === undefined ? {} : { distanceKm: round(distanceKm, 0.1, 1) }),
   };
 }
 

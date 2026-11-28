@@ -34,6 +34,7 @@ export async function deleteAccount(deps: DeletionDeps, user: StoredUser, passwo
   }
   await deps.repos.claims.forgetParty(user.id, ERASED_NAME);
   await deps.repos.push.removeForUser(user.id);
+  await deps.repos.businesses.remove(user.id);
   await deps.repos.sessions.revokeAllForUser(user.id, nowIso);
   if (user.verificationDocKey) await deps.documents.delete(user.verificationDocKey);
   await deps.repos.users.erase(user.id, nowIso);
