@@ -128,7 +128,9 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   await play.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => [...document.querySelectorAll('main img')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 10000 }).catch(() => {});
   const photos = await page.$$eval('main img', els => els.map(i => ({ file: i.currentSrc.split('/').pop(), width: i.naturalWidth })));
-  check('Home photos load: the thali and the film cover', photos.length === 2 && photos.every(p => p.width > 0), JSON.stringify(photos));
+  // The footer's logo is an image too: look for the two photos by name.
+  const named = (name) => photos.find(p => p.file.startsWith(name));
+  check('Home photos load: the thali and the film cover', named('thali')?.width > 0 && named('food-bin')?.width > 0 && photos.every(p => p.width > 0), JSON.stringify(photos));
   check('Nothing loads from YouTube (or any other site) before play is tapped', elsewhere.length === 0 && (await page.locator('iframe').count()) === 0, elsewhere.join(' '));
   await page.waitForTimeout(500); // decoding is async: let the photo paint
   await page.screenshot({ path: OUT + '/app-7b-film-en-light.png' });

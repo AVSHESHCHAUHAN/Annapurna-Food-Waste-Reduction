@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { focusFirst, useErrorText, useFieldText, useSubmit } from '../../auth/useSubmit';
 import { clearField, validateSignUp, type FieldErrors } from '../../auth/validate';
@@ -17,7 +17,11 @@ export function SignUpPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { status } = useAuth();
-  const [form, setForm] = useState<Form>({ accountType: 'buyer', name: '', businessName: '', email: '', phone: '', password: '' });
+  // "Join as a business / an NGO" links on the home page choose the type; anything else means buyer.
+  const [params] = useSearchParams();
+  const as = params.get('as');
+  const initialType: AccountType = as === 'business' || as === 'ngo' ? as : 'buyer';
+  const [form, setForm] = useState<Form>({ accountType: initialType, name: '', businessName: '', email: '', phone: '', password: '' });
   const [errors, setErrors] = useState<FieldErrors>({});
   const { busy, error, run } = useSubmit();
   const errorText = useErrorText();

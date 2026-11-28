@@ -11,7 +11,6 @@
     "signUp": "Create an account",
     "logIn": "Log in",
     "account": "Open the app",
-    "trust": "Free for NGOs · Verified businesses only · Handover with a code",
     "whyTitle": "Why it matters",
     "stats": {
       "hungry": {
@@ -48,15 +47,18 @@
     "who": {
       "business": {
         "title": "Businesses",
-        "body": "Donate extra food, or sell it cheaply instead of throwing it away."
+        "body": "Donate extra food, or sell it cheaply instead of throwing it away.",
+        "cta": "Join as a business"
       },
       "ngo": {
         "title": "NGOs",
-        "body": "Collect free food for the people you serve."
+        "body": "Collect free food for the people you serve.",
+        "cta": "Join as an NGO"
       },
       "everyone": {
         "title": "Everyone",
-        "body": "Buy good food nearby for less."
+        "body": "Buy good food nearby for less.",
+        "cta": "Find food near you"
       }
     },
     "ctaTitle": "Have extra food tonight?",
@@ -80,7 +82,17 @@
       "film": "Film: FSSAI, on YouTube."
     },
     "donate": "Donate",
-    "donateLabel": "Donate money to support Annapurna"
+    "donateLabel": "Donate money to support Annapurna",
+    "trustPoints": {
+      "free": "Free for NGOs",
+      "verified": "Verified businesses only",
+      "code": "Handover with a code"
+    },
+    "whyEyebrow": "The problem",
+    "howEyebrow": "Simple by design",
+    "whoEyebrow": "Made for India",
+    "ctaButton": "Post your first food",
+    "footerNav": "More about Annapurna"
   },
   "language": {
     "title": "Choose your language",
@@ -766,6 +778,7 @@
     "mineTotal": "{{kg}} kg in all · {{meals}} meals · {{co2}} kg CO₂ avoided",
     "mineNone": "Your first completed pickup will show here.",
     "mineFailed": "Couldn't load your own figures.",
-    "method": "How we count: 1 meal ≈ 0.4 kg of food; 1 kg of food wasted ≈ 2.5 kg of CO₂ (FAO, Food Wastage Footprint, 2013)."
+    "method": "How we count: 1 meal ≈ 0.4 kg of food; 1 kg of food wasted ≈ 2.5 kg of CO₂ (FAO, Food Wastage Footprint, 2013).",
+    "eyebrow": "Live impact"
   }
 }

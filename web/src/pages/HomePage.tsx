@@ -10,7 +10,7 @@ import { container } from '../components/Page';
 import { homeFor } from '../components/BottomNav';
 import { DonateButton } from '../components/DonateButton';
 import { ImpactStrip } from '../components/ImpactStrip';
-import { BagIcon, CameraIcon, HandIcon, HeartIcon, PlayIcon, QrIcon, StoreIcon } from '../components/icons';
+import { ArrowRightIcon, BagIcon, CameraIcon, CheckIcon, HandIcon, HeartIcon, PlayIcon, QrIcon, StoreIcon } from '../components/icons';
 import { FILM_EMBED_URL, FILM_WATCH_URL } from '../lib/film';
 import { MARKET_ENABLED } from '../services/api/market';
 
@@ -20,10 +20,11 @@ const STEPS = [
   { key: 'handover', Icon: QrIcon },
 ] as const;
 const AUDIENCES = [
-  { key: 'business', Icon: StoreIcon },
-  { key: 'ngo', Icon: HeartIcon },
-  { key: 'everyone', Icon: BagIcon },
+  { key: 'business', Icon: StoreIcon, to: '/signup?as=business' },
+  { key: 'ngo', Icon: HeartIcon, to: '/signup?as=ngo' },
+  { key: 'everyone', Icon: BagIcon, to: '/signup' },
 ] as const;
+const TRUST = ['free', 'verified', 'code'] as const;
 const STATS = ['hungry', 'wasted', 'value'] as const;
 
 /**
@@ -50,9 +51,9 @@ const PHOTO_CREDITS = [
   },
 ] as const;
 
-const button = 'inline-flex min-h-touch items-center justify-center rounded-control px-6 font-bold transition-opacity active:opacity-80';
+const button = 'inline-flex min-h-touch items-center justify-center gap-2 rounded-control px-6 font-bold transition active:scale-[0.98]';
 
-/** Big, plain, phone-first: one message, a real meal, the numbers, three steps, one invitation. */
+/** Phone-first: one message and a real meal, the live impact, why, how, who, one invitation. */
 export function HomePage() {
   const { t } = useTranslation();
   const { status, user } = useAuth();
@@ -62,131 +63,181 @@ export function HomePage() {
   return (
     <div className="pb-40 lg:pb-28">
       {/* 1. One message, and the food it is about */}
-      <section className="overflow-hidden bg-hero text-on-hero">
-        <div className={`${container('wide')} grid items-center gap-10 py-12 md:grid-cols-[1.1fr_1fr] md:py-20`}>
+      <section className="relative isolate overflow-hidden bg-hero text-on-hero">
+        {/* Soft light behind the words and the photo: decoration only. */}
+        <span aria-hidden="true" className="absolute -top-40 -left-32 -z-10 size-[28rem] rounded-full bg-hero-accent/10 blur-3xl" />
+        <span aria-hidden="true" className="absolute -right-24 bottom-0 -z-10 size-[24rem] rounded-full bg-on-hero/10 blur-3xl" />
+        <div className={`${container('wide')} grid items-center gap-12 pt-12 pb-28 md:grid-cols-[1.15fr_1fr] md:pt-20 md:pb-36`}>
           <div>
-            <p className="inline-flex rounded-full border border-on-hero-muted/40 px-3 py-1 text-caption font-semibold text-on-hero-muted">
+            <p className="inline-flex items-center gap-2 rounded-full bg-on-hero/10 px-3 py-1 text-caption font-semibold text-on-hero-muted ring-1 ring-on-hero-muted/30">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-hero-accent" />
               {t('home.eyebrow')}
             </p>
-            <h1 className="mt-5 text-display font-extrabold tracking-tight">
+            <h1 className="mt-6 text-display font-extrabold tracking-tight">
               {t('home.heroLine1')}
               <br />
               <span className="text-hero-accent">{t('home.heroLine2')}</span>
             </h1>
-            <p className="mt-5 max-w-xl text-title text-on-hero-muted">{t('home.heroBody')}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <p className="mt-6 max-w-xl text-title text-on-hero-muted">{t('home.heroBody')}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
               {signedIn ? (
-                <Link to={home} className={`${button} bg-on-hero text-hero`}>
+                <Link to={home} className={`${button} bg-on-hero text-hero shadow-raised`}>
                   {t('home.account')}
+                  <ArrowRightIcon className="size-5" />
                 </Link>
               ) : (
                 <>
-                  <Link to="/signup" className={`${button} bg-on-hero text-hero`}>
+                  <Link to="/signup" className={`${button} bg-on-hero text-hero shadow-raised`}>
                     {t('home.signUp')}
+                    <ArrowRightIcon className="size-5" />
                   </Link>
-                  <Link to="/login" className={`${button} border-2 border-on-hero-muted/60 text-on-hero`}>
+                  <Link to="/login" className={`${button} text-on-hero ring-1 ring-on-hero-muted/60 hover:bg-on-hero/10`}>
                     {t('home.logIn')}
                   </Link>
                 </>
               )}
             </div>
-            <p className="mt-6 text-caption text-on-hero-muted">{t('home.trust')}</p>
+            <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-caption font-semibold text-on-hero-muted">
+              {TRUST.map((key) => (
+                <li key={key} className="inline-flex items-center gap-1.5">
+                  <CheckIcon className="size-4 text-hero-accent" />
+                  {t(`home.trustPoints.${key}`)}
+                </li>
+              ))}
+            </ul>
           </div>
           <HeroPhoto />
         </div>
       </section>
 
-      {/* 1b. What has been saved so far: live, from completed pickups */}
-      <div className={`${container('wide')} pt-10`}>
-        <ImpactStrip />
+      {/* 2. What has been saved so far: live, raised over the hero's edge */}
+      <div className={`${container('wide')} relative z-10 -mt-16 md:-mt-20`}>
+        <div className="card p-5 shadow-raised sm:p-8">
+          <ImpactStrip />
+        </div>
       </div>
 
-      {/* 2. Why it matters: the numbers, and the film they come from */}
-      <section aria-labelledby="why-title" className={`${container('wide')} pt-12`}>
-        <h2 id="why-title" className="text-h2 font-bold">
-          {t('home.whyTitle')}
-        </h2>
-        <div className="mt-5 grid gap-6 md:grid-cols-[2fr_3fr] md:items-center">
+      {/* 3. Why it matters: the numbers, and the film they come from */}
+      <section aria-labelledby="why-title" className={`${container('wide')} pt-16 md:pt-24`}>
+        <SectionHead id="why-title" eyebrow={t('home.whyEyebrow')} title={t('home.whyTitle')} />
+        <div className="mt-8 grid gap-8 md:grid-cols-[2fr_3fr] md:items-center">
           <div>
-            <ul className="grid gap-3">
+            <dl className="card divide-y divide-border">
               {STATS.map((s) => (
-                <li key={s} className="card px-5 py-4">
-                  <span className="block text-h1 font-extrabold text-primary-ink">{t(`home.stats.${s}.value`)}</span>
-                  <span className="block text-text-2">{t(`home.stats.${s}.label`)}</span>
-                </li>
+                <div key={s} className="flex flex-col px-5 py-4">
+                  <dt className="text-text-2">{t(`home.stats.${s}.label`)}</dt>
+                  <dd className="order-first text-h1 font-extrabold tracking-tight text-primary-ink">{t(`home.stats.${s}.value`)}</dd>
+                </div>
               ))}
-            </ul>
+            </dl>
             <p className="mt-3 text-caption text-text-2">{t('home.statsSource')}</p>
           </div>
           <Film />
         </div>
       </section>
 
-      {/* 3. How it works */}
-      <section aria-labelledby="how-title" className={`${container('wide')} pt-12`}>
-        <h2 id="how-title" className="text-h2 font-bold">
-          {t('home.howTitle')}
-        </h2>
-        <ol className="mt-5 grid gap-3 md:grid-cols-3">
+      {/* 4. How it works: three steps, joined */}
+      <section aria-labelledby="how-title" className={`${container('wide')} pt-16 md:pt-24`}>
+        <SectionHead id="how-title" eyebrow={t('home.howEyebrow')} title={t('home.howTitle')} />
+        <ol className="mt-8 grid gap-6 md:grid-cols-3 md:gap-8">
           {STEPS.map(({ key, Icon }, index) => (
-            <li key={key} className="flex gap-4 card p-5 md:flex-col">
-              <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink" aria-hidden="true">
-                <Icon className="size-6" />
-              </span>
-              <span>
-                <span className="text-caption font-bold text-text-2">{t('home.stepNumber', { n: index + 1 })}</span>
-                <span className="block text-title font-bold">{t(`home.steps.${key}.title`)}</span>
-                <span className="mt-1 block text-text-2">{t(`home.steps.${key}.body`)}</span>
-              </span>
+            <li key={key} className="relative flex gap-4 md:flex-col">
+              <div className="flex shrink-0 flex-col items-center md:flex-row">
+                <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary text-title font-extrabold text-on-primary shadow-card">
+                  {index + 1}
+                </span>
+                {/* The line to the next step: down on phones, across on laptops. */}
+                {index < STEPS.length - 1 && <span aria-hidden="true" className="mt-2 w-px flex-1 bg-border md:mt-0 md:ml-4 md:h-px md:w-auto" />}
+              </div>
+              <div className="pb-2">
+                <p className="flex items-center gap-2 text-caption font-bold text-text-2">
+                  <Icon className="size-4" />
+                  {t('home.stepNumber', { n: index + 1 })}
+                </p>
+                <h3 className="mt-1 text-title font-bold">{t(`home.steps.${key}.title`)}</h3>
+                <p className="mt-1 text-text-2">{t(`home.steps.${key}.body`)}</p>
+              </div>
             </li>
           ))}
         </ol>
       </section>
 
-      {/* 4. Who it is for */}
-      <section aria-labelledby="who-title" className={`${container('wide')} pt-12`}>
-        <h2 id="who-title" className="text-h2 font-bold">
-          {t('home.whoTitle')}
-        </h2>
-        <ul className="mt-5 grid gap-3 md:grid-cols-3">
-          {AUDIENCES.map(({ key, Icon }) => (
-            <li key={key} className="card p-5">
-              <Icon className="size-7 text-saffron" />
-              <h3 className="mt-3 text-title font-bold">{t(`home.who.${key}.title`)}</h3>
-              <p className="mt-1 text-text-2">{t(`home.who.${key}.body`)}</p>
+      {/* 5. Who it is for, each with its own way in */}
+      <section aria-labelledby="who-title" className={`${container('wide')} pt-16 md:pt-24`}>
+        <SectionHead id="who-title" eyebrow={t('home.whoEyebrow')} title={t('home.whoTitle')} />
+        <ul className="mt-8 grid gap-4 md:grid-cols-3">
+          {AUDIENCES.map(({ key, Icon, to }) => (
+            <li key={key} className="card flex flex-col p-6">
+              <span aria-hidden="true" className="inline-flex size-12 items-center justify-center rounded-control bg-primary-soft text-primary-ink">
+                <Icon className="size-6" />
+              </span>
+              <h3 className="mt-4 text-title font-bold">{t(`home.who.${key}.title`)}</h3>
+              <p className="mt-1 flex-1 text-text-2">{t(`home.who.${key}.body`)}</p>
+              {!signedIn && (
+                <Link to={to} className="mt-4 inline-flex min-h-touch items-center gap-2 self-start font-bold text-primary-ink underline-offset-4 hover:underline">
+                  {t(`home.who.${key}.cta`)}
+                  <ArrowRightIcon className="size-4" />
+                </Link>
+              )}
             </li>
           ))}
         </ul>
       </section>
 
-      {/* 5. One invitation */}
+      {/* 6. One invitation */}
       {!signedIn && (
-        <section className={`${container('wide')} pt-12`}>
-          <div className="flex flex-col items-start gap-4 rounded-card bg-primary-soft p-6 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h2 className="text-h2 font-bold text-primary-ink">{t('home.ctaTitle')}</h2>
-              <p className="mt-1 text-primary-ink">{t('home.ctaBody')}</p>
+        <section className={`${container('wide')} pt-16 md:pt-24`}>
+          <div className="relative isolate overflow-hidden rounded-card bg-hero p-8 text-on-hero shadow-raised md:p-12">
+            <span aria-hidden="true" className="absolute -top-24 -right-16 -z-10 size-80 rounded-full bg-hero-accent/15 blur-3xl" />
+            <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
+              <div className="max-w-xl">
+                <h2 className="text-h1 font-extrabold tracking-tight">{t('home.ctaTitle')}</h2>
+                <p className="mt-2 text-on-hero-muted">{t('home.ctaBody')}</p>
+              </div>
+              <Link to="/signup?as=business" className={`${button} shrink-0 bg-on-hero text-hero shadow-raised`}>
+                {t('home.ctaButton')}
+                <ArrowRightIcon className="size-5" />
+              </Link>
             </div>
-            <Link to="/signup" className={`${button} bg-primary text-on-primary`}>
-              {t('home.signUp')}
-            </Link>
           </div>
         </section>
       )}
 
-      <footer className={`${container('wide')} mt-12 text-caption text-text-2`}>
-        <div className="flex flex-wrap items-center gap-x-6">
-          <Link to="/pricing" className="inline-flex min-h-touch items-center underline underline-offset-4">
-            {t('pricing.link')}
-          </Link>
-          <Link to="/support" className="inline-flex min-h-touch items-center underline underline-offset-4">
-            {t('nav.support')}
-          </Link>
-          <span>{t('home.footer')}</span>
+      <footer className="mt-16 border-t border-border md:mt-24">
+        <div className={`${container('wide')} grid gap-6 py-10 text-caption text-text-2 md:grid-cols-[1fr_auto]`}>
+          <div className="flex items-center gap-3">
+            <img src="/logo-96.png" alt="" width={40} height={40} className="size-10 rounded-full bg-logo-tile ring-1 ring-border" />
+            <div>
+              <p className="text-body font-extrabold text-text">{t('app.name')}</p>
+              <p>{t('app.tagline')}</p>
+            </div>
+          </div>
+          <nav aria-label={t('home.footerNav')} className="flex flex-wrap items-center gap-x-6">
+            <Link to="/pricing" className="inline-flex min-h-touch items-center font-semibold text-text hover:underline">
+              {t('pricing.link')}
+            </Link>
+            <Link to="/support" className="inline-flex min-h-touch items-center font-semibold text-text hover:underline">
+              {t('nav.support')}
+            </Link>
+          </nav>
+          <div className="border-t border-border pt-4 md:col-span-2">
+            <PhotoCredits />
+          </div>
         </div>
-        <PhotoCredits />
       </footer>
       <DonateButton />
+    </div>
+  );
+}
+
+/** An eyebrow, then the section title: the same rhythm in every section. */
+function SectionHead({ id, eyebrow, title }: { id: string; eyebrow: string; title: string }) {
+  return (
+    <div className="max-w-2xl">
+      <p className="text-caption font-bold tracking-wide text-primary-ink uppercase">{eyebrow}</p>
+      <h2 id={id} className="mt-2 text-h1 font-extrabold tracking-tight">
+        {title}
+      </h2>
     </div>
   );
 }
