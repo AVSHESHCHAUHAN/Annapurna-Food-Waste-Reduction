@@ -88,7 +88,7 @@ function Swatch({ palette }: { palette: Palette }) {
     // The ring and its gap use the page's colours; only the dot inside shows the palette.
     <span className="inline-flex rounded-full p-0.5 ring-1 ring-border transition peer-checked:ring-2 peer-checked:ring-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
       <span aria-hidden="true" data-theme={`${palette}-light`} className="relative inline-flex size-10 items-center justify-center overflow-hidden rounded-full bg-primary">
-        <span className="absolute inset-y-0 right-0 w-1/2 bg-hero" />
+        <span className="blend absolute inset-y-0 right-0 w-1/2" />
         <CheckIcon className="relative hidden size-5 text-on-primary group-has-[:checked]:block" />
       </span>
     </span>

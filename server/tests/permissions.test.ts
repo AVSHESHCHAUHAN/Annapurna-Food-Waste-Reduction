@@ -35,6 +35,7 @@ const ALLOWED: Record<Action, Subject[]> = {
   claim_donation: [NGO],
   buy_sale: [BUYER, NGO, NGO_UNVERIFIED, ADMIN],
   get_food_alerts: [BUYER, NGO, NGO_UNVERIFIED, ADMIN],
+  edit_business_profile: [BUSINESS, BUSINESS_NO_FSSAI, BUSINESS_PENDING],
   review_accounts: [ADMIN],
 };
 

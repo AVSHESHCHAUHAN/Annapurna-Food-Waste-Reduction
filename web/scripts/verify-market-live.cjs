@@ -2,7 +2,7 @@
  * Marketplace against a REAL server (not test data): a business posts food
  * with a photo, a buyer finds and reserves it, the business confirms the
  * handover with the buyer's code, then the thank-you and the impact it
- * adds on the home page. 11 checks.
+ * adds on the home page; the business profile and the Restaurants search. 13 checks.
  *
  *   cd server && EMAIL_PROVIDER=log DOCUMENTS_PROVIDER=memory ADMIN_EMAILS=boss@example.com \
  *     npm run dev > /tmp/annapurna-server.log 2>&1
@@ -56,6 +56,23 @@ async function signUp(page, { type, name, business, email }) {
   await biz.getByRole('link', { name: 'Review applications' }).click(); await biz.getByRole('heading', { name: 'Sharma Dhaba' }).waitFor();
   await biz.getByRole('button', { name: 'Approve' }).click(); await biz.getByText('Sharma Dhaba is verified.').waitFor();
   check('Verified through the real admin queue', true);
+  // The business profile, through the real form: a wrong GSTIN is refused at its field, then saved.
+  await biz.goto(BASE + '/business/profile'); await biz.getByLabel('Business name').waitFor();
+  await biz.getByLabel('Type of business').selectOption('restaurant');
+  await biz.locator('label', { hasText: 'North Indian' }).click(); await biz.locator('label', { hasText: 'Pure veg' }).click();
+  await biz.getByLabel('Full address (shop / building, street)').fill('Shop 4, Sector 15 market');
+  await biz.getByLabel('Area / locality').fill('Sector 15'); await biz.getByLabel('City').fill('Faridabad');
+  await biz.getByLabel('State').fill('Haryana'); await biz.getByLabel('PIN code').fill('121007');
+  await biz.getByRole('button', { name: 'Use my current location' }).click(); await biz.getByText('Set from your phone', { exact: false }).waitFor();
+  await biz.getByLabel('Mobile number').fill('98765 43210');
+  await biz.getByLabel('GSTIN').fill('27AAPFU0939F1ZW');
+  await biz.getByRole('button', { name: 'Save business profile' }).click();
+  const gstinRefused = await biz.getByText('That GSTIN is not valid', { exact: false }).isVisible();
+  await biz.getByLabel('GSTIN').fill('27AAPFU0939F1ZV');
+  await biz.getByRole('button', { name: 'Save business profile' }).click();
+  const profileSaved = await biz.getByText('Saved. Your business page is up to date.').waitFor({ timeout: 8000 }).then(() => true, () => false);
+  await biz.screenshot({ path: OUT + '/live-business-profile.png', fullPage: true });
+  check('Business profile: a wrong GSTIN is refused at its field; the profile saves on the real server', gstinRefused && profileSaved, JSON.stringify({ gstinRefused, profileSaved }));
   await biz.goto(BASE + '/post'); await biz.getByLabel('Sale').check();
   await biz.getByLabel('What food is it?').fill('Veg thali boxes');
   await biz.locator('#post-photos').setInputFiles({ name: 'food.png', mimeType: 'image/png', buffer: PNG });
@@ -74,6 +91,13 @@ async function signUp(page, { type, name, business, email }) {
   await signUp(buyer, { name: 'Priya', email: 'priya@example.com' });
   await buyer.waitForURL('**/dashboard'); await buyer.goto(BASE + '/discover'); await buyer.getByText('Veg thali boxes').waitFor({ timeout: 8000 });
   check('Buyer finds it nearby on the real server', true);
+  // Restaurants: the buyer finds the business by name and opens its page (public parts only).
+  await buyer.goto(BASE + '/discover?tab=places'); await buyer.getByPlaceholder('Search restaurants, area or city').fill('sharma');
+  await buyer.getByRole('link', { name: /Sharma Dhaba/ }).waitFor({ timeout: 8000 }); await buyer.getByRole('link', { name: /Sharma Dhaba/ }).click();
+  await buyer.waitForURL('**/b/**'); await buyer.getByText('Veg thali boxes').waitFor({ timeout: 8000 });
+  const pageText = (await buyer.locator('main').innerText()).replace(/\s+/g, ' ');
+  await buyer.screenshot({ path: OUT + '/live-business-page.png', fullPage: true });
+  check('Restaurants: found by name; its page shows hours, Pure veg and its live food, never the street address, phone or GSTIN', /Opening hours/.test(pageText) && /Pure veg/.test(pageText) && !/Shop 4|9876543210|27AAPFU0939F1ZV/.test(pageText), pageText.slice(0, 300));
   await buyer.getByText('Veg thali boxes').click(); await buyer.waitForURL('**/listing/**');
   check('Exact address hidden before reserving', !(await buyer.getByText('Shop 4, Sector 15 market').count()));
   await buyer.getByRole('button', { name: 'More' }).click();

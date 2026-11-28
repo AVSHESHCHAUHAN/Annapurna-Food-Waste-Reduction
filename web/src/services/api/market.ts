@@ -98,7 +98,7 @@ export type MarketApi = {
 const auth = async () => ({ token: await requireToken() });
 
 /** The server's shapes (server/src/types/index.ts). */
-type ServerListing = Omit<Listing, 'ownerVerified' | 'foodType' | 'allergens' | 'temperature' | 'packed' | 'cookedAt' | 'pickupUntil' | 'photos' | 'status'> & {
+export type ServerListing = Omit<Listing, 'ownerVerified' | 'foodType' | 'allergens' | 'temperature' | 'packed' | 'cookedAt' | 'pickupUntil' | 'photos' | 'status'> & {
   status: ListingStatus;
   foodType?: FoodType;
   allergens?: Allergen[];

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { createMemoryRepositories } from '../src/db/memory/index.js';
 import { connectMongo, createMongoRepositories, disconnectMongo } from '../src/db/mongo/index.js';
-import { ClaimModel, ListingModel, PushSubscriptionModel } from '../src/db/mongo/models.js';
+import { BusinessProfileModel, ClaimModel, ListingModel, PushSubscriptionModel } from '../src/db/mongo/models.js';
 import { env } from '../src/config/env.js';
 import { DUPLICATE_OPEN_CLAIM, type NewListing, type NewPushSubscription, type Repositories } from '../src/db/repositories.js';
 import { ApiError } from '../src/utils/errors.js';
@@ -86,13 +86,14 @@ async function clearTestDb() {
   await ListingModel.deleteMany({});
   await ClaimModel.deleteMany({});
   await PushSubscriptionModel.deleteMany({});
+  await BusinessProfileModel.deleteMany({});
 }
 
 before(async () => {
   if (!USE_MONGO) return;
   if (!env.mongodbUri) throw new Error('test:mongo needs MONGODB_URI in .env');
   await connectMongo(env.mongodbUri, TEST_DB);
-  for (const M of [ListingModel, ClaimModel, PushSubscriptionModel]) {
+  for (const M of [ListingModel, ClaimModel, PushSubscriptionModel, BusinessProfileModel]) {
     await M.createCollection().catch(() => {});
     await M.createIndexes();
   }
@@ -354,6 +355,51 @@ describe('impact (aggregated, for the home page)', () => {
     close(owner.kgEver, 6.4);
     assert.equal(owner.servingsEver, 16);
     assert.equal((await repos.stats.personalImpact(STRANGER, MONTHS[1]!.fromIso)).pickupsEver, 0);
+  });
+});
+
+describe('business profiles', () => {
+  const profile = (name: string, location = BALLABGARH) => ({
+    name,
+    type: 'restaurant' as const,
+    cuisines: ['north_indian' as const],
+    address: 'Shop 4, main market',
+    area: 'Ballabgarh',
+    city: 'Faridabad',
+    state: 'Haryana',
+    pin: '121004',
+    location,
+    hours: { mon: { closed: true as const }, tue: { closed: true as const }, wed: { closed: true as const }, thu: { closed: true as const }, fri: { closed: true as const }, sat: { closed: true as const }, sun: { closed: false as const, open: '10:00', close: '22:00' } },
+    phone: '9876543210',
+    gstin: '27AAPFU0939F1ZV',
+    features: [],
+    payments: ['upi' as const],
+  });
+
+  test('one per business; saving again replaces it, a cleared field is cleared', async () => {
+    await repos.businesses.save(OWNER_ID, profile('Sharma Dhaba'), now());
+    const again = await repos.businesses.save(OWNER_ID, { ...profile('Sharma Dhaba 2') }, now());
+    assert.equal(again.name, 'Sharma Dhaba 2');
+    const { gstin: _gone, ...withoutGstin } = profile('Sharma Dhaba 3');
+    const cleared = await repos.businesses.save(OWNER_ID, withoutGstin, now());
+    assert.equal(cleared.gstin, undefined);
+    assert.equal((await repos.businesses.findOwn(OWNER_ID))?.gstin, undefined);
+    assert.equal((await repos.businesses.findOwn(SOMEONE_ELSE)), null);
+  });
+
+  test('search: nearest first within the radius, typed text matched literally, public fields only', async () => {
+    await repos.businesses.save(OWNER_ID, profile('Sharma Dhaba (Ballabgarh)'), now());
+    await repos.businesses.save(SOMEONE_ELSE, profile('Sector 21 Cafe', SECTOR_21C), now());
+    await repos.businesses.save(STRANGER, profile('Surajkund Grill', SURAJKUND), now());
+    const near = await repos.businesses.search(BALLABGARH, 8, '', 10);
+    assert.deepEqual(near.map((b) => b.name), ['Sharma Dhaba (Ballabgarh)', 'Sector 21 Cafe']);
+    assert.ok((near[1]?.distanceKm ?? 0) > 2 && (near[1]?.distanceKm ?? 0) < 3.5);
+    assert.equal((await repos.businesses.search(BALLABGARH, 14, '', 10)).length, 2, 'Surajkund is ~15 km away');
+    assert.deepEqual((await repos.businesses.search(BALLABGARH, 8, 'CAFE', 10)).map((b) => b.name), ['Sector 21 Cafe']);
+    assert.equal((await repos.businesses.search(BALLABGARH, 8, '(Ballabgarh)', 10)).length, 1, 'brackets are text, not a pattern');
+    assert.equal((await repos.businesses.search(BALLABGARH, 8, '.*', 10)).length, 0);
+    const text = JSON.stringify(near);
+    assert.equal(text.includes('Shop 4') || text.includes('9876543210') || text.includes('27AAPFU0939F1ZV'), false);
   });
 });
 

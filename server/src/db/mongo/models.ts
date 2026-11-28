@@ -9,6 +9,7 @@ import type {
   StorageLocation,
   VerificationStatus,
 } from '../../types/index.js';
+import { BUSINESS_FEATURES, BUSINESS_TYPES, CUISINES, PAYMENT_OPTIONS } from '../../types/index.js';
 
 /**
  * The collections.
@@ -357,6 +358,53 @@ const pushSubscriptionSchema = new Schema(
 );
 pushSubscriptionSchema.index({ location: '2dsphere' });
 
+/* --------------------------- Business profiles --------------------------- */
+
+/**
+ * One per business account: its details for buyers and NGOs (public parts)
+ * and for admins (address, phone, GSTIN). The point is [longitude, latitude],
+ * converted only in toGeoPoint/fromGeoPoint.
+ */
+const dayHours = new Schema({ closed: { type: Boolean, required: true }, open: String, close: String }, { _id: false });
+const businessProfileSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    type: { type: String, enum: BUSINESS_TYPES, required: true },
+    cuisines: { type: [String], enum: CUISINES, default: [] },
+    address: { type: String, required: true, maxlength: 300 },
+    landmark: { type: String, maxlength: 120 },
+    area: { type: String, required: true, maxlength: 80 },
+    city: { type: String, required: true, maxlength: 60 },
+    state: { type: String, required: true, maxlength: 60 },
+    pin: { type: String, required: true, match: /^[1-9][0-9]{5}$/ },
+    location: {
+      type: { type: String, enum: ['Point'], default: 'Point', required: true },
+      coordinates: {
+        type: [Number],
+        required: true,
+        validate: {
+          validator: (v: number[]) => v.length === 2 && v[0]! >= -180 && v[0]! <= 180 && v[1]! >= -90 && v[1]! <= 90,
+          message: 'location.coordinates must be [longitude, latitude]',
+        },
+      },
+    },
+    hours: { mon: dayHours, tue: dayHours, wed: dayHours, thu: dayHours, fri: dayHours, sat: dayHours, sun: dayHours },
+    holidays: { type: String, maxlength: 200 },
+    phone: { type: String, required: true, match: /^[6-9][0-9]{9}$/ },
+    whatsapp: { type: String, match: /^[6-9][0-9]{9}$/ },
+    gstin: { type: String, match: /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/ },
+    features: { type: [String], enum: BUSINESS_FEATURES, default: [] },
+    payments: { type: [String], enum: PAYMENT_OPTIONS, default: [] },
+    zomatoUrl: { type: String, maxlength: 300 },
+    swiggyUrl: { type: String, maxlength: 300 },
+    updatedAt: { type: String, required: true },
+  },
+  { toJSON }
+);
+// "Restaurants near me" is a database query, as for listings.
+businessProfileSchema.index({ location: '2dsphere' });
+
 function compile(name: string, schema: Schema): Model<Record<string, unknown>> {
   return (
     (mongoose.models[name] as Model<Record<string, unknown>> | undefined) ??
@@ -372,3 +420,4 @@ export const ClaimModel = compile('Claim', claimSchema);
 export const CodeModel = compile('Code', codeSchema);
 export const SessionModel = compile('Session', sessionSchema);
 export const PushSubscriptionModel = compile('PushSubscription', pushSubscriptionSchema);
+export const BusinessProfileModel = compile('BusinessProfile', businessProfileSchema);

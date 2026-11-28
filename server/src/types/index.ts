@@ -237,3 +237,56 @@ export type StoredUser = User & {
 export const ERASED_NAME = 'Deleted account';
 /** Unique, never deliverable (.invalid is reserved), so the address is free to sign up again. */
 export const erasedEmail = (id: string) => `deleted-${id}@deleted.invalid`;
+
+/* --------------------------- Business profiles --------------------------- */
+
+export const BUSINESS_TYPES = ['restaurant', 'cloud_kitchen', 'cafe', 'bakery', 'sweet_shop', 'caterer', 'hotel', 'hostel_mess', 'canteen', 'other'] as const;
+export type BusinessType = (typeof BUSINESS_TYPES)[number];
+export const CUISINES = ['north_indian', 'south_indian', 'chinese', 'mughlai', 'street_food', 'continental', 'italian', 'bakery', 'sweets', 'thali', 'beverages', 'healthy'] as const;
+export type Cuisine = (typeof CUISINES)[number];
+export const BUSINESS_FEATURES = ['pure_veg', 'jain', 'bulk_orders', 'party_orders', 'packed_meals', 'home_style'] as const;
+export type BusinessFeature = (typeof BUSINESS_FEATURES)[number];
+export const PAYMENT_OPTIONS = ['upi', 'cash', 'card'] as const;
+export type PaymentOption = (typeof PAYMENT_OPTIONS)[number];
+export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+/** One day: closed, or open from–to ("HH:MM", India time). A close before the open means past midnight. */
+export type DayHours = { closed: true } | { closed: false; open: string; close: string };
+
+/**
+ * What a business tells us about itself. Public: name, type, cuisines,
+ * area, city, hours, features, payments, links. Private (only to someone
+ * with a reservation, like the pickup address): the street address, landmark,
+ * phone and WhatsApp. Never public: GSTIN (admins only).
+ */
+export type BusinessProfile = {
+  userId: string;
+  name: string;
+  type: BusinessType;
+  cuisines: Cuisine[];
+  address: string;
+  landmark?: string;
+  area: string;
+  city: string;
+  state: string;
+  pin: string;
+  location: Coordinates;
+  hours: Record<Weekday, DayHours>;
+  /** e.g. "Closed on Diwali and Holi". */
+  holidays?: string;
+  phone: string;
+  whatsapp?: string;
+  gstin?: string;
+  features: BusinessFeature[];
+  payments: PaymentOption[];
+  zomatoUrl?: string;
+  swiggyUrl?: string;
+  updatedAt: string;
+};
+
+/** What anyone may see of a business. */
+export type PublicBusiness = Pick<
+  BusinessProfile,
+  'name' | 'type' | 'cuisines' | 'area' | 'city' | 'hours' | 'holidays' | 'features' | 'payments' | 'zomatoUrl' | 'swiggyUrl' | 'location'
+> & { id: string; verified: boolean; distanceKm?: number };

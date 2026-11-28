@@ -38,6 +38,12 @@ const PAIRS: [string, string, number][] = [
   ['on-hero-muted', 'hero', 4.5],
   ['hero-accent', 'hero', 4.5],
   ['hero', 'on-hero', 4.5], // the light button on the hero band
+  // Text on the premium blend, at every stop of the gradient.
+  ...(['blend-from', 'blend-via', 'blend-to'] as const).flatMap((stop) => [
+    ['on-hero', stop, 4.5] as [string, string, number],
+    ['on-hero-muted', stop, 4.5] as [string, string, number],
+    ['hero-accent', stop, 4.5] as [string, string, number],
+  ]),
   ['donate', 'donate-soft', 4.5],
   ['donate', 'card', 4.5],
   ['sale', 'sale-soft', 4.5],

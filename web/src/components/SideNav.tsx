@@ -67,7 +67,7 @@ export function SideNav() {
           </ul>
         </nav>
         {cta && (
-          <div className="rounded-card bg-hero p-4 text-on-hero shadow-raised">
+          <div className="blend rounded-card p-4 text-on-hero shadow-raised">
             <p className="font-bold">{t(cta.title)}</p>
             <Link to={cta.to} className="mt-3 inline-flex min-h-touch w-full items-center justify-center rounded-control bg-on-hero px-4 font-bold text-hero active:opacity-80">
               {t(cta.label)}

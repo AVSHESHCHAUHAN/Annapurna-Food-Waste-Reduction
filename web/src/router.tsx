@@ -1,3 +1,5 @@
+import { BusinessPage } from './pages/business/BusinessPage';
+import { BusinessProfilePage } from './pages/business/BusinessProfilePage';
 import { createBrowserRouter } from 'react-router';
 import { RootError } from './app/RootError';
 import { RootLayout } from './app/RootLayout';
@@ -38,6 +40,8 @@ export const router = createBrowserRouter([
       { path: 'admin', Component: AdminPage },
       { path: 'discover', Component: DiscoverPage },
       { path: 'listing/:id', Component: ListingPage },
+      { path: 'b/:id', Component: BusinessPage },
+      { path: 'business/profile', Component: BusinessProfilePage },
       { path: 'post', Component: PostPage },
       { path: 'orders', Component: OrdersPage },
       { path: 'dashboard', Component: DashboardPage },
