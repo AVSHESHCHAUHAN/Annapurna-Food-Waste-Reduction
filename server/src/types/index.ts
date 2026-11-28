@@ -171,7 +171,17 @@ export type Listing = {
   pickupUntil?: string;
   /** Our own photo URLs (/v1/media/photos/…), never data URIs (rule 11). */
   photos?: string[];
+  /** How the food is made, as the business declares it (healthy, no oil, Jain…). Shown as "declared". */
+  tags?: FoodTag[];
+  /** Sales only: a 1+1 deal, or a combo (what is in it: `offerNote`). The price is per deal. */
+  offer?: Offer;
+  offerNote?: string;
 };
+
+export const FOOD_TAGS = ['healthy', 'no_oil', 'low_oil', 'no_maida', 'no_cornflour', 'jain', 'no_onion_garlic', 'high_protein', 'sugar_free'] as const;
+export type FoodTag = (typeof FOOD_TAGS)[number];
+export const OFFERS = ['bogo', 'combo'] as const;
+export type Offer = (typeof OFFERS)[number];
 
 /** Distance belongs to the viewer, not the listing — added per request. */
 export type NearbyListing = Listing & { distanceKm: number };
