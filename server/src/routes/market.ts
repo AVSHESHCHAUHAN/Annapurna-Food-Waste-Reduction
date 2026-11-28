@@ -40,6 +40,10 @@ const listingBody = z.object({
   // longitude swapped, which would otherwise put the food in the sea, silently.
   location: z.object({ lat: z.number().min(6).max(37.5), lng: z.number().min(68).max(97.5) }, { invalid_type_error: 'Set the pickup point.' }),
   photos: z.unknown(),
+  // A list, checked item by item in postListing (no z.array: zod advisory).
+  tags: z.unknown(),
+  offer: z.enum(['bogo', 'combo']).optional(),
+  offerNote: z.string().trim().max(60).optional(),
 });
 
 /**

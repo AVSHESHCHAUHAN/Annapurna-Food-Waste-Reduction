@@ -2,7 +2,8 @@ import { randomInt } from 'node:crypto';
 import { kgForServings } from '../config/impact.js';
 import { check, type Action } from '../config/permissions.js';
 import { DUPLICATE_OPEN_CLAIM, type Repositories } from '../db/repositories.js';
-import type { Allergen, Claim, Coordinates, FoodType, Listing, ListingKind, StoredUser, Temperature } from '../types/index.js';
+import type { Allergen, Claim, Coordinates, FoodTag, FoodType, Listing, ListingKind, Offer, StoredUser, Temperature } from '../types/index.js';
+import { FOOD_TAGS } from '../types/index.js';
 import { ApiError } from '../utils/errors.js';
 
 /**
@@ -56,6 +57,9 @@ export type ListingInput = {
   address: string;
   location: Coordinates;
   photos?: unknown;
+  tags?: unknown;
+  offer?: Offer;
+  offerNote?: string;
 };
 
 function refuse(user: StoredUser, action: Action): void {
@@ -92,6 +96,15 @@ export async function postListing(deps: MarketDeps, user: StoredUser, input: Lis
   if (safe - cooked > MAX_HOURS_AFTER_COOKING * 3_600_000) throw ApiError.badRequest('At most 24 hours after cooking.', 'availableUntil');
   if (!(pickup > now) || pickup > safe) throw ApiError.badRequest('Pickup must end in the future, before safe-until.', 'pickupUntil');
 
+  const tags = input.tags === undefined ? [] : boundedList(input.tags, FOOD_TAGS.length, 'tags');
+  if (!tags.every((t) => (FOOD_TAGS as readonly string[]).includes(t as string)) || new Set(tags).size !== tags.length) {
+    throw ApiError.badRequest('Unknown food tag.', 'tags');
+  }
+  if (tags.includes('no_oil') && tags.includes('low_oil')) throw ApiError.badRequest('Choose "no oil" or "low oil", not both.', 'tags');
+  const offerNote = input.offerNote?.trim() || undefined;
+  if (input.offer && input.kind !== 'sale') throw ApiError.badRequest('Offers are for food on sale.', 'offer');
+  if (input.offer === 'combo' && (!offerNote || offerNote.length < 3)) throw ApiError.badRequest('Say what is in the combo.', 'offerNote');
+
   if (input.kind === 'sale') {
     if (!(input.price > 0) || !input.originalPrice) throw ApiError.badRequest('A sale needs both prices.', 'price');
     if (input.price > input.originalPrice * (1 - MIN_SALE_DISCOUNT)) throw ApiError.badRequest('At least 40% off.', 'price');
@@ -122,6 +135,8 @@ export async function postListing(deps: MarketDeps, user: StoredUser, input: Lis
       cookedAt: new Date(cooked).toISOString(),
       pickupUntil: new Date(pickup).toISOString(),
       photos: photos as string[],
+      ...(tags.length ? { tags: tags as FoodTag[] } : {}),
+      ...(input.offer ? { offer: input.offer, ...(offerNote ? { offerNote } : {}) } : {}),
       pickupAddress: input.address,
     }
   );

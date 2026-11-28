@@ -4,6 +4,7 @@ import { requireToken } from './currentSession';
 import { createDemoMarket } from './demoMarket';
 import { request } from './http';
 import type { AccountType } from './types';
+import type { FoodTag, Offer } from '../../lib/food';
 
 export type ListingKind = 'donation' | 'sale';
 export type FoodType = 'veg' | 'egg' | 'nonveg';
@@ -39,6 +40,11 @@ export type Listing = {
   area: string;
   location: LatLng;
   photos: string[];
+  /** How it is made, as the business declares it. */
+  tags?: FoodTag[];
+  /** Sales only: 1+1, or a combo (what is in it: offerNote). The price is per deal. */
+  offer?: Offer;
+  offerNote?: string;
   status: ListingStatus;
   createdAt: string;
 };

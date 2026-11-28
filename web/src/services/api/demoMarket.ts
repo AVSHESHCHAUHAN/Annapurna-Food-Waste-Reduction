@@ -22,7 +22,7 @@ function testPhoto(emoji: string, hue: number): string {
 }
 
 const SAMPLES: Array<
-  Pick<Listing, 'kind' | 'title' | 'description' | 'foodType' | 'allergens' | 'temperature' | 'packed' | 'quantity' | 'price' | 'originalPrice' | 'ownerName'> & {
+  Pick<Listing, 'kind' | 'title' | 'description' | 'foodType' | 'allergens' | 'temperature' | 'packed' | 'quantity' | 'price' | 'originalPrice' | 'ownerName' | 'tags' | 'offer' | 'offerNote'> & {
     km: number;
     bearing: number;
     hoursLeft: number;
@@ -31,13 +31,13 @@ const SAMPLES: Array<
   }
 > = [
   { kind: 'donation', title: 'Dal makhani and jeera rice', description: 'From tonight’s buffet, kept hot.', foodType: 'veg', allergens: ['dairy'], temperature: 'hot', packed: false, quantity: 40, price: 0, ownerName: 'Annapurna Caterers (test)', km: 1.8, bearing: 40, hoursLeft: 3, emoji: '🍛', hue: 35 },
-  { kind: 'sale', title: 'Veg biryani boxes', description: 'Sealed boxes, cooked at 6 pm.', foodType: 'veg', allergens: [], temperature: 'hot', packed: true, quantity: 12, price: 60, originalPrice: 160, ownerName: 'Hotel Saffron (test)', km: 2.6, bearing: 120, hoursLeft: 4, emoji: '🍚', hue: 25 },
+  { kind: 'sale', title: 'Veg biryani boxes', description: 'Sealed boxes, cooked at 6 pm.', foodType: 'veg', allergens: [], temperature: 'hot', packed: true, quantity: 12, price: 60, originalPrice: 160, ownerName: 'Hotel Saffron (test)', offer: 'bogo', km: 2.6, bearing: 120, hoursLeft: 4, emoji: '🍚', hue: 25 },
   { kind: 'donation', title: 'Rotis and mixed vegetable', description: 'Hostel mess surplus.', foodType: 'veg', allergens: ['gluten'], temperature: 'room', packed: false, quantity: 60, price: 0, ownerName: 'Green Valley Hostel (test)', km: 4.2, bearing: 210, hoursLeft: 2, emoji: '🫓', hue: 90 },
   { kind: 'sale', title: 'Bakery assortment', description: 'Breads and buns from today.', foodType: 'egg', allergens: ['gluten', 'dairy'], temperature: 'room', packed: true, quantity: 20, price: 45, originalPrice: 120, ownerName: 'Morning Bake House (test)', km: 3.1, bearing: 300, hoursLeft: 10, emoji: '🍞', hue: 45 },
-  { kind: 'sale', title: 'Chicken curry and rice', description: 'Restaurant portions.', foodType: 'nonveg', allergens: [], temperature: 'hot', packed: true, quantity: 8, price: 90, originalPrice: 240, ownerName: 'Sharma Dhaba (test)', km: 6.5, bearing: 80, hoursLeft: 3, emoji: '🍲', hue: 15 },
+  { kind: 'sale', title: 'Chicken curry and rice', description: 'Restaurant portions.', foodType: 'nonveg', allergens: [], temperature: 'hot', packed: true, quantity: 8, price: 90, originalPrice: 240, ownerName: 'Sharma Dhaba (test)', offer: 'combo', offerNote: 'Curry + rice + salad', km: 6.5, bearing: 80, hoursLeft: 3, emoji: '🍲', hue: 15 },
   { kind: 'donation', title: 'Wedding buffet: paneer, pulao, salad', description: 'Large quantity — bring containers.', foodType: 'veg', allergens: ['dairy'], temperature: 'hot', packed: false, quantity: 150, price: 0, ownerName: 'Royal Banquets (test)', km: 9.4, bearing: 160, hoursLeft: 5, emoji: '🥘', hue: 10 },
-  { kind: 'sale', title: 'Fruit salad cups', description: 'Chilled, packed this afternoon.', foodType: 'veg', allergens: [], temperature: 'chilled', packed: true, quantity: 15, price: 30, originalPrice: 80, ownerName: 'Green Leaf Café (test)', km: 12.7, bearing: 260, hoursLeft: 6, emoji: '🥗', hue: 120 },
-  { kind: 'donation', title: 'Khichdi', description: 'Simple and soft — good for children.', foodType: 'veg', allergens: [], temperature: 'hot', packed: false, quantity: 25, price: 0, ownerName: 'Seva Kitchen (test)', km: 0.9, bearing: 350, hoursLeft: 1, emoji: '🍲', hue: 50 },
+  { kind: 'sale', title: 'Fruit salad cups', description: 'Chilled, packed this afternoon.', foodType: 'veg', allergens: [], temperature: 'chilled', packed: true, quantity: 15, price: 30, originalPrice: 80, ownerName: 'Green Leaf Café (test)', tags: ['healthy', 'no_oil', 'sugar_free'], km: 12.7, bearing: 260, hoursLeft: 6, emoji: '🥗', hue: 120 },
+  { kind: 'donation', title: 'Khichdi', description: 'Simple and soft — good for children.', foodType: 'veg', allergens: [], temperature: 'hot', packed: false, quantity: 25, price: 0, ownerName: 'Seva Kitchen (test)', tags: ['healthy', 'low_oil', 'no_onion_garlic'], km: 0.9, bearing: 350, hoursLeft: 1, emoji: '🍲', hue: 50 },
 ];
 
 const pad = (n: number) => String(n).padStart(4, '0');
@@ -85,6 +85,8 @@ export function createDemoMarket(delayMs = 250, me: () => User | undefined = () 
         address: `Shop ${i + 4}, Sector ${10 + i * 3} market (test address)`,
         location: offset(center, s.km, s.bearing),
         photos: [testPhoto(s.emoji, s.hue)],
+        ...(s.tags ? { tags: s.tags } : {}),
+        ...(s.offer ? { offer: s.offer, ...(s.offerNote ? { offerNote: s.offerNote } : {}) } : {}),
         status: 'active',
         createdAt: new Date(now - 3_600_000).toISOString(),
       });

@@ -3,7 +3,7 @@
  *   cd web && VITE_DEMO_MODE=true npm run build && npm run preview
  *   node scripts/verify-market.cjs <screenshot-dir>
  * Business posts and confirms a pickup; NGO filters by radius, claims a
- * donation and gets its QR code; pricing, support, Hindi buyer and their home, the NGO's home, the business week chart, the pickup point. 18 checks.
+ * donation and gets its QR code; pricing, support, Hindi buyer and their home, the NGO's home, the business week chart, the pickup point; compact filters, food tags and Super offers. 20 checks.
  */
 const { chromium } = require('playwright');
 const OUT = process.argv[2]; const BASE = 'http://localhost:8900';
@@ -83,12 +83,20 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   await n.getByRole('searchbox').fill('');
   await n.getByRole('button', { name: '14 km' }).click(); await n.waitForTimeout(600);
   await n.screenshot({ path: OUT + '/p4-discover-ngo.png', fullPage: true });
+  // Only distance is in view; sort, veg, kind and food tags wait behind "Filters" with their defaults.
+  const hidden = (await n.getByRole('button', { name: 'Veg only' }).count()) === 0 && (await n.getByLabel('Sort').count()) === 0;
+  const offers = (await n.locator('section[aria-labelledby="super-offers"]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('Find food: only distance and "Filters" in view; Super offers lead with the 1+1 and the combo', hidden && /1\+1/.test(offers) && /Combo/.test(offers), JSON.stringify({ hidden, offers: offers.slice(0, 160) }));
+  await n.getByRole('button', { name: /^Filters/ }).click(); await n.locator('label', { hasText: 'Healthy' }).click(); await n.waitForTimeout(300);
+  const healthy = await n.locator('ul.grid a[href^="/listing/"]').count();
+  await n.screenshot({ path: OUT + '/p4b-filters.png', fullPage: true });
+  check('Filters > Healthy narrows to food the business declared healthy; the button counts it', healthy === 2 && (await n.getByRole('button', { name: 'Filters (1)' }).isVisible()), String(healthy));
   // verify NGO (self-approve) then claim a donation
   await n.goto(BASE + '/get-verified'); await n.getByLabel('NGO Darpan ID', { exact: true }).fill('DL/2017/0123456');
   await n.locator('#document').setInputFiles({ name: 'c.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') });
   await n.getByRole('button', { name: 'Send for checking' }).click(); await n.waitForURL('**/account');
   await n.getByRole('link', { name: 'Review applications' }).click(); await n.locator('article', { hasText: 'ngo@example.com' }).getByRole('button', { name: 'Approve' }).click(); await n.getByText('is verified.').waitFor();
-  await n.goto(BASE + '/discover'); await n.getByRole('button', { name: 'Donations' }).click();
+  await n.goto(BASE + '/discover'); await n.getByRole('button', { name: /^Filters/ }).click(); await n.getByLabel('Show').selectOption('donation');
   await n.locator('a[href^="/listing/"]').first().click(); await n.waitForURL('**/listing/**');
   await n.getByRole('button', { name: 'More' }).click(); await n.getByRole('button', { name: 'More' }).click();
   await n.screenshot({ path: OUT + '/p5-listing.png', fullPage: true });

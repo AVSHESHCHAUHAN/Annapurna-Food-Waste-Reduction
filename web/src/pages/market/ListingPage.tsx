@@ -133,6 +133,21 @@ export function ListingPage() {
               <dt className="text-caption text-text-2">{t('listing.temperature')}</dt>
               <dd className="font-semibold">{t(`post.temperature.${listing.temperature}`)}</dd>
             </div>
+            {listing.offer && (
+              <div>
+                <dt className="text-caption text-text-2">{t('food.offerLabel')}</dt>
+                <dd className="font-semibold">
+                  {t(`food.offers.${listing.offer}`)}
+                  {listing.offerNote ? ` · ${listing.offerNote}` : ''}
+                </dd>
+              </div>
+            )}
+            {!!listing.tags?.length && (
+              <div>
+                <dt className="text-caption text-text-2">{t('food.tagsLabel')}</dt>
+                <dd className="font-semibold">{listing.tags.map((tag) => t(`food.tags.${tag}`)).join(', ')}</dd>
+              </div>
+            )}
             <div>
               <dt className="text-caption text-text-2">{t('listing.allergens')}</dt>
               <dd className="font-semibold">

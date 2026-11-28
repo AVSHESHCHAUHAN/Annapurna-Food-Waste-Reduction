@@ -2,7 +2,7 @@
  * Marketplace against a REAL server (not test data): a business posts food
  * with a photo, a buyer finds and reserves it, the business confirms the
  * handover with the buyer's code, then the thank-you and the impact it
- * adds on the home page; the business profile and the Restaurants search. 13 checks.
+ * adds on the home page; the business profile and the Restaurants search; a 1+1 with a food tag in Super offers. 14 checks.
  *
  *   cd server && EMAIL_PROVIDER=log DOCUMENTS_PROVIDER=memory ADMIN_EMAILS=boss@example.com \
  *     npm run dev > /tmp/annapurna-server.log 2>&1
@@ -79,6 +79,7 @@ async function signUp(page, { type, name, business, email }) {
   await biz.locator('img[src^="data:image/jpeg"]').first().waitFor();
   await biz.getByLabel('How many servings?').fill('6');
   await biz.getByLabel('Original price per serving (₹)').fill('150'); await biz.getByLabel('Your price per serving (₹)').fill('70');
+  await biz.locator('label', { hasText: 'Healthy' }).click(); await biz.getByLabel('1+1').check();
   await biz.getByLabel('Area').fill('Sector 15, Faridabad'); await biz.getByLabel('Full pickup address').fill('Shop 4, Sector 15 market');
   await biz.getByRole('button', { name: 'Use my current location' }).click(); await biz.getByText('Set from your phone', { exact: false }).waitFor();
   for (const box of await biz.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
@@ -89,16 +90,18 @@ async function signUp(page, { type, name, business, email }) {
   // Buyer
   const buyer = await phone(browser);
   await signUp(buyer, { name: 'Priya', email: 'priya@example.com' });
-  await buyer.waitForURL('**/dashboard'); await buyer.goto(BASE + '/discover'); await buyer.getByText('Veg thali boxes').waitFor({ timeout: 8000 });
+  await buyer.waitForURL('**/dashboard'); await buyer.goto(BASE + '/discover'); await buyer.getByText('Veg thali boxes').first().waitFor({ timeout: 8000 });
   check('Buyer finds it nearby on the real server', true);
+  const offers = (await buyer.locator('section[aria-labelledby="super-offers"]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  check('Posted as a 1+1 and declared Healthy: it leads Super offers with its badge and tag (real server)', /Veg thali boxes/.test(offers) && /1\+1/.test(offers) && /Healthy/.test(offers), offers.slice(0, 200));
   // Restaurants: the buyer finds the business by name and opens its page (public parts only).
   await buyer.goto(BASE + '/discover?tab=places'); await buyer.getByPlaceholder('Search restaurants, area or city').fill('sharma');
   await buyer.getByRole('link', { name: /Sharma Dhaba/ }).waitFor({ timeout: 8000 }); await buyer.getByRole('link', { name: /Sharma Dhaba/ }).click();
-  await buyer.waitForURL('**/b/**'); await buyer.getByText('Veg thali boxes').waitFor({ timeout: 8000 });
+  await buyer.waitForURL('**/b/**'); await buyer.getByText('Veg thali boxes').first().waitFor({ timeout: 8000 });
   const pageText = (await buyer.locator('main').innerText()).replace(/\s+/g, ' ');
   await buyer.screenshot({ path: OUT + '/live-business-page.png', fullPage: true });
   check('Restaurants: found by name; its page shows hours, Pure veg and its live food, never the street address, phone or GSTIN', /Opening hours/.test(pageText) && /Pure veg/.test(pageText) && !/Shop 4|9876543210|27AAPFU0939F1ZV/.test(pageText), pageText.slice(0, 300));
-  await buyer.getByText('Veg thali boxes').click(); await buyer.waitForURL('**/listing/**');
+  await buyer.getByText('Veg thali boxes').first().click(); await buyer.waitForURL('**/listing/**');
   check('Exact address hidden before reserving', !(await buyer.getByText('Shop 4, Sector 15 market').count()));
   await buyer.getByRole('button', { name: 'More' }).click();
   await buyer.getByRole('button', { name: /Reserve 2 servings/ }).click(); await buyer.waitForURL('**/orders?new=**');

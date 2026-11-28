@@ -17,10 +17,12 @@ export type ListingField =
   | 'area'
   | 'address'
   | 'location'
+  | 'offerNote'
   | 'checklist';
 
 export type ListingError =
   | 'locationMissing'
+  | 'offerNoteMissing'
   | 'locationOutside'
   | 'titleShort'
   | 'photosMissing'
@@ -52,6 +54,9 @@ export type ListingDraft = {
   /** The pickup point the business set; never a guess. */
   location: LatLng | null;
   checklistDone: boolean;
+  /** Sales only: a combo must say what is in it. */
+  offer?: 'bogo' | 'combo';
+  offerNote?: string;
 };
 
 /** Cooked food is never offered more than this long after cooking. */
@@ -76,6 +81,7 @@ export function validateListing(d: ListingDraft, now = Date.now()): ListingError
     if (!(d.price > 0)) errors.price = 'priceMissing';
     if (!(d.originalPrice > 0)) errors.originalPrice = 'originalMissing';
     else if (d.price > 0 && d.price > d.originalPrice * (1 - MIN_SALE_DISCOUNT)) errors.price = 'discountTooSmall';
+    if (d.offer === 'combo' && (d.offerNote ?? '').trim().length < 3) errors.offerNote = 'offerNoteMissing';
   }
 
   if (d.area.trim().length < 3) errors.area = 'areaShort';

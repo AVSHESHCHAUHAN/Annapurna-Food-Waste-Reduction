@@ -37,6 +37,9 @@ describe('listing rules', () => {
     const sale = { ...good, kind: 'sale' as const };
     expect(validateListing({ ...sale, price: 0, originalPrice: 100 }, now).price).toBe('priceMissing');
     expect(validateListing({ ...sale, price: 70, originalPrice: 100 }, now).price).toBe('discountTooSmall');
+    expect(validateListing({ ...sale, offer: 'combo', offerNote: ' ' }, now).offerNote).toBe('offerNoteMissing');
+    expect(validateListing({ ...sale, offer: 'combo', offerNote: 'Dal + 2 roti' }, now).offerNote).toBeUndefined();
+    expect(validateListing({ ...sale, offer: 'bogo' }, now).offerNote).toBeUndefined();
     expect(validateListing({ ...sale, price: 60, originalPrice: 100 }, now)).toEqual({});
   });
 });

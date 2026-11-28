@@ -110,9 +110,9 @@ npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 28 phone checks + screenshots (production build; needs Playwright)
 node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
-node scripts/verify-market-live.cjs   # 13 post/find/reserve/handover/thank-you/impact/business-profile/restaurant checks on a real local server
+node scripts/verify-market-live.cjs   # 14 post/find/reserve/handover/thank-you/impact/business-profile/restaurant checks on a real local server
 node scripts/verify-alerts.cjs        # 16 notification checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 18 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 20 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -216,6 +216,19 @@ businesses only**; `GET /v1/businesses/:id` = `/b/:id` page with live food.
 Open now / today's hours are computed on read in India time
 (`web/src/lib/business.ts`). The app's lists mirror the server's
 (`tests/business-lists.test.ts`). Account deletion removes the profile.
+
+**Food tags, offers, Find food filters (2026-11-28):** a listing may carry
+`tags` (FOOD_TAGS: healthy, no oil, low oil — not both —, no maida, no
+cornflour, Jain, no onion-garlic, high protein, sugar-free), declared by the
+business and always shown as "declared"; checked with `boundedList` (no
+`z.array`). A sale may be an `offer`: `bogo` (1+1) or `combo` (needs
+`offerNote`, what is in it); the price is per deal and the 40%-off rule still
+applies. Find food shows only search + a distance switch + "Filters"; sort,
+kind, veg and tags hide behind it with defaults (nearest, all, both). "Super
+offers" (`lib/food.ts superOffers`): 1+1 and combos first, then 60%+ off.
+Layout lessons: a scrolling row inside a CSS grid needs `grid-cols-1`
+(minmax(0,1fr)) or the page widens; a card holding `sr-only` text must be
+`relative`, or the hidden text escapes a scrolling strip and widens the page.
 
 **Food alerts (2026-11-25):** Web Push for buyers and NGOs
 (`get_food_alerts`), turned on per device in the profile

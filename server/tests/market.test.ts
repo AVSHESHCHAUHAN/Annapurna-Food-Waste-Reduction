@@ -405,3 +405,38 @@ describe('impact', () => {
     assert.deepEqual(lastSixMonths(new Date('2026-02-10T00:00:00.000Z')).slice(0, 2), ['2025-09', '2025-10'], 'across a new year');
   });
 });
+
+describe('food tags and offers', () => {
+  const sale = { kind: 'sale', price: 99, originalPrice: 240 };
+
+  test('a business declares how the food is made; buyers see it on the listing', async () => {
+    const t = await setup();
+    const res = await t.post({ ...sale, tags: ['healthy', 'no_oil', 'jain'] });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.deepEqual(res.body.tags, ['healthy', 'no_oil', 'jain']);
+    const near = await request(t.app).get('/v1/listings').query({ lat: HERE.lat, lng: HERE.lng, radiusKm: 8 }).set('authorization', t.buyer.auth);
+    assert.deepEqual(near.body.items[0].tags, ['healthy', 'no_oil', 'jain']);
+  });
+
+  test('tags: only known ones, no repeats, not "no oil" and "low oil" together', async () => {
+    const t = await setup();
+    for (const tags of [['pizza'], ['healthy', 'healthy'], ['no_oil', 'low_oil'], 'healthy', Array.from({ length: 20 }, () => 'healthy')]) {
+      const res = await t.post({ ...sale, tags });
+      assert.equal(res.status, 400, JSON.stringify(tags));
+      assert.equal(res.body.field, 'tags');
+    }
+  });
+
+  test('1+1 and combos are for sales; a combo says what is in it', async () => {
+    const t = await setup();
+    const bogo = await t.post({ ...sale, offer: 'bogo' });
+    assert.equal(bogo.status, 201, JSON.stringify(bogo.body));
+    assert.equal(bogo.body.offer, 'bogo');
+    const combo = await t.post({ ...sale, offer: 'combo', offerNote: 'Dal makhani + 2 roti' });
+    assert.equal(combo.body.offerNote, 'Dal makhani + 2 roti');
+    assert.equal((await t.post({ ...sale, offer: 'combo' })).body.field, 'offerNote');
+    assert.equal((await t.post({ offer: 'bogo' })).body.field, 'offer', 'not on a donation');
+    assert.equal((await t.post({ ...sale, offer: 'free_lunch' })).status, 400);
+    assert.equal((await t.post({ ...sale, offer: 'bogo', price: 200, originalPrice: 240 })).body.field, 'price', 'still at least 40% off');
+  });
+});
