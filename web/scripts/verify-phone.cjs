@@ -22,6 +22,8 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   // told to use it; local addresses bypass it.
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
   const browser = await chromium.launch(proxy ? { proxy } : {});
+  // Settings switches are labels around visually hidden radios: tap the label, as a finger would.
+  const tapChoice = (page, name) => page.locator('label').filter({ has: page.getByRole('radio', { name, exact: true }) }).click();
   const phone = (o = {}) => browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: o.locale || 'en-IN', colorScheme: o.colorScheme || 'light' });
   // The test's own "is the network really off?" probe is the only error allowed.
   const watch = (page, errors) => { page.on('console', m => { if (m.type() === 'error' && !(m.location().url || '').includes('/not-cached-')) errors.push(`${m.text()} @ ${m.location().url}`); }); page.on('pageerror', e => errors.push(String(e))); };
@@ -53,7 +55,7 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   // Language and light/dark live on the profile page, not in the header.
   check('Header (signed out): logo, Log in and the profile button only', (await page.locator('header button').count()) === 0 && (await page.locator('header a').count()) === 3 && (await page.locator('header a[href="/login"]').isVisible()));
   await page.locator('header a[href="/account"]').click(); await page.waitForURL('**/account');
-  await page.getByRole('radio', { name: 'डार्क' }).check();
+  await tapChoice(page, 'डार्क');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'saffron-dark');
   const meta = await page.$eval('meta[name=theme-color]', m => m.content);
   check('Profile settings: dark mode, and the status bar colour follows', meta.toLowerCase() === '#100c09', meta);
@@ -106,11 +108,11 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
   await page.screenshot({ path: OUT + '/app-6-home-en-dark.png', fullPage: true });
   await page.locator('header a[href="/account"]').click(); await page.waitForURL('**/account');
-  await page.getByRole('radio', { name: 'हिन्दी' }).check();
+  await tapChoice(page, 'हिन्दी');
   await page.waitForFunction(() => document.documentElement.lang === 'hi');
   const inHindi = await page.locator('h1').innerText();
-  await page.getByRole('radio', { name: 'English' }).check();
-  await page.getByRole('radio', { name: 'Light' }).check();
+  await tapChoice(page, 'English');
+  await tapChoice(page, 'Light');
   await page.waitForFunction(() => document.documentElement.lang === 'en' && document.documentElement.dataset.theme === 'saffron-light');
   check('Profile settings: language and light mode change at once', inHindi === 'स्वागत है' && (await page.locator('h1').innerText()) === 'Welcome', inHindi);
   await page.screenshot({ path: OUT + '/app-6b-settings-en-light.png', fullPage: true });
