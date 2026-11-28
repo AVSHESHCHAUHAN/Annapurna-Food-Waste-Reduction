@@ -8,6 +8,7 @@ import { ClockIcon } from '../../components/icons';
 import { Badge, KindBadge, Price, useTimeLeft, type Loadable } from '../../components/market';
 import { buttonClass } from '../../components/ui';
 import { rupees, saleSplit } from '../../lib/fees';
+import { businessApi } from '../../services/api/business';
 import { marketApi, MARKET_ENABLED, type Claim, type Listing } from '../../services/api/market';
 import { BuyerDashboard } from './BuyerDashboard';
 
@@ -31,6 +32,20 @@ function BusinessDashboard() {
   const [params] = useSearchParams();
   const [load, setLoad] = useState<Loadable<{ listings: Listing[]; claims: Claim[] }>>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  // Null until known: the nudge shows only once we know there is no profile.
+  const [hasProfile, setHasProfile] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (status !== 'signedIn') return;
+    let alive = true;
+    businessApi
+      .own()
+      .then((p) => alive && setHasProfile(!!p))
+      .catch(() => alive && setHasProfile(true)); // unknown: don't nag
+    return () => {
+      alive = false;
+    };
+  }, [status]);
 
   useEffect(() => {
     if (status !== 'signedIn') return;
@@ -59,6 +74,19 @@ function BusinessDashboard() {
     <Page width="wide" title={t('dashboard.hello', { name: user?.businessName || user?.name || '' })} subtitle={t('dashboard.subtitle')}>
       <div className="mb-5 grid gap-3 empty:hidden">
         {params.get('posted') && <FormAlert tone="info">{t('dashboard.posted')}</FormAlert>}
+        {hasProfile === false && (
+          <section aria-labelledby="profile-nudge" className="flex flex-col gap-3 rounded-card border-2 border-primary bg-primary-soft p-4 text-primary-ink sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 id="profile-nudge" className="font-bold">
+                {t('business.profile.missingTitle')}
+              </h2>
+              <p className="text-caption">{t('business.profile.missingBody')}</p>
+            </div>
+            <Link to="/business/profile" className={`${buttonClass.primary} shrink-0`}>
+              {t('business.profile.link')}
+            </Link>
+          </section>
+        )}
         {user && user.verificationStatus !== 'verified' && (
           <FormAlert tone="info">
             {t('post.verifyFirst')}{' '}

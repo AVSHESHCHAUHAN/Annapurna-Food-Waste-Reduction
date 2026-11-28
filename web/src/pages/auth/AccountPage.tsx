@@ -147,7 +147,7 @@ export function AccountPage() {
 
 type Shortcut = {
   to: string;
-  key: 'auth.account.links.listings' | 'nav.post' | 'orders.titleBusiness' | 'auth.account.links.orders' | 'nav.discover' | 'auth.account.review' | 'nav.support' | 'pricing.link';
+  key: 'auth.account.links.listings' | 'nav.post' | 'orders.titleBusiness' | 'business.profile.link' | 'auth.account.links.orders' | 'nav.discover' | 'auth.account.review' | 'nav.support' | 'pricing.link';
   Icon: typeof GridIcon;
 };
 /** Where each role goes most, one tap from the profile (rule 5: config). */
@@ -156,6 +156,7 @@ const SHORTCUTS: Record<AccountType, Shortcut[]> = {
     { to: '/dashboard', key: 'auth.account.links.listings', Icon: GridIcon },
     { to: '/post', key: 'nav.post', Icon: PlusIcon },
     { to: '/orders', key: 'orders.titleBusiness', Icon: QrIcon },
+    { to: '/business/profile', key: 'business.profile.link', Icon: StoreIcon },
   ],
   ngo: [
     { to: '/orders', key: 'auth.account.links.orders', Icon: QrIcon },

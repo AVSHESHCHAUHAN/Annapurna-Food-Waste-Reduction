@@ -30,7 +30,22 @@ export function rememberPickup(p: LatLng) {
  * to. Set from the phone (precise, fresh, with its accuracy shown) or from a
  * pasted Google Maps link or coordinates. Never guessed.
  */
-export function PickupPoint({ value, onChange, error }: { value: Pickup | null; onChange: (p: Pickup | null) => void; error?: string }) {
+export function PickupPoint({
+  value,
+  onChange,
+  error,
+  id = 'post-location',
+  label,
+  hint,
+}: {
+  value: Pickup | null;
+  onChange: (p: Pickup | null) => void;
+  error?: string;
+  /** Where a form scrolls to when the point is missing. */
+  id?: string;
+  label?: string;
+  hint?: string;
+}) {
   const { t } = useTranslation();
   const [finding, setFinding] = useState(false);
   const [link, setLink] = useState('');
@@ -62,10 +77,10 @@ export function PickupPoint({ value, onChange, error }: { value: Pickup | null; 
   const rough = value?.source === 'device' && (value.accuracyM ?? 0) > ROUGH_METRES;
 
   return (
-    <div id="post-location" tabIndex={-1} className="grid gap-3 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+    <div id={id} tabIndex={-1} className="grid gap-3 rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
       <div>
-        <p className="font-semibold">{t('post.pickup.label')}</p>
-        <p className="text-caption text-text-2">{t('post.pickup.hint')}</p>
+        <p className="font-semibold">{label ?? t('post.pickup.label')}</p>
+        <p className="text-caption text-text-2">{hint ?? t('post.pickup.hint')}</p>
       </div>
       {value ? (
         <div className="grid gap-2 rounded-control border-2 border-primary bg-primary-soft p-3 text-primary-ink">
@@ -95,7 +110,7 @@ export function PickupPoint({ value, onChange, error }: { value: Pickup | null; 
             <MapPinIcon className="size-5" />
             {finding ? t('post.pickup.finding') : t('post.pickup.useCurrent')}
           </button>
-          <Field id="post-location-link" label={t('post.pickup.pasteLabel')} hint={t('post.pickup.pasteHint')} value={link} onChange={(e) => setLink(e.target.value)} maxLength={2000} />
+          <Field id={`${id}-link`} label={t('post.pickup.pasteLabel')} hint={t('post.pickup.pasteHint')} value={link} onChange={(e) => setLink(e.target.value)} maxLength={2000} />
           <button type="button" disabled={!link.trim()} onClick={useLink} className={buttonClass.secondary}>
             {t('post.pickup.useLink')}
           </button>

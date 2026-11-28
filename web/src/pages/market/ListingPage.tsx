@@ -97,7 +97,9 @@ export function ListingPage() {
           </div>
           <h1 className="text-h1 font-extrabold">{listing.title}</h1>
           <p className="text-text-2">
-            {listing.ownerName}
+            <Link to={`/b/${listing.ownerId}`} className="font-semibold text-text underline-offset-4 hover:underline">
+              {listing.ownerName}
+            </Link>
             {listing.ownerVerified && (
               <>
                 {' '}

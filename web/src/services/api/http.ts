@@ -20,7 +20,7 @@ function baseError(status: number, body: Body): AuthError {
   return new AuthError('server');
 }
 
-type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; token?: string };
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; token?: string };
 
 /** A file from our server (admin document download). */
 export async function requestFile(path: string, token: string): Promise<Blob> {

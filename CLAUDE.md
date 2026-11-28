@@ -107,7 +107,7 @@ npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 28 phone checks + screenshots (production build; needs Playwright)
 node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
-node scripts/verify-market-live.cjs   # 11 post/find/reserve/handover/thank-you/impact checks on a real local server
+node scripts/verify-market-live.cjs   # 13 post/find/reserve/handover/thank-you/impact/business-profile/restaurant checks on a real local server
 node scripts/verify-alerts.cjs        # 16 notification checks on a real local server, throwaway VAPID keys (see its header)
 node scripts/verify-market.cjs        # 18 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
@@ -196,6 +196,23 @@ are summed by the database (`$group`/`$sum`; older pickups without
 month's start instant and the stores bucket by ISO string comparison, never
 by slicing the UTC date. Shown at the top of the home page
 (`components/ImpactStrip.tsx`).
+
+**Business profiles (2026-11-28):** one per business (`businessprofiles`,
+2dsphere on `location`): type, cuisines, features, address + landmark + area +
+city + state + PIN, map point (the post form's `PickupPoint`), hours per
+weekday in India time (close before open = past midnight), holidays, phone,
+WhatsApp, GSTIN (format + check character, `utils/business.ts`), payment
+options, own Zomato/Swiggy page links (links only: we never show their
+ratings — no API, against their terms). `PUT/GET /v1/business/profile`
+(`edit_business_profile`, any business, verified or not). Lists arrive as
+named yes/no flags (no `z.array`). Public view (`publicBusiness`): never the
+street address, landmark, phone, WhatsApp or GSTIN; point rounded ~1 km,
+distance 100 m. `GET /v1/businesses` (Restaurants tab in Find food) =
+`$geoNear` + plain-text name/area/city match (escaped), **verified
+businesses only**; `GET /v1/businesses/:id` = `/b/:id` page with live food.
+Open now / today's hours are computed on read in India time
+(`web/src/lib/business.ts`). The app's lists mirror the server's
+(`tests/business-lists.test.ts`). Account deletion removes the profile.
 
 **Food alerts (2026-11-25):** Web Push for buyers and NGOs
 (`get_food_alerts`), turned on per device in the profile
