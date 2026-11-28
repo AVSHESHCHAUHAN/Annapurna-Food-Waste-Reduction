@@ -62,6 +62,11 @@
   --nonveg: #7c2d12;
   --logo-tile: #ffffff;
   --hero: #431407;
+  --blend-from: #0e1024;
+  --blend-via: #371035;
+  --blend-to: #5e1a2c;
+  --blend-glow: #f59e0b;
+  --blend-glow-2: #fb7185;
   --on-hero: #ffffff;
   --on-hero-muted: #fed7aa;
   --hero-accent: #fcd34d;
@@ -98,6 +103,11 @@
   --nonveg: #f0a27a;
   --logo-tile: #ffffff;
   --hero: #2a0e03;
+  --blend-from: #0e1024;
+  --blend-via: #371035;
+  --blend-to: #5e1a2c;
+  --blend-glow: #f59e0b;
+  --blend-glow-2: #fb7185;
   --on-hero: #ffffff;
   --on-hero-muted: #fed7aa;
   --hero-accent: #fcd34d;
@@ -134,6 +144,11 @@
   --nonveg: #7c2d12;
   --logo-tile: #ffffff;
   --hero: #2e1065;
+  --blend-from: #0a0920;
+  --blend-via: #2a0f5f;
+  --blend-to: #4c1d95;
+  --blend-glow: #e879f9;
+  --blend-glow-2: #818cf8;
   --on-hero: #ffffff;
   --on-hero-muted: #ede9fe;
   --hero-accent: #fcd34d;
@@ -170,6 +185,11 @@
   --nonveg: #f0a27a;
   --logo-tile: #ffffff;
   --hero: #1e0b4b;
+  --blend-from: #0a0920;
+  --blend-via: #2a0f5f;
+  --blend-to: #4c1d95;
+  --blend-glow: #e879f9;
+  --blend-glow-2: #818cf8;
   --on-hero: #ffffff;
   --on-hero-muted: #ede9fe;
   --hero-accent: #fcd34d;
@@ -206,6 +226,11 @@
   --nonveg: #7c2d12;
   --logo-tile: #ffffff;
   --hero: #042f2e;
+  --blend-from: #03131a;
+  --blend-via: #053b3d;
+  --blend-to: #0b4f4a;
+  --blend-glow: #5eead4;
+  --blend-glow-2: #38bdf8;
   --on-hero: #ffffff;
   --on-hero-muted: #ccfbf1;
   --hero-accent: #fcd34d;
@@ -242,6 +267,11 @@
   --nonveg: #f0a27a;
   --logo-tile: #ffffff;
   --hero: #042f2e;
+  --blend-from: #03131a;
+  --blend-via: #053b3d;
+  --blend-to: #0b4f4a;
+  --blend-glow: #5eead4;
+  --blend-glow-2: #38bdf8;
   --on-hero: #ffffff;
   --on-hero-muted: #ccfbf1;
   --hero-accent: #fcd34d;
@@ -278,6 +308,11 @@
   --nonveg: #7c2d12;
   --logo-tile: #ffffff;
   --hero: #111827;
+  --blend-from: #05070c;
+  --blend-via: #111827;
+  --blend-to: #1e2a44;
+  --blend-glow: #93c5fd;
+  --blend-glow-2: #c4b5fd;
   --on-hero: #ffffff;
   --on-hero-muted: #e5e7eb;
   --hero-accent: #fcd34d;
@@ -314,6 +349,11 @@
   --nonveg: #f0a27a;
   --logo-tile: #ffffff;
   --hero: #111827;
+  --blend-from: #05070c;
+  --blend-via: #111827;
+  --blend-to: #1e2a44;
+  --blend-glow: #93c5fd;
+  --blend-glow-2: #c4b5fd;
   --on-hero: #ffffff;
   --on-hero-muted: #e5e7eb;
   --hero-accent: #fcd34d;
@@ -430,6 +470,16 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
   }
+}
+
+/* Premium bands (home hero, invitations): a deep three-tone blend with two
+   soft glows. Text on it is checked against every stop (themes.test.ts). */
+@utility blend {
+  background-color: var(--blend-via);
+  background-image:
+    radial-gradient(60% 80% at 12% 10%, color-mix(in srgb, var(--blend-glow) 22%, transparent) 0%, transparent 60%),
+    radial-gradient(50% 70% at 92% 85%, color-mix(in srgb, var(--blend-glow-2) 20%, transparent) 0%, transparent 60%),
+    linear-gradient(135deg, var(--blend-from) 0%, var(--blend-via) 55%, var(--blend-to) 100%);
 }
 
 /* The one card: every panel on every screen. */

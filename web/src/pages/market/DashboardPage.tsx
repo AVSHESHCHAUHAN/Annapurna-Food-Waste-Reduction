@@ -109,7 +109,7 @@ function BusinessDashboard() {
           Failed is its own state (rule 9): only the error and "Try again". */}
       {load.state !== 'failed' && (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-          <section aria-labelledby="impact-title" className="rounded-card bg-hero p-5 text-on-hero lg:col-start-1">
+          <section aria-labelledby="impact-title" className="blend rounded-card p-5 text-on-hero lg:col-start-1">
             <h2 id="impact-title" className="text-caption font-semibold text-on-hero-muted">
               {t('dashboard.impactTitle')}
             </h2>

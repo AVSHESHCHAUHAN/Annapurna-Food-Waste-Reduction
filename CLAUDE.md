@@ -85,7 +85,10 @@ We never copy the film. Fonts (redesign, 2026-11-26): Plus Jakarta Sans (Latin) 
 Devanagari (Hindi, ₹), self-hosted from `web/src/assets/fonts` (OFL, texts in
 `web/public/licences/`), never inlined (`assetsInlineLimit`, CSP `font-src
 'self'`) and precached for offline. Every panel uses the `card` utility
-(`styles.css`), never its own border/background/shadow list.
+(`styles.css`), never its own border/background/shadow list. Dark feature
+bands (home hero, invitations, impact cards) use the `blend` utility: each
+palette's own three-tone gradient (`--blend-from/via/to`) with two soft glows;
+text on it is contrast-tested at every stop. Never a flat orange band.
 Home photos (`web/src/assets/home`) are from
 Wikimedia Commons; their licences require the credits in the page footer
 (and the GFDL text, `web/public/licences/`). Check a licence before adding one.

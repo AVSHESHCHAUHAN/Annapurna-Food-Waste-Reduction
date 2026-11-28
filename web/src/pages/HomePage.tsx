@@ -63,10 +63,7 @@ export function HomePage() {
   return (
     <div className="pb-40 lg:pb-28">
       {/* 1. One message, and the food it is about */}
-      <section className="relative isolate overflow-hidden bg-hero text-on-hero">
-        {/* Soft light behind the words and the photo: decoration only. */}
-        <span aria-hidden="true" className="absolute -top-40 -left-32 -z-10 size-[28rem] rounded-full bg-hero-accent/10 blur-3xl" />
-        <span aria-hidden="true" className="absolute -right-24 bottom-0 -z-10 size-[24rem] rounded-full bg-on-hero/10 blur-3xl" />
+      <section className="blend relative isolate overflow-hidden text-on-hero">
         <div className={`${container('wide')} grid items-center gap-12 pt-12 pb-28 md:grid-cols-[1.15fr_1fr] md:pt-20 md:pb-36`}>
           <div>
             <p className="inline-flex items-center gap-2 rounded-full bg-on-hero/10 px-3 py-1 text-caption font-semibold text-on-hero-muted ring-1 ring-on-hero-muted/30">
@@ -187,8 +184,7 @@ export function HomePage() {
       {/* 6. One invitation */}
       {!signedIn && (
         <section className={`${container('wide')} pt-16 md:pt-24`}>
-          <div className="relative isolate overflow-hidden rounded-card bg-hero p-8 text-on-hero shadow-raised md:p-12">
-            <span aria-hidden="true" className="absolute -top-24 -right-16 -z-10 size-80 rounded-full bg-hero-accent/15 blur-3xl" />
+          <div className="blend relative isolate overflow-hidden rounded-card p-8 text-on-hero shadow-raised md:p-12">
             <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
               <div className="max-w-xl">
                 <h2 className="text-h1 font-extrabold tracking-tight">{t('home.ctaTitle')}</h2>
