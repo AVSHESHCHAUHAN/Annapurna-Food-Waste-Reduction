@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { FOOD_TAGS, type FoodTag, type Offer } from '../../lib/food';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useAuth } from '../../auth/context';
@@ -38,6 +39,9 @@ export function PostPage() {
   const [quantity, setQuantity] = useState('');
   const [foodType, setFoodType] = useState<FoodType>('veg');
   const [allergens, setAllergens] = useState<Allergen[]>([]);
+  const [tags, setTags] = useState<FoodTag[]>([]);
+  const [offer, setOffer] = useState<'none' | Offer>('none');
+  const [offerNote, setOfferNote] = useState('');
   const [temperature, setTemperature] = useState<Temperature>('hot');
   const [packed, setPacked] = useState(true);
   const [cookedAt, setCookedAt] = useState(localInput(now - 30 * 60_000));
@@ -98,6 +102,7 @@ export function PostPage() {
       address,
       location: pickup?.point ?? null,
       checklistDone: CHECKS.every((c) => checks[c]),
+      ...(offer === 'none' ? {} : { offer, offerNote }),
     });
     setErrors(found);
     const first = (Object.keys(found) as ListingField[])[0];
@@ -114,6 +119,8 @@ export function PostPage() {
         description: description.trim() || undefined,
         foodType,
         allergens,
+        tags,
+        ...(kind === 'sale' && offer !== 'none' ? { offer, ...(offerNote.trim() ? { offerNote: offerNote.trim() } : {}) } : {}),
         temperature,
         packed,
         quantity: Number(quantity),
@@ -278,6 +285,28 @@ export function PostPage() {
           </fieldset>
 
           <fieldset>
+            <legend className="font-semibold">{t('food.made')}</legend>
+            <p className="mb-2 text-caption text-text-2">{t('post.tagsHint')}</p>
+            <div className="flex flex-wrap gap-2">
+              {FOOD_TAGS.map((tag) => (
+                <label key={tag} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-border bg-card px-3 has-[:checked]:border-primary">
+                  <input
+                    type="checkbox"
+                    checked={tags.includes(tag)}
+                    onChange={(e) => {
+                      // "No oil" and "Low oil" can't both be true: choosing one clears the other.
+                      const other = tag === 'no_oil' ? 'low_oil' : tag === 'low_oil' ? 'no_oil' : null;
+                      setTags(e.target.checked ? [...tags.filter((x) => x !== other), tag] : tags.filter((x) => x !== tag));
+                    }}
+                    className="size-4 accent-primary"
+                  />
+                  <span className="text-caption font-semibold">{t(`food.tags.${tag}`)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
             <legend className="mb-2 font-semibold">{t('post.temperatureLabel')}</legend>
             <div className="grid grid-cols-3 gap-2">
               {(['hot', 'chilled', 'room'] as const).map((x) => (
@@ -309,6 +338,21 @@ export function PostPage() {
             <h2 id="post-price-title" className="text-title font-bold">
               {t('post.sections.price')}
             </h2>
+            <fieldset>
+              <legend className="mb-2 font-semibold">{t('post.offerLabel')}</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {(['none', 'bogo', 'combo'] as const).map((o) => (
+                  <label key={o} className={segment}>
+                    <input type="radio" name="offer" checked={offer === o} onChange={() => setOffer(o)} className="size-5 accent-primary" />
+                    <span className="text-caption leading-tight font-bold">{o === 'none' ? t('post.offerNone') : t(`food.offers.${o}`)}</span>
+                  </label>
+                ))}
+              </div>
+              {offer !== 'none' && <p className="mt-2 text-caption text-text-2">{t(`post.offerHint.${offer}`)}</p>}
+            </fieldset>
+            {offer === 'combo' && (
+              <Field id="post-offerNote" label={t('post.offerNoteLabel')} hint={t('post.offerNoteHint')} value={offerNote} onChange={(e) => setOfferNote(e.target.value)} error={fieldError('offerNote')} maxLength={60} />
+            )}
             <Field id="post-originalPrice" label={t('post.originalPriceLabel')} inputMode="numeric" value={originalPrice} onChange={(e) => setOriginalPrice(e.target.value.replace(/\D/g, ''))} error={fieldError('originalPrice')} />
             <Field id="post-price" label={t('post.priceLabel')} hint={t('post.priceHint')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} error={fieldError('price')} />
             {total > 0 && <p className="rounded-control bg-primary-soft p-3 text-caption font-semibold text-primary-ink">{t('post.feePreview', { fee: rupees(split.fee), payout: rupees(split.payout) })}</p>}

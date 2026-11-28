@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { FormAlert } from '../../components/Field';
-import { SearchIcon } from '../../components/icons';
+import { ChevronDownIcon, SearchIcon, SlidersIcon } from '../../components/icons';
+import { FOOD_TAGS, superOffers, type FoodTag } from '../../lib/food';
 import { ListingCard, usePosition, type Loadable } from '../../components/market';
 import { Page } from '../../components/Page';
 import { buttonClass } from '../../components/ui';
@@ -29,6 +30,8 @@ export function DiscoverPage() {
   const [vegOnly, setVegOnly] = useState(false);
   const [sort, setSort] = useState<Sort>('nearest');
   const [query, setQuery] = useState('');
+  const [chosenTags, setChosenTags] = useState<FoodTag[]>([]);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [load, setLoad] = useState<Loadable<NearbyListing[]>>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState<'food' | 'places'>(() => (new URLSearchParams(window.location.search).get('tab') === 'places' ? 'places' : 'food'));
@@ -60,6 +63,7 @@ export function DiscoverPage() {
       ? load.data
           .filter((l) => (isBuyer ? l.kind === 'sale' : show === 'all' || l.kind === show))
           .filter((l) => !vegOnly || l.foodType === 'veg')
+          .filter((l) => chosenTags.every((tag) => l.tags?.includes(tag)))
           .filter((l) => matches(l, q))
           .sort((a, b) =>
             sort === 'endingSoon'
@@ -71,8 +75,10 @@ export function DiscoverPage() {
       : [];
   const nothingNear = load.state === 'ready' && roleKnown && load.data.length === 0;
 
-  const chip = (active: boolean) =>
-    `inline-flex min-h-11 shrink-0 items-center rounded-full border-2 px-4 text-caption font-bold whitespace-nowrap ${active ? 'border-primary bg-primary-soft text-primary-ink' : 'border-border bg-card text-text'}`;
+  // How many filters differ from the defaults (nearest first, everything, veg and non-veg).
+  const changed = (sort !== 'nearest' ? 1 : 0) + (show !== 'all' ? 1 : 0) + (vegOnly ? 1 : 0) + chosenTags.length;
+  const smallChip = (active: boolean) =>
+    `inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-caption font-bold whitespace-nowrap transition-colors ${active ? 'border-primary bg-primary-soft text-primary-ink' : 'border-border bg-card text-text'}`;
 
   return (
     <Page
@@ -95,10 +101,10 @@ export function DiscoverPage() {
         ))}
       </div>
       {tab === 'places' ? (
-        <Places center={center} where={where} radius={radius} setRadius={setRadius} chip={chip} />
+        <Places center={center} where={where} radius={radius} setRadius={setRadius} />
       ) : (
         <>
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <label className="relative block">
               <span className="sr-only">{t('discover.search')}</span>
               <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-text-2" />
@@ -110,34 +116,76 @@ export function DiscoverPage() {
                 className="min-h-touch w-full rounded-full border border-border-strong bg-card py-2 pr-4 pl-12 text-text placeholder:text-text-2 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               />
             </label>
-            {/* Phones: each row of choices scrolls sideways instead of wrapping. */}
-            <div role="group" aria-label={t('discover.radius')} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-              {RADII.map((r) => (
-                <button key={r} type="button" aria-pressed={radius === r} onClick={() => setRadius(r)} className={chip(radius === r)}>
-                  {t('discover.km', { km: r })}
-                </button>
-              ))}
-            </div>
-            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-              {roleKnown &&
-                !isBuyer &&
-                (['all', 'donation', 'sale'] as const).map((s) => (
-                  <button key={s} type="button" aria-pressed={show === s} onClick={() => setShow(s)} className={chip(show === s)}>
-                    {t(`discover.show.${s}`)}
-                  </button>
-                ))}
-              <button type="button" aria-pressed={vegOnly} onClick={() => setVegOnly((v) => !v)} className={chip(vegOnly)}>
-                {t('discover.vegOnly')}
+            {/* Only distance is always in view; everything else has a sensible default and lives behind "Filters". */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <DistanceSwitch radius={radius} setRadius={setRadius} />
+              <button
+                type="button"
+                aria-expanded={filtersOpen}
+                aria-controls="discover-filters"
+                onClick={() => setFiltersOpen((o) => !o)}
+                className={`${smallChip(changed > 0)} shrink-0 gap-1.5`}
+              >
+                <SlidersIcon className="size-4" />
+                {changed ? t('food.filtersCount', { count: changed }) : t('food.filters')}
               </button>
             </div>
-            <div role="group" aria-label={t('discover.sortLabel')} className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-              <span className="shrink-0 text-caption font-semibold text-text-2">{t('discover.sortLabel')}</span>
-              {SORTS.map((s) => (
-                <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)} className={chip(sort === s)}>
-                  {t(`discover.sort.${s}`)}
-                </button>
-              ))}
-            </div>
+            {filtersOpen && (
+              <div id="discover-filters" className="card grid gap-4 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <PillSelect label={t('food.sortBy')} value={sort} onChange={(v) => setSort(v as Sort)}>
+                    {SORTS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`discover.sort.${k}`)}
+                      </option>
+                    ))}
+                  </PillSelect>
+                  {roleKnown && !isBuyer && (
+                    <PillSelect label={t('food.show')} value={show} onChange={(v) => setShow(v as Show)}>
+                      {(['all', 'donation', 'sale'] as const).map((k) => (
+                        <option key={k} value={k}>
+                          {t(`discover.show.${k}`)}
+                        </option>
+                      ))}
+                    </PillSelect>
+                  )}
+                  <button type="button" aria-pressed={vegOnly} onClick={() => setVegOnly((v) => !v)} className={smallChip(vegOnly)}>
+                    {t('discover.vegOnly')}
+                  </button>
+                </div>
+                <fieldset className="grid gap-2">
+                  <legend className="mb-1 font-semibold">{t('food.made')}</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {FOOD_TAGS.map((tag) => (
+                      <label key={tag} className={`${smallChip(chosenTags.includes(tag))} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary`}>
+                        <input
+                          type="checkbox"
+                          checked={chosenTags.includes(tag)}
+                          onChange={(e) => setChosenTags(e.target.checked ? [...chosenTags, tag] : chosenTags.filter((x) => x !== tag))}
+                          className="sr-only"
+                        />
+                        {t(`food.tags.${tag}`)}
+                      </label>
+                    ))}
+                  </div>
+                  <p className="text-caption text-text-2">{t('food.declared')}</p>
+                </fieldset>
+                {changed > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSort('nearest');
+                      setShow('all');
+                      setVegOnly(false);
+                      setChosenTags([]);
+                    }}
+                    className="justify-self-start min-h-11 text-caption font-bold text-primary-ink underline underline-offset-4"
+                  >
+                    {t('food.clearFilters')}
+                  </button>
+                )}
+              </div>
+            )}
             {isBuyer && <p className="text-caption text-text-2">{t('discover.buyerNote')}</p>}
             {user?.accountType === 'ngo' && user.verificationStatus !== 'verified' && (
               <FormAlert tone="info">
@@ -168,6 +216,25 @@ export function DiscoverPage() {
                 {nothingNear || !q ? t('discover.empty', { km: radius }) : t('discover.noMatch', { query: query.trim() })}
               </p>
             )}
+            {load.state === 'ready' && roleKnown && !q && superOffers(items).length > 0 && (
+              <section aria-labelledby="super-offers" className="mb-6">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+                  <h2 id="super-offers" className="text-h2 font-bold">
+                    {t('food.superOffers')}
+                  </h2>
+                  <p className="text-caption text-text-2">{t('food.superOffersHint')}</p>
+                </div>
+                <ul className="no-scrollbar relative -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+                  {superOffers(items)
+                    .slice(0, 8)
+                    .map((l) => (
+                      <li key={l.id} className="w-72 shrink-0 snap-start">
+                        <ListingCard listing={l} />
+                      </li>
+                    ))}
+                </ul>
+              </section>
+            )}
             {load.state === 'ready' && roleKnown && items.length > 0 && (
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((l) => (
@@ -184,19 +251,60 @@ export function DiscoverPage() {
   );
 }
 
+/** Distance as one compact switch: 3 · 5 · 8 · 11 · 14 km, all on one line even on a small phone. */
+function DistanceSwitch({ radius, setRadius }: { radius: Radius; setRadius: (r: Radius) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex min-w-0 items-center gap-1.5">
+      <div role="group" aria-label={t('discover.radius')} className="flex rounded-full bg-muted p-1">
+        {RADII.map((r) => (
+          <button
+            key={r}
+            type="button"
+            aria-pressed={radius === r}
+            aria-label={t('discover.km', { km: r })}
+            onClick={() => setRadius(r)}
+            className={`min-h-11 min-w-11 rounded-full px-2 text-caption font-bold tabular-nums transition-colors ${radius === r ? 'bg-card text-text shadow-card' : 'text-text-2'}`}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
+      <span aria-hidden="true" className="text-caption font-semibold text-text-2">
+        km
+      </span>
+    </div>
+  );
+}
+
+/** A dropdown that looks like a filter pill (the phone's own picker opens). */
+function PillSelect({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
+  return (
+    <label className="relative inline-flex shrink-0">
+      <span className="sr-only">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="min-h-11 cursor-pointer appearance-none rounded-full border border-border bg-card py-2 pr-9 pl-4 text-caption font-bold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        {children}
+      </select>
+      <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-text-2" />
+    </label>
+  );
+}
+
 /** Restaurants and other businesses nearby: search by name, area or city. */
 function Places({
   center,
   where,
   radius,
   setRadius,
-  chip,
 }: {
   center: LatLng;
   where: 'asking' | 'here' | 'fallback';
   radius: Radius;
   setRadius: (r: Radius) => void;
-  chip: (active: boolean) => string;
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
@@ -224,7 +332,7 @@ function Places({
   }, [center, radius, query, where, attempt]);
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <label className="relative block">
         <span className="sr-only">{t('business.search.placeholder')}</span>
         <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-text-2" />
@@ -237,13 +345,7 @@ function Places({
           className="min-h-touch w-full rounded-full border border-border-strong bg-card py-2 pr-4 pl-12 text-text placeholder:text-text-2 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         />
       </label>
-      <div role="group" aria-label={t('discover.radius')} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-        {RADII.map((r) => (
-          <button key={r} type="button" aria-pressed={radius === r} onClick={() => setRadius(r)} className={chip(radius === r)}>
-            {t('discover.km', { km: r })}
-          </button>
-        ))}
-      </div>
+      <DistanceSwitch radius={radius} setRadius={setRadius} />
       <div className="mt-2">
         {(load.state === 'loading' || where === 'asking') && (
           <p role="status" className="text-text-2">

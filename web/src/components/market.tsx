@@ -82,14 +82,26 @@ export function Price({ price, originalPrice }: { price: number; originalPrice?:
 export function ListingCard({ listing }: { listing: NearbyListing }) {
   const { t } = useTranslation();
   return (
-    <Link to={`/listing/${listing.id}`} className="block overflow-hidden card active:opacity-90">
-      <img src={listing.photos[0]} alt="" className="aspect-[4/3] w-full bg-muted object-cover" loading="lazy" />
+    <Link to={`/listing/${listing.id}`} className="relative block overflow-hidden card active:opacity-90">
+      <div className="relative">
+        <img src={listing.photos[0]} alt="" className="aspect-[4/3] w-full bg-muted object-cover" loading="lazy" />
+        {listing.offer && <OfferBadge offer={listing.offer} className="absolute top-3 left-3" />}
+      </div>
       <div className="grid gap-2 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <KindBadge kind={listing.kind} />
           <FreshnessBadge until={listing.availableUntil} />
         </div>
         <h3 className="text-title font-bold">{listing.title}</h3>
+        {listing.offer === 'combo' && listing.offerNote && <p className="-mt-1 truncate text-caption font-semibold text-sale">{listing.offerNote}</p>}
+        {!!listing.tags?.length && (
+          <p className="truncate text-caption text-text-2">
+            {listing.tags
+              .slice(0, 3)
+              .map((tag) => t(`food.tags.${tag}`))
+              .join(' · ')}
+          </p>
+        )}
         <p className="flex min-w-0 items-center gap-1 text-caption text-text-2">
           <span className="truncate">{listing.ownerName}</span>
           {listing.ownerVerified && (
@@ -110,6 +122,12 @@ export function ListingCard({ listing }: { listing: NearbyListing }) {
       </div>
     </Link>
   );
+}
+
+/** "1+1" or "Combo": the deal, big enough to see on a photo. */
+export function OfferBadge({ offer, className = '' }: { offer: 'bogo' | 'combo'; className?: string }) {
+  const { t } = useTranslation();
+  return <span className={`inline-flex items-center rounded-full bg-sale px-3 py-1 text-caption font-extrabold text-card shadow-card ${className}`}>{t(`food.offers.${offer}`)}</span>;
 }
 
 export function StatCard({ label, value }: { label: string; value: string | number }) {

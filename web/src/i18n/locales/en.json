@@ -488,7 +488,8 @@
       "addressShort": "Enter the full pickup address.",
       "checklistIncomplete": "Tick every item to post.",
       "locationMissing": "Set the pickup point: use your current location or paste a Google Maps link.",
-      "locationOutside": "The pickup point must be in India."
+      "locationOutside": "The pickup point must be in India.",
+      "offerNoteMissing": "Say what is in the combo."
     },
     "subtitle": "Nearby NGOs and buyers see it as soon as you post.",
     "sections": {
@@ -525,7 +526,16 @@
       "notFound": "No location found in that. Paste a Google Maps link, or coordinates like 28.4089, 77.3178.",
       "shortLink": "Short links (maps.app.goo.gl) can't be read here. Open the link, then press and hold the pin and copy the coordinates, or copy the full link from your browser.",
       "outside": "That point is not in India. Check the link, or that the numbers are not swapped."
-    }
+    },
+    "tagsHint": "Optional. Tick only what is true: buyers filter by these.",
+    "offerLabel": "Make it an offer",
+    "offerNone": "No offer",
+    "offerHint": {
+      "bogo": "1+1: the price below buys two. Original price = what two cost normally.",
+      "combo": "Combo: the price below buys the whole combo. Original price = what it costs normally."
+    },
+    "offerNoteLabel": "What is in the combo?",
+    "offerNoteHint": "e.g. \"Dal makhani + 2 roti + raita\""
   },
   "orders": {
     "title": "Your pickups",
@@ -933,5 +943,34 @@
       "loading": "Finding businesses near you…",
       "failed": "Couldn't load businesses."
     }
+  },
+  "food": {
+    "tags": {
+      "healthy": "Healthy",
+      "no_oil": "No oil",
+      "low_oil": "Low oil",
+      "no_maida": "No maida",
+      "no_cornflour": "No cornflour",
+      "jain": "Jain",
+      "no_onion_garlic": "No onion-garlic",
+      "high_protein": "High protein",
+      "sugar_free": "Sugar-free"
+    },
+    "offers": {
+      "bogo": "1+1",
+      "combo": "Combo"
+    },
+    "offerLabel": "Offer",
+    "tagsLabel": "How it's made (as declared by the business)",
+    "superOffers": "Super offers",
+    "superOffersHint": "1+1 deals, combos and 60%+ off near you",
+    "filters": "Filters",
+    "filtersCount": "Filters ({{count}})",
+    "clearFilters": "Clear",
+    "distance": "Distance",
+    "sortBy": "Sort",
+    "show": "Show",
+    "made": "How it's made",
+    "declared": "Declared by each business."
   }
 }
