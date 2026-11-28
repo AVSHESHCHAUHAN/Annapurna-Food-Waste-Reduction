@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import type { ActivityEvent, Claim, ClaimStatus, FoodItem, Listing, StoredUser } from '../../types/index.js';
+import type { ActivityEvent, BusinessProfile, Claim, ClaimStatus, FoodItem, Listing, StoredUser } from '../../types/index.js';
 import { ERASED_NAME, erasedEmail } from '../../types/index.js';
 import { kgForServings } from '../../config/impact.js';
 import { ApiError } from '../../utils/errors.js';
 import { haversineKm } from '../../utils/geo.js';
+import { publicBusiness } from '../../utils/business.js';
 import {
   DUPLICATE_OPEN_CLAIM,
   type ActivityRepository,
+  type BusinessRepository,
   type CodeRepository,
   type OneTimeCode,
   type Session,
@@ -633,8 +635,38 @@ export function createMemoryRepositories(): Repositories {
     },
   };
 
+  const profiles = new Map<string, BusinessProfile>();
+  const businessRepo: BusinessRepository = {
+    async save(userId, input, nowIso) {
+      const saved: BusinessProfile = { ...clone(input), userId, updatedAt: nowIso };
+      profiles.set(userId, saved);
+      return clone(saved);
+    },
+    async findOwn(userId) {
+      const p = profiles.get(userId);
+      return p ? clone(p) : null;
+    },
+    async findPublic(userId) {
+      const p = profiles.get(userId);
+      return p ? publicBusiness(clone(p)) : null;
+    },
+    async search(viewer, radiusKm, query, limit) {
+      const q = query.trim().toLowerCase();
+      return [...profiles.values()]
+        .filter((p) => !q || [p.name, p.area, p.city].some((x) => x.toLowerCase().includes(q)))
+        .map((p) => publicBusiness(clone(p), haversineKm(viewer, p.location)))
+        .filter((b) => (b.distanceKm as number) <= radiusKm)
+        .sort((a, b) => (a.distanceKm as number) - (b.distanceKm as number))
+        .slice(0, limit);
+    },
+    async remove(userId) {
+      profiles.delete(userId);
+    },
+  };
+
   return {
     users: userRepo,
+    businesses: businessRepo,
     codes: codeRepo,
     sessions: sessionRepo,
     food: foodRepo,

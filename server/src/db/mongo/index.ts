@@ -1,9 +1,12 @@
 import mongoose from 'mongoose';
 import { env } from '../../config/env.js';
-import { ActivityModel, ClaimModel, CodeModel, FoodModel, ListingModel, PushSubscriptionModel, SessionModel, UserModel } from './models.js';
+import { ActivityModel, BusinessProfileModel, ClaimModel, CodeModel, FoodModel, ListingModel, PushSubscriptionModel, SessionModel, UserModel } from './models.js';
+import { publicBusiness } from '../../utils/business.js';
 import {
   DUPLICATE_OPEN_CLAIM,
   type ActivityRepository,
+  type BusinessProfileInput,
+  type BusinessRepository,
   type ClaimRepository,
   type CodePurpose,
   type CodeRepository,
@@ -22,6 +25,7 @@ import {
 import type {
   AccountType,
   ActivityEvent,
+  BusinessProfile,
   Claim,
   ClaimStatus,
   Coordinates,
@@ -30,7 +34,7 @@ import type {
   NearbyListing,
   StoredUser,
 } from '../../types/index.js';
-import { ERASED_NAME, erasedEmail, LEGACY_BUYER } from '../../types/index.js';
+import { ERASED_NAME, erasedEmail, LEGACY_BUYER, WEEKDAYS } from '../../types/index.js';
 import { KG_PER_MEAL } from '../../config/impact.js';
 import { ApiError } from '../../utils/errors.js';
 import { defaultVerificationStatus } from '../../utils/accounts.js';
@@ -77,7 +81,7 @@ export async function connectMongo(uri: string = env.mongodbUri, dbName: string 
 }
 
 /** Every model. The server, the seed import and the checks all use this list. */
-export const ALL_MODELS = [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel, CodeModel, SessionModel, PushSubscriptionModel];
+export const ALL_MODELS = [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel, CodeModel, SessionModel, PushSubscriptionModel, BusinessProfileModel];
 
 /** The slice of a Mongoose model ensureIndexes needs, so tests can pass fakes. */
 export type Indexable = {
@@ -240,6 +244,46 @@ const toGeoPoint = (c: Coordinates) => ({
 function fromGeoPoint(value: unknown): Coordinates {
   const coords = (value as { coordinates?: unknown[] } | undefined)?.coordinates ?? [];
   return { lat: Number(coords[1]), lng: Number(coords[0]) };
+}
+
+const OPTIONAL_PROFILE_FIELDS = ['landmark', 'holidays', 'whatsapp', 'gstin', 'zomatoUrl', 'swiggyUrl'] as const;
+/** The optional fields a save leaves out, to remove from the stored profile. */
+function unsetMissing(input: BusinessProfileInput): Record<string, 1> {
+  return Object.fromEntries(OPTIONAL_PROFILE_FIELDS.filter((k) => input[k] === undefined).map((k) => [k, 1]));
+}
+
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function toBusinessProfile(doc: Lean): BusinessProfile {
+  const hours = doc.hours as Record<string, { closed: boolean; open?: string; close?: string }>;
+  return compact({
+    userId: id(doc.userId),
+    name: doc.name,
+    type: doc.type,
+    cuisines: [...((doc.cuisines as string[]) ?? [])],
+    address: doc.address,
+    landmark: doc.landmark,
+    area: doc.area,
+    city: doc.city,
+    state: doc.state,
+    pin: doc.pin,
+    location: fromGeoPoint(doc.location),
+    hours: Object.fromEntries(
+      WEEKDAYS.map((d) => {
+        const h = hours?.[d];
+        return [d, h && !h.closed && h.open && h.close ? { closed: false, open: h.open, close: h.close } : { closed: true }];
+      })
+    ),
+    holidays: doc.holidays,
+    phone: doc.phone,
+    whatsapp: doc.whatsapp,
+    gstin: doc.gstin,
+    features: [...((doc.features as string[]) ?? [])],
+    payments: [...((doc.payments as string[]) ?? [])],
+    zomatoUrl: doc.zomatoUrl,
+    swiggyUrl: doc.swiggyUrl,
+    updatedAt: doc.updatedAt,
+  } as unknown as BusinessProfile);
 }
 
 function toListing(doc: Lean): Listing {
@@ -936,5 +980,49 @@ export function createMongoRepositories(): Repositories {
     },
   };
 
-  return { users, codes, sessions, food, activity, listings, claims, push, stats, kind: 'mongo' };
+  const businesses: BusinessRepository = {
+    async save(userId, input, nowIso) {
+      if (!isObjectId(userId)) throw new Error('bad user id');
+      const doc = await BusinessProfileModel.findOneAndUpdate(
+        { userId },
+        // Replaces the whole profile: a field the business cleared is cleared here too.
+        { $set: { ...input, location: toGeoPoint(input.location), userId, updatedAt: nowIso }, $unset: unsetMissing(input) },
+        { upsert: true, new: true, runValidators: true }
+      ).lean<Lean>();
+      return toBusinessProfile(doc as Lean);
+    },
+    async findOwn(userId) {
+      if (!isObjectId(userId)) return null;
+      const doc = await BusinessProfileModel.findOne({ userId }).lean<Lean>();
+      return doc ? toBusinessProfile(doc) : null;
+    },
+    async findPublic(userId) {
+      const own = await businesses.findOwn(userId);
+      return own ? publicBusiness(own) : null;
+    },
+    async search(viewer, radiusKm, query, limit) {
+      const q = query.trim();
+      const docs = await BusinessProfileModel.aggregate<Lean & { distanceM: number }>([
+        {
+          $geoNear: {
+            near: toGeoPoint(viewer),
+            key: 'location', // required on Cosmos vCore (see listings.nearby)
+            distanceField: 'distanceM',
+            maxDistance: radiusKm * 1000,
+            spherical: true,
+            // Plain text, never a pattern: whatever is typed is escaped.
+            query: q ? { $or: ['name', 'area', 'city'].map((field) => ({ [field]: { $regex: escapeRegex(q), $options: 'i' } })) } : {},
+          },
+        },
+        { $limit: limit },
+      ]);
+      return docs.map((d) => publicBusiness(toBusinessProfile(d), d.distanceM / 1000));
+    },
+    async remove(userId) {
+      if (!isObjectId(userId)) return;
+      await BusinessProfileModel.deleteOne({ userId });
+    },
+  };
+
+  return { users, businesses, codes, sessions, food, activity, listings, claims, push, stats, kind: 'mongo' };
 }

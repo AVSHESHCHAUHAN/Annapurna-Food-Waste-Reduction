@@ -1,5 +1,6 @@
 import type {
   AccountType,
+  BusinessProfile,
   ActivityEvent,
   Claim,
   ClaimStatus,
@@ -7,6 +8,7 @@ import type {
   FoodItem,
   Listing,
   NearbyListing,
+  PublicBusiness,
   StoredUser,
 } from '../types/index.js';
 
@@ -357,8 +359,29 @@ export type StatsRepository = {
   recent(sinceIso: string): Promise<{ signups: string[]; pickups: { collectedAt: string; quantity: number }[] }>;
 };
 
+/** A business's profile without the server's bookkeeping (what a save writes). */
+export type BusinessProfileInput = Omit<BusinessProfile, 'userId' | 'updatedAt'>;
+
+export type BusinessRepository = {
+  /** Writes this business's own profile (one per account). */
+  save(userId: string, input: BusinessProfileInput, nowIso: string): Promise<BusinessProfile>;
+  /** The owner's own profile, private fields included. */
+  findOwn(userId: string): Promise<BusinessProfile | null>;
+  /** Public view of one business, or null if it has no profile. Verification is the caller's to add. */
+  findPublic(userId: string): Promise<PublicBusiness | null>;
+  /**
+   * Businesses with a profile within `radiusKm`, nearest first, each with
+   * its distance (computed per call, never stored). `query` matches the name,
+   * area or city, any case, as plain text.
+   */
+  search(viewer: Coordinates, radiusKm: number, query: string, limit: number): Promise<PublicBusiness[]>;
+  /** Account deletion: the profile goes with the account. */
+  remove(userId: string): Promise<void>;
+};
+
 export type Repositories = {
   users: UserRepository;
+  businesses: BusinessRepository;
   codes: CodeRepository;
   sessions: SessionRepository;
   food: FoodRepository;
