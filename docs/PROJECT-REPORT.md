@@ -113,7 +113,7 @@ Who may do what is decided in **one permission table** (`server/src/config/permi
 | Piece | Service | Cost |
 |---|---|---|
 | API server | **Azure App Service** (Linux, Node 22), **Basic B1**, Central India, at `api.annapurna.my.id` | ≈ ₹1,251 / month |
-| Database | **Azure DocumentDB** (Cosmos DB for MongoDB vCore), free tier. Databases: `annapurna` (production), `annapurna_staging`, plus development and test ones | Free tier |
+| Database | **Azure DocumentDB** (Cosmos DB for MongoDB vCore), **Free tier** cluster `annapurna-db2` (since 28 Nov 2026). Databases: `annapurna` (production), `annapurna_staging`, plus development and test ones | Free tier |
 | Files | **Azure Blob Storage**, account `annapurnadocs`, private containers `verification-docs` and `listing-photos` | Pay per use (small) |
 | Email | **Azure Communication Services Email**, sender `DoNotReply@annapurna.my.id` | Pay per email (small) |
 | Website | **Azure Static Web Apps**, Free plan, at `app.annapurna.my.id` | Free |
@@ -210,7 +210,9 @@ Who may do what is decided in **one permission table** (`server/src/config/permi
 ## 10. Costs (monthly, after free credits)
 
 - App Service B1 is about ₹1,251.
-- Static Web Apps (two sites) and the DocumentDB free tier cost nothing.
+- Static Web Apps (two sites) and the DocumentDB Free-tier cluster cost nothing.
+- **What went wrong in November:** the first database cluster was created at tier M30 with zone-redundant high availability. It cost about ₹700 a day (₹2,463 in five days). A cluster at M30 or above cannot be scaled back down, so the data was copied to a new Free-tier cluster (`server/scripts/copy-database.mjs`) on 28 Nov 2026 and the M30 cluster was deleted.
+- A budget alert at ₹4,000 / month in Cost Management catches the next surprise within a day.
 - Storage, email and push are small and usage-based.
 - Staging adds nothing (same plan).
 - The cap is **₹4,000 / month** in total.

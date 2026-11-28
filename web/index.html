@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- Updated at runtime from the --bg token whenever the theme changes. -->
-    <meta name="theme-color" content="#F8FAF8" />
+    <meta name="theme-color" content="#FBF8F5" />
     <meta name="description" content="Annapurna — extra food, shared before it goes to waste." />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
@@ -12,14 +12,23 @@
     <title>Annapurna</title>
     <script>
       // Set the theme before the first paint so dark mode never flashes
-      // white. Same rule as src/theme/theme.ts (resolveTheme), which takes
-      // over once the app loads. Storage can be blocked: fall back to system.
+      // white. Same rules as src/theme/theme.ts, which takes over once the
+      // app loads. Storage can be blocked: then the defaults apply.
       (function () {
-        var saved = null;
-        try { saved = window.localStorage.getItem('annapurna.theme'); } catch (e) {}
-        var themes = ['light', 'dark', 'ocean', 'saffron', 'royal', 'midnight'];
-        document.documentElement.dataset.theme = themes.indexOf(saved) >= 0 ? saved :
-          window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        var get = function (key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } };
+        var palettes = ['saffron', 'royal', 'teal', 'graphite'];
+        var modes = ['system', 'light', 'dark'];
+        var legacy = { light: 'saffron light', dark: 'saffron dark', saffron: 'saffron light', royal: 'royal light', ocean: 'graphite light', midnight: 'graphite dark' };
+        var palette = get('annapurna.palette');
+        var mode = get('annapurna.mode');
+        var old = get('annapurna.theme');
+        if (palettes.indexOf(palette) < 0 && modes.indexOf(mode) < 0 && old !== null && Object.prototype.hasOwnProperty.call(legacy, old)) {
+          palette = legacy[old].split(' ')[0];
+          mode = legacy[old].split(' ')[1];
+        }
+        if (palettes.indexOf(palette) < 0) palette = 'saffron';
+        if (modes.indexOf(mode) < 0 || mode === 'system') mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = palette + '-' + mode;
       })();
     </script>
   </head>

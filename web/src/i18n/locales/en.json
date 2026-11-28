@@ -649,15 +649,18 @@
   "settings": {
     "title": "Settings",
     "language": "Language",
-    "theme": "Theme",
-    "themes": {
-      "system": "Same as phone",
-      "light": "Light",
-      "dark": "Dark",
-      "ocean": "Ocean",
+    "colour": "Colour",
+    "mode": "Appearance",
+    "palettes": {
       "saffron": "Saffron",
       "royal": "Royal",
-      "midnight": "Midnight"
+      "teal": "Teal",
+      "graphite": "Graphite"
+    },
+    "modes": {
+      "system": "Auto",
+      "light": "Light",
+      "dark": "Dark"
     }
   },
   "thanks": {

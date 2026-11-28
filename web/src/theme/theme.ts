@@ -1,21 +1,41 @@
-/** Every theme in styles.css. Light and dark first; then the colour themes. */
-export const THEMES = ['light', 'dark', 'ocean', 'saffron', 'royal', 'midnight'] as const;
-export type ResolvedTheme = (typeof THEMES)[number];
-/** What the person chose: a theme, or 'system' to follow the phone. */
-export type ThemePreference = 'system' | ResolvedTheme;
+/**
+ * A theme is a palette in light or dark: data-theme="saffron-light", etc.
+ * The person picks the palette and the mode (or "auto": follow the phone).
+ * Keep in step with the inline script in index.html (tests/themes.test.ts).
+ */
+export const PALETTES = ['saffron', 'royal', 'teal', 'graphite'] as const;
+export type Palette = (typeof PALETTES)[number];
+export const MODES = ['system', 'light', 'dark'] as const;
+export type Mode = (typeof MODES)[number];
 
-export function isTheme(raw: string | null | undefined): raw is ResolvedTheme {
-  return (THEMES as readonly string[]).includes(raw ?? '');
+export type ResolvedTheme = `${Palette}-${'light' | 'dark'}`;
+export const THEMES: readonly ResolvedTheme[] = PALETTES.flatMap((p) => [`${p}-light`, `${p}-dark`] as const);
+
+export type ThemePreference = { palette: Palette; mode: Mode };
+export const DEFAULT_PREFERENCE: ThemePreference = { palette: 'saffron', mode: 'system' };
+
+/** Choices saved by the app before palettes (one key, six themes), carried over to the nearest new one. */
+const LEGACY: Record<string, ThemePreference> = {
+  light: { palette: 'saffron', mode: 'light' },
+  dark: { palette: 'saffron', mode: 'dark' },
+  saffron: { palette: 'saffron', mode: 'light' },
+  royal: { palette: 'royal', mode: 'light' },
+  ocean: { palette: 'graphite', mode: 'light' },
+  midnight: { palette: 'graphite', mode: 'dark' },
+};
+
+const isPalette = (raw: string | null): raw is Palette => (PALETTES as readonly string[]).includes(raw ?? '');
+const isMode = (raw: string | null): raw is Mode => (MODES as readonly string[]).includes(raw ?? '');
+
+/** What is saved on this device; anything unknown falls back to the default. */
+export function parsePreference(palette: string | null, mode: string | null, legacy: string | null): ThemePreference {
+  if (!isPalette(palette) && !isMode(mode) && legacy !== null && Object.hasOwn(LEGACY, legacy)) return LEGACY[legacy] as ThemePreference;
+  return { palette: isPalette(palette) ? palette : DEFAULT_PREFERENCE.palette, mode: isMode(mode) ? mode : DEFAULT_PREFERENCE.mode };
 }
 
-/** Anything unknown (or nothing saved, or 'system') means "follow the phone".
- *  The inline script in index.html reads it the same way (theme.test.ts). */
-export function parsePreference(raw: string | null): ThemePreference {
-  return isTheme(raw) ? raw : 'system';
-}
-
-/** Keep in step with the inline script in index.html. */
 export function resolveTheme(preference: ThemePreference, systemPrefersDark: boolean): ResolvedTheme {
-  if (preference === 'system') return systemPrefersDark ? 'dark' : 'light';
-  return preference;
+  const mode = preference.mode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : preference.mode;
+  return `${preference.palette}-${mode}`;
 }
+
+export const isDark = (theme: ResolvedTheme) => theme.endsWith('-dark');

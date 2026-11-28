@@ -28,10 +28,12 @@ const DEVICES = {
   laptop: { viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false },
 };
 const STYLES = [
-  { name: 'en-light', language: 'en', theme: 'light' },
-  { name: 'hi-dark', language: 'hi', theme: 'dark' },
-  // ALL_THEMES=1 also checks every colour theme (Settings), in English.
-  ...(process.env.ALL_THEMES ? ['ocean', 'saffron', 'royal', 'midnight'].map((theme) => ({ name: `en-${theme}`, language: 'en', theme })) : []),
+  { name: 'en-light', language: 'en', palette: 'saffron', mode: 'light' },
+  { name: 'hi-dark', language: 'hi', palette: 'saffron', mode: 'dark' },
+  // ALL_THEMES=1 also checks the other palettes, light and dark, in English.
+  ...(process.env.ALL_THEMES
+    ? ['royal', 'teal', 'graphite'].flatMap((palette) => ['light', 'dark'].map((mode) => ({ name: `en-${palette}-${mode}`, language: 'en', palette, mode })))
+    : []),
 ];
 const PDF = { name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 test') };
 // A small, valid JPEG-like PNG is enough: the app only needs a decodable image.
@@ -238,9 +240,10 @@ function auditScreen() {
       const { ctx, page, extra } = session;
       const pages = typeof PAGES[role] === 'function' ? PAGES[role](extra) : PAGES[role];
       for (const style of STYLES) {
-        await page.evaluate(({ language, theme }) => {
+        await page.evaluate(({ language, palette, mode }) => {
           localStorage.setItem('annapurna.language', language);
-          localStorage.setItem('annapurna.theme', theme);
+          localStorage.setItem('annapurna.palette', palette);
+          localStorage.setItem('annapurna.mode', mode);
         }, style);
         for (const url of pages) {
           const where = `${role}/${device}/${style.name} ${url}`;
