@@ -45,6 +45,11 @@ export type Listing = {
   /** Sales only: 1+1, or a combo (what is in it: offerNote). The price is per deal. */
   offer?: Offer;
   offerNote?: string;
+  /** Missing = cooked food. Packaged food and groceries come from homes (or businesses), never home-cooked. */
+  itemKind?: 'cooked' | 'packaged' | 'grocery';
+  /** Packaged food and groceries: the date printed on the pack (YYYY-MM-DD). */
+  bestBefore?: string;
+  weightKg?: number;
   status: ListingStatus;
   createdAt: string;
 };
@@ -58,6 +63,8 @@ export type Claim = {
   listingId: string;
   listingTitle: string;
   kind: ListingKind;
+  /** 'items' for packaged food and groceries; servings otherwise. */
+  unit?: string;
   photo?: string;
   claimantId: string;
   claimantName: string;
@@ -92,6 +99,8 @@ export type MarketApi = {
   listing(id: string, center: LatLng): Promise<NearbyListing>;
   mine(): Promise<Listing[]>;
   create(input: NewListing): Promise<Listing>;
+  /** A household gives sealed packaged food or dry groceries to NGOs (free, never home-cooked). */
+  donateFromHome(input: HomeDonation): Promise<Listing>;
   cancelListing(id: string): Promise<Listing>;
   claim(listingId: string, quantity: number): Promise<Claim>;
   myClaims(): Promise<Claim[]>;
@@ -101,7 +110,31 @@ export type MarketApi = {
   cancelClaim(claimId: string): Promise<Claim>;
 };
 
+export type HomeDonation = {
+  itemKind: 'packaged' | 'grocery';
+  title: string;
+  description?: string;
+  foodType: FoodType;
+  quantity: number;
+  weightKg: number;
+  bestBefore: string;
+  pickupUntil: string;
+  sealed: boolean;
+  area: string;
+  address: string;
+  location: LatLng;
+  /** Data URIs from the camera; uploaded first (rule 11). */
+  photos: string[];
+};
+
 const auth = async () => ({ token: await requireToken() });
+
+/** Rule 11: photos are uploaded first; a listing stores their URLs. */
+async function uploadPhotos(photos: string[], token: string): Promise<string[]> {
+  const urls: string[] = [];
+  for (const p of photos) urls.push(p.startsWith('data:') ? (await request<{ url: string }>('/v1/media/photo', { body: { image: p }, token })).url : p);
+  return urls;
+}
 
 /** The server's shapes (server/src/types/index.ts). */
 export type ServerListing = Omit<Listing, 'ownerVerified' | 'foodType' | 'allergens' | 'temperature' | 'packed' | 'cookedAt' | 'pickupUntil' | 'photos' | 'status'> & {
@@ -118,6 +151,7 @@ export type ServerListing = Omit<Listing, 'ownerVerified' | 'foodType' | 'allerg
 };
 type ServerClaim = {
   id: string;
+  unit?: string;
   listingId: string;
   listingTitle: string;
   listingKind: ListingKind;
@@ -146,8 +180,8 @@ const photoUrl = (p: string) => (p.startsWith('/') ? `${ENV.API_URL}${p}` : p);
 export function fromServerListing(l: ServerListing): NearbyListing {
   return {
     ...l,
-    // Only verified businesses can post (server permission table).
-    ownerVerified: true,
+    // Businesses can post only once verified (server permission table); households have nothing to verify.
+    ownerVerified: l.ownerType === 'business',
     foodType: l.foodType ?? 'veg',
     allergens: l.allergens ?? [],
     temperature: l.temperature ?? 'room',
@@ -165,6 +199,7 @@ export function fromServerClaim(c: ServerClaim): Claim {
     listingId: c.listingId,
     listingTitle: c.listingTitle,
     kind: c.listingKind,
+    ...(c.unit ? { unit: c.unit } : {}),
     photo: c.photo ? photoUrl(c.photo) : undefined,
     claimantId: c.claimantId,
     claimantName: c.claimantName,
@@ -192,6 +227,11 @@ export const realMarket: MarketApi = {
   listing: async (id, c) =>
     fromServerListing(await request<ServerListing>(`/v1/listings/${encodeURIComponent(id)}?lat=${c.lat}&lng=${c.lng}`, { method: 'GET', ...(await auth()) })),
   mine: async () => (await request<{ items: ServerListing[] }>('/v1/listings/mine', { method: 'GET', ...(await auth()) })).items.map(fromServerListing),
+  donateFromHome: async (input) => {
+    const { token } = await auth();
+    const photos = await uploadPhotos(input.photos, token);
+    return fromServerListing(await request<ServerListing>('/v1/listings/home', { body: { ...input, photos }, token }));
+  },
   create: async (input) => {
     const { token } = await auth();
     // Rule 11: photos are uploaded first; the listing stores their URLs.

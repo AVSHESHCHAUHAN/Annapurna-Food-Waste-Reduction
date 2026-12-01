@@ -1,4 +1,5 @@
 import { BusinessPage } from './pages/business/BusinessPage';
+import { DonatePage } from './pages/market/DonatePage';
 import { BusinessProfilePage } from './pages/business/BusinessProfilePage';
 import { createBrowserRouter } from 'react-router';
 import { RootError } from './app/RootError';
@@ -43,6 +44,7 @@ export const router = createBrowserRouter([
       { path: 'b/:id', Component: BusinessPage },
       { path: 'business/profile', Component: BusinessProfilePage },
       { path: 'post', Component: PostPage },
+      { path: 'donate', Component: DonatePage },
       { path: 'orders', Component: OrdersPage },
       { path: 'dashboard', Component: DashboardPage },
       { path: 'support', Component: SupportPage },

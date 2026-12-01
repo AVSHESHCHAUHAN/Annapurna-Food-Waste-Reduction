@@ -3,7 +3,7 @@
  *   cd web && VITE_DEMO_MODE=true npm run build && npm run preview
  *   node scripts/verify-market.cjs <screenshot-dir>
  * Business posts and confirms a pickup; NGO filters by radius, claims a
- * donation and gets its QR code; pricing, support, Hindi buyer and their home, the NGO's home, the business week chart, the pickup point; compact filters, food tags and Super offers. 20 checks.
+ * donation and gets its QR code; pricing, support, Hindi buyer and their home, the NGO's home, the business week chart, the pickup point; compact filters, food tags and Super offers; a household donation handed over. 22 checks.
  */
 const { chromium } = require('playwright');
 const OUT = process.argv[2]; const BASE = 'http://localhost:8900';
@@ -123,6 +123,35 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   const buyerDonations = await hp.locator('main a[href^="/listing/"]').getByText('दान', { exact: true }).count();
   check('Buyer (Hindi) sees only sales, never a donation', buyerCards > 0 && buyerDonations === 0, `${buyerCards} listings, ${buyerDonations} donations`);
   await hp.screenshot({ path: OUT + '/p7-discover-buyer-hi-dark.png', fullPage: true });
+  // A household donates sealed packs to NGOs, then hands them over with the NGO's code.
+  const homeCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'en-IN', geolocation: { latitude: 28.4595, longitude: 77.0266 }, permissions: ['geolocation'] });
+  const d = await homeCtx.newPage(); d.on('pageerror', e => errors.push(String(e)));
+  await d.goto(BASE + '/'); await d.waitForURL('**/language'); await d.locator('main button').last().click();
+  await d.goto(BASE + '/signup'); await d.getByLabel('Your name').fill('Meena Gupta'); await d.getByLabel('Email').fill('meena@example.com'); await d.getByLabel('Password', { exact: true }).fill('longenough');
+  await d.getByRole('button', { name: 'Create account' }).click(); await d.waitForURL('**/verify'); await d.getByLabel('6-digit code').fill('123456'); await d.getByRole('button', { name: 'Confirm' }).click();
+  await d.waitForURL('**/dashboard'); await d.getByRole('link', { name: 'Donate packaged food' }).first().click(); await d.waitForURL('**/donate');
+  await d.getByRole('button', { name: 'Post donation' }).click();
+  const homeErrors = (await d.getByText('Add at least one photo.').isVisible()) && (await d.getByText('Tick every line.').isVisible()) && (await d.getByText('Set the pickup point.').isVisible());
+  await d.getByLabel('Dry groceries').check(); await d.getByLabel('What is it?').fill('Rice 5 kg and toor dal 2 kg');
+  await d.locator('#donate-photos').setInputFiles({ name: 'packs.png', mimeType: 'image/png', buffer: png });
+  await d.getByLabel('How many packs or items?').fill('2'); await d.getByLabel('Total weight (kg, roughly)').fill('7');
+  const bestBefore = new Date(Date.now() + 330 * 60_000 + 60 * 86_400_000).toISOString().slice(0, 10);
+  await d.getByLabel('Best-before date (earliest pack)').fill(bestBefore);
+  await d.getByLabel('Area').fill('Sector 29, Gurugram'); await d.getByLabel('Full pickup address').fill('House 7, Sector 29');
+  await d.getByRole('button', { name: 'Use my current location' }).click(); await d.getByText('Set from your phone', { exact: false }).waitFor();
+  for (const box of await d.locator('#donate-checklist input[type=checkbox]').all()) await box.check();
+  await d.screenshot({ path: OUT + '/h1-donate-form.png', fullPage: true });
+  await d.getByRole('button', { name: 'Post donation' }).click(); await d.waitForURL('**/dashboard?donated=1');
+  const posted = (await d.getByText('Donation posted.', { exact: false }).isVisible()) && (await d.getByText('Rice 5 kg and toor dal 2 kg', { exact: false }).waitFor({ timeout: 8000 }).then(() => true, () => false));
+  await d.screenshot({ path: OUT + '/h1b-donor-home.png', fullPage: true });
+  check('A household donates dry groceries: errors first, then posted (free, to NGOs) and listed on its home', homeErrors && posted, JSON.stringify({ homeErrors, posted }));
+  // The simulated NGO reserves after 15 s; the donor confirms with its code on Pickups.
+  await d.waitForTimeout(16_000); await d.goto(BASE + '/orders'); await d.getByRole('heading', { name: 'Pickups of your donations' }).waitFor({ timeout: 8000 });
+  const homeHint = await d.getByText('Test mode: their code is').innerText(); const homeCode = homeHint.match(/(\d{4})/)[1];
+  await d.locator('input[inputmode=numeric]').first().fill(homeCode); await d.getByRole('button', { name: 'Confirm handover' }).click();
+  const handed = await d.getByText('Handed over').waitFor({ timeout: 8000 }).then(() => true, () => false);
+  await d.screenshot({ path: OUT + '/h2-donor-pickups.png', fullPage: true });
+  check('The donor confirms the NGO\'s pickup with the code, on Pickups', handed);
   check('No script errors', errors.length === 0, errors.join(' | '));
   await browser.close();
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.n}${r.ok ? '' : '\n      ' + r.d.slice(0, 600)}`);

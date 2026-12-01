@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText } from '../../auth/useSubmit';
 import { FormAlert } from '../../components/Field';
-import { Badge, FoodMark, FreshnessBadge, KindBadge, Price, Stepper, usePosition, useTimeLeft, type Loadable } from '../../components/market';
+import { Badge, BestBefore, FoodMark, FreshnessBadge, isPacks, KindBadge, Price, Stepper, useLeftLabel, usePosition, useTimeLeft, type Loadable } from '../../components/market';
 import { Page } from '../../components/Page';
 import { buttonClass } from '../../components/ui';
 import { rupees } from '../../lib/fees';
@@ -14,6 +14,7 @@ import { AuthError } from '../../services/api/types';
 export function ListingPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
+  const leftLabel = useLeftLabel();
   const navigate = useNavigate();
   const { status, user } = useAuth();
   const { center, state: where } = usePosition();
@@ -92,14 +93,20 @@ export function ListingPage() {
         <div className="grid gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <KindBadge kind={listing.kind} />
-            <FreshnessBadge until={listing.availableUntil} />
+            {listing.ownerType === 'buyer' && <Badge tone="primary">{t('donate.fromHome')}</Badge>}
+            {isPacks(listing) && listing.bestBefore ? <BestBefore date={listing.bestBefore} /> : <FreshnessBadge until={listing.availableUntil} />}
             <FoodMark type={listing.foodType} />
           </div>
           <h1 className="text-h1 font-extrabold">{listing.title}</h1>
           <p className="text-text-2">
-            <Link to={`/b/${listing.ownerId}`} className="font-semibold text-text underline-offset-4 hover:underline">
-              {listing.ownerName}
-            </Link>
+            {/* A business has a page; a household does not (and shows its first name only). */}
+            {listing.ownerType === 'business' ? (
+              <Link to={`/b/${listing.ownerId}`} className="font-semibold text-text underline-offset-4 hover:underline">
+                {listing.ownerName}
+              </Link>
+            ) : (
+              <span className="font-semibold text-text">{listing.ownerName}</span>
+            )}
             {listing.ownerVerified && (
               <>
                 {' '}
@@ -113,7 +120,7 @@ export function ListingPage() {
           <dl className="grid grid-cols-2 gap-3 card p-4">
             <div>
               <dt className="text-caption text-text-2">{t('listing.left')}</dt>
-              <dd className="font-semibold">{t('market.servingsLeft', { count: listing.remainingQuantity })}</dd>
+              <dd className="font-semibold">{leftLabel(listing)}</dd>
             </div>
             <div>
               <dt className="text-caption text-text-2">{t('listing.pickupBy')}</dt>
@@ -125,14 +132,23 @@ export function ListingPage() {
                 {listing.area} · {t('market.kmAway', { km: listing.distanceKm.toFixed(1) })}
               </dd>
             </div>
-            <div>
-              <dt className="text-caption text-text-2">{t('listing.packing')}</dt>
-              <dd className="font-semibold">{listing.packed ? t('listing.packed') : t('listing.bringContainers')}</dd>
-            </div>
-            <div>
-              <dt className="text-caption text-text-2">{t('listing.temperature')}</dt>
-              <dd className="font-semibold">{t(`post.temperature.${listing.temperature}`)}</dd>
-            </div>
+            {isPacks(listing) ? (
+              <div>
+                <dt className="text-caption text-text-2">{t('donate.kindLabel')}</dt>
+                <dd className="font-semibold">{t(`donate.kinds.${listing.itemKind as 'packaged' | 'grocery'}`)}</dd>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <dt className="text-caption text-text-2">{t('listing.packing')}</dt>
+                  <dd className="font-semibold">{listing.packed ? t('listing.packed') : t('listing.bringContainers')}</dd>
+                </div>
+                <div>
+                  <dt className="text-caption text-text-2">{t('listing.temperature')}</dt>
+                  <dd className="font-semibold">{t(`post.temperature.${listing.temperature}`)}</dd>
+                </div>
+              </>
+            )}
             {listing.offer && (
               <div>
                 <dt className="text-caption text-text-2">{t('food.offerLabel')}</dt>

@@ -25,6 +25,8 @@ export function OrdersPage() {
   const [attempt, setAttempt] = useState(0);
   const [, setThanked] = useState(0);
   const business = user?.accountType === 'business';
+  // A household that donated packs confirms those pickups here too (its own incoming claims).
+  const [donated, setDonated] = useState<Claim[]>([]);
 
   useEffect(() => {
     if (status !== 'signedIn') return;
@@ -32,10 +34,18 @@ export function OrdersPage() {
     (business ? marketApi.incoming() : marketApi.myClaims())
       .then((data) => alive && setLoad({ state: 'ready', data }))
       .catch(() => alive && setLoad({ state: 'failed' }));
+    if (user?.accountType === 'buyer') {
+      marketApi
+        .incoming()
+        .then((data) => alive && setDonated(data))
+        .catch(() => alive && setDonated([]));
+    }
     return () => {
       alive = false;
     };
-  }, [status, business, attempt]);
+  }, [status, business, user?.accountType, attempt]);
+
+  const replaceDonated = useCallback((next: Claim) => setDonated((list) => list.map((c) => (c.id === next.id ? { ...c, ...next } : c))), []);
 
   const replace = useCallback((next: Claim) => {
     setLoad((l) => (l.state === 'ready' ? { state: 'ready', data: l.data.map((c) => (c.id === next.id ? { ...c, ...next } : c)) } : l));
@@ -72,6 +82,18 @@ export function OrdersPage() {
             setThanked((n) => n + 1);
           }}
         />
+      )}
+      {donated.length > 0 && (
+        <section aria-labelledby="donated-title" className="mb-8">
+          <h2 id="donated-title" className="mb-3 text-h2 font-bold">
+            {t('donate.incomingTitle')}
+          </h2>
+          <div className="grid gap-4 md:grid-cols-2 md:items-start xl:grid-cols-3">
+            {donated.map((c) => (
+              <IncomingCard key={c.id} claim={c} onChange={replaceDonated} />
+            ))}
+          </div>
+        </section>
       )}
       {/* Phones: one column. Wider: cards side by side. */}
       <div className="grid gap-4 md:grid-cols-2 md:items-start xl:grid-cols-3">
@@ -156,7 +178,7 @@ function Steps({ claim }: { claim: Claim }) {
 function Summary({ claim }: { claim: Claim }) {
   const { t } = useTranslation();
   const items = [
-    { label: t('orders.summary.servings'), value: String(claim.quantity) },
+    { label: claim.unit === 'items' ? t('orders.summary.items') : t('orders.summary.servings'), value: String(claim.quantity) },
     { label: t('orders.summary.total'), value: claim.total > 0 ? rupees(claim.total) : t('market.free') },
     { label: t('orders.summary.area'), value: claim.area },
   ];

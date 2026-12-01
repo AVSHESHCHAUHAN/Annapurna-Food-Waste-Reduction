@@ -92,9 +92,10 @@ describe('photos', () => {
     assert.equal(get.headers['cross-origin-resource-policy'], 'same-site');
   });
 
-  test('only businesses upload, only real images, and names cannot be guessed into other files', async () => {
+  test('businesses and households upload (NGOs do not), only real images, and names cannot be guessed into other files', async () => {
     const t = await setup();
-    assert.equal((await t.photo(t.buyer.auth)).status, 403);
+    assert.equal((await t.photo(t.ngo.auth)).status, 403);
+    assert.equal((await t.photo(t.buyer.auth)).status, 201, 'a household photographs its packs');
     const pdf = await request(t.app).post('/v1/media/photo').set('authorization', t.biz.auth).send({ image: `data:image/png;base64,${Buffer.from('%PDF-1.4').toString('base64')}` });
     assert.equal(pdf.status, 400);
     assert.equal((await request(t.app).get('/v1/media/photos/..%2F..%2Fsecret')).status, 404);

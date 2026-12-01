@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { FormAlert } from '../../components/Field';
 import { ClockIcon, MapPinIcon, SearchIcon } from '../../components/icons';
@@ -9,7 +9,7 @@ import { Page } from '../../components/Page';
 import { buttonClass } from '../../components/ui';
 import { rupees } from '../../lib/fees';
 import { alertsApi } from '../../services/api/push';
-import { marketApi, type Claim, type NearbyListing } from '../../services/api/market';
+import { marketApi, type Claim, type Listing, type NearbyListing } from '../../services/api/market';
 import { directionsUrl, type Radius } from '../../utils/geo';
 
 /** How far the dashboard looks for deals: the widest radius anyone can choose. */
@@ -57,6 +57,20 @@ export function BuyerDashboard() {
   const [load, setLoad] = useState<Loadable<Data>>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [alertsOn, setAlertsOn] = useState<boolean | null>(null);
+  const [params] = useSearchParams();
+  // A household's own donations of packaged food (buyers only: NGOs collect, they don't post).
+  const [myDonations, setMyDonations] = useState<Listing[]>([]);
+  useEffect(() => {
+    if (ngo) return;
+    let alive = true;
+    marketApi
+      .mine()
+      .then((items) => alive && setMyDonations(items.filter((l) => l.status === 'active' && Date.parse(l.availableUntil) > Date.now())))
+      .catch(() => alive && setMyDonations([]));
+    return () => {
+      alive = false;
+    };
+  }, [ngo, attempt]);
 
   useEffect(() => {
     if (where === 'asking') return;
@@ -106,6 +120,7 @@ export function BuyerDashboard() {
   return (
     <Page width="wide" title={title} subtitle={t(ngo ? 'ngoHome.subtitle' : 'buyerHome.subtitle')}>
       <div className="grid gap-8">
+        {params.get('donated') && <FormAlert tone="info">{t('donate.posted')}</FormAlert>}
         {ngo && user?.verificationStatus !== 'verified' && (
           <FormAlert tone="info">
             {t(user?.verificationStatus === 'pending' ? 'ngoHome.beingChecked' : 'ngoHome.verifyFirst')}{' '}
@@ -146,6 +161,26 @@ export function BuyerDashboard() {
             </>
           )}
         </section>
+
+        {!ngo && (
+          <section aria-labelledby="donate-cta" className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <h2 id="donate-cta" className="text-title font-bold">
+                {t('donate.cta.title')}
+              </h2>
+              <p className="text-text-2">{t('donate.cta.body')}</p>
+              {myDonations.length > 0 && (
+                <p className="mt-2 text-caption font-semibold">
+                  {t('donate.yourDonations')}:{' '}
+                  {myDonations.map((l) => `${l.title} (${t('donate.itemsLeft', { count: l.remainingQuantity })})`).join(' · ')}
+                </p>
+              )}
+            </div>
+            <Link to="/donate" className={`${buttonClass.primary} shrink-0`}>
+              {t('donate.cta.button')}
+            </Link>
+          </section>
+        )}
 
         {waiting.length > 0 && (
           <section aria-labelledby="ready-title" className="grid gap-3">

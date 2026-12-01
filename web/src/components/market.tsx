@@ -81,6 +81,7 @@ export function Price({ price, originalPrice }: { price: number; originalPrice?:
 
 export function ListingCard({ listing }: { listing: NearbyListing }) {
   const { t } = useTranslation();
+  const leftLabel = useLeftLabel();
   return (
     <Link to={`/listing/${listing.id}`} className="relative block overflow-hidden card active:opacity-90">
       <div className="relative">
@@ -90,7 +91,8 @@ export function ListingCard({ listing }: { listing: NearbyListing }) {
       <div className="grid gap-2 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <KindBadge kind={listing.kind} />
-          <FreshnessBadge until={listing.availableUntil} />
+          {listing.ownerType === 'buyer' && <Badge tone="primary">{t('donate.fromHome')}</Badge>}
+          {isPacks(listing) && listing.bestBefore ? <BestBefore date={listing.bestBefore} /> : <FreshnessBadge until={listing.availableUntil} />}
         </div>
         <h3 className="text-title font-bold">{listing.title}</h3>
         {listing.offer === 'combo' && listing.offerNote && <p className="-mt-1 truncate text-caption font-semibold text-sale">{listing.offerNote}</p>}
@@ -116,7 +118,7 @@ export function ListingCard({ listing }: { listing: NearbyListing }) {
           <Price price={listing.price} originalPrice={listing.originalPrice} />
           <span className="flex items-center gap-3">
             <FoodMark type={listing.foodType} />
-            <span className="text-caption font-semibold">{t('market.servingsLeft', { count: listing.remainingQuantity })}</span>
+            <span className="text-caption font-semibold">{leftLabel(listing)}</span>
           </span>
         </div>
       </div>
@@ -128,6 +130,23 @@ export function ListingCard({ listing }: { listing: NearbyListing }) {
 export function OfferBadge({ offer, className = '' }: { offer: 'bogo' | 'combo'; className?: string }) {
   const { t } = useTranslation();
   return <span className={`inline-flex items-center rounded-full bg-sale px-3 py-1 text-caption font-extrabold text-card shadow-card ${className}`}>{t(`food.offers.${offer}`)}</span>;
+}
+
+/** Sealed packaged food or dry groceries (from a home or a business), not cooked food. */
+export const isPacks = (l: { itemKind?: string }) => l.itemKind === 'packaged' || l.itemKind === 'grocery';
+
+/** "12 servings left" for cooked food, "10 items left" for packs. */
+export function useLeftLabel() {
+  const { t } = useTranslation();
+  return (l: { itemKind?: string; remainingQuantity: number }) =>
+    isPacks(l) ? t('donate.itemsLeft', { count: l.remainingQuantity }) : t('market.servingsLeft', { count: l.remainingQuantity });
+}
+
+/** "Best before 20 Dec", the date as printed on the pack (a calendar date, no time zone shift). */
+export function BestBefore({ date }: { date: string }) {
+  const { t, i18n } = useTranslation();
+  const label = new Intl.DateTimeFormat(i18n.resolvedLanguage === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+  return <Badge tone="neutral">{t('donate.bestBefore', { date: label })}</Badge>;
 }
 
 export function StatCard({ label, value }: { label: string; value: string | number }) {

@@ -4,7 +4,7 @@ import { useAuth } from '../../auth/context';
 import { useErrorText, useSubmit } from '../../auth/useSubmit';
 import { useState } from 'react';
 import { FormAlert, PasswordField } from '../../components/Field';
-import { BagIcon, CheckBadgeIcon, ClockIcon, GridIcon, HeartIcon, PlusIcon, QrIcon, SearchIcon, StoreIcon } from '../../components/icons';
+import { BagIcon, CheckBadgeIcon, ClockIcon, GridIcon, HandIcon, HeartIcon, PlusIcon, QrIcon, SearchIcon, StoreIcon } from '../../components/icons';
 import { Badge } from '../../components/market';
 import { FoodAlerts } from '../../components/FoodAlerts';
 import { Preferences } from '../../components/Preferences';
@@ -147,7 +147,7 @@ export function AccountPage() {
 
 type Shortcut = {
   to: string;
-  key: 'auth.account.links.listings' | 'nav.post' | 'orders.titleBusiness' | 'business.profile.link' | 'auth.account.links.orders' | 'nav.discover' | 'auth.account.review' | 'nav.support' | 'pricing.link';
+  key: 'auth.account.links.listings' | 'nav.post' | 'orders.titleBusiness' | 'business.profile.link' | 'donate.cta.button' | 'auth.account.links.orders' | 'nav.discover' | 'auth.account.review' | 'nav.support' | 'pricing.link';
   Icon: typeof GridIcon;
 };
 /** Where each role goes most, one tap from the profile (rule 5: config). */
@@ -165,6 +165,7 @@ const SHORTCUTS: Record<AccountType, Shortcut[]> = {
   buyer: [
     { to: '/orders', key: 'auth.account.links.orders', Icon: BagIcon },
     { to: '/discover', key: 'nav.discover', Icon: SearchIcon },
+    { to: '/donate', key: 'donate.cta.button', Icon: HandIcon },
   ],
 };
 const ADMIN_SHORTCUT: Shortcut = { to: '/admin', key: 'auth.account.review', Icon: CheckBadgeIcon };

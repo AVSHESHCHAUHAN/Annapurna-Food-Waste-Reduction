@@ -2,7 +2,7 @@
  * Marketplace against a REAL server (not test data): a business posts food
  * with a photo, a buyer finds and reserves it, the business confirms the
  * handover with the buyer's code, then the thank-you and the impact it
- * adds on the home page; the business profile and the Restaurants search; a 1+1 with a food tag in Super offers. 14 checks.
+ * adds on the home page; the business profile and the Restaurants search; a 1+1 with a food tag in Super offers; a household donation. 15 checks.
  *
  *   cd server && EMAIL_PROVIDER=log DOCUMENTS_PROVIDER=memory ADMIN_EMAILS=boss@example.com \
  *     npm run dev > /tmp/annapurna-server.log 2>&1
@@ -150,6 +150,20 @@ async function signUp(page, { type, name, business, email }) {
   await impact.screenshot({ path: OUT + '/live-impact-visitor.png' });
   check('Impact: the buyer sees "You saved 0.8 kg this month"; a visitor sees 0.8 kg, 2 meals, 2 kg CO2 and a 6-month chart', mine && /0\.8 kg of food saved/.test(text) && /2 meals served/.test(text) && /2 kg of CO₂ avoided/.test(text) && (await visitor.locator('#impact-chart').count()) === 1, text);
   await visitorCtx.close();
+  // A household donates sealed groceries through the real form; the real server lists it on their home.
+  await buyer.goto(BASE + '/donate'); await buyer.getByLabel('Dry groceries').check();
+  await buyer.getByLabel('What is it?').fill('Atta 10 kg and sugar 2 kg');
+  await buyer.locator('#donate-photos').setInputFiles({ name: 'packs.png', mimeType: 'image/png', buffer: PNG });
+  await buyer.locator('img[src^="data:image/jpeg"]').first().waitFor();
+  await buyer.getByLabel('How many packs or items?').fill('2'); await buyer.getByLabel('Total weight (kg, roughly)').fill('12');
+  await buyer.getByLabel('Best-before date (earliest pack)').fill(new Date(Date.now() + 330 * 60_000 + 90 * 86_400_000).toISOString().slice(0, 10));
+  await buyer.getByLabel('Area').fill('Sector 15, Faridabad'); await buyer.getByLabel('Full pickup address').fill('House 9, Sector 15');
+  await buyer.getByRole('button', { name: 'Use my current location' }).click(); await buyer.getByText('Set from your phone', { exact: false }).waitFor();
+  for (const box of await buyer.locator('#donate-checklist input[type=checkbox]').all()) await box.check();
+  await buyer.getByRole('button', { name: 'Post donation' }).click(); await buyer.waitForURL('**/dashboard?donated=1');
+  const donationListed = await buyer.getByText('Atta 10 kg and sugar 2 kg', { exact: false }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+  await buyer.screenshot({ path: OUT + '/live-home-donation.png', fullPage: true });
+  check('A household donates sealed groceries through the real form; the real server lists it on their home', donationListed);
   check('No script errors', !biz.errors.length && !buyer.errors.length, [...biz.errors, ...buyer.errors].join(' | '));
   await browser.close();
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.n}${r.ok ? '' : '\n      ' + r.d}`);
