@@ -183,6 +183,8 @@ export type Listing = {
   bestBefore?: string;
   /** Packaged food and groceries: roughly how much the whole listing weighs, for impact. */
   weightKg?: number;
+  /** Weight and volume units: the size of one portion ("500" g). See config/units.ts. */
+  portionSize?: number;
 };
 
 /** Cooked food (businesses), or sealed packaged food and dry groceries (anyone, never home-cooked). */
@@ -212,6 +214,8 @@ export type Claim = {
   fulfilment: Fulfilment;
   quantity: number;
   unit: string;
+  /** Copied from the listing at claim time (weight and volume units). */
+  portionSize?: number;
   total: number;
   /** What it would have cost at the listing's original price (sales with one). For "you saved". */
   originalTotal?: number;

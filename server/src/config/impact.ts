@@ -13,6 +13,8 @@
  */
 export const KG_PER_MEAL = 0.4;
 export const CO2_KG_PER_KG_FOOD = 2.5;
+/** One piece (a samosa, a roti, a pastry): a rough working figure, not a sourced one. */
+export const KG_PER_PIECE = 0.1;
 
 /** Kilograms for a number of servings, to the gram. */
 export const kgForServings = (servings: number) => Math.round(servings * KG_PER_MEAL * 1000) / 1000;

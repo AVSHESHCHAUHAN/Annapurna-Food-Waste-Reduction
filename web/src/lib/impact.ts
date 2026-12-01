@@ -9,6 +9,8 @@
  */
 export const KG_PER_MEAL = 0.4;
 export const CO2_KG_PER_KG_FOOD = 2.5;
+/** One piece: a rough working figure (server/src/config/impact.ts). */
+export const KG_PER_PIECE = 0.1;
 
 const IST_MS = 330 * 60_000;
 export const round1 = (n: number) => Math.round(n * 10) / 10;

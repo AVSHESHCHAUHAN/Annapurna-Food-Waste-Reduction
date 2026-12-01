@@ -192,18 +192,17 @@ function auditScreen() {
       await page.getByText('is verified.').waitFor();
     }
     if (role === 'business') {
-      await page.goto(BASE + '/post');
-      await page.getByLabel('Sale').check();
+      await page.goto(BASE + '/post?kind=sale');
       await page.getByLabel('What food is it?').fill('Veg thali boxes');
       await page.locator('#post-photos').setInputFiles(PHOTO);
-      await page.getByLabel('How many servings?').fill('12');
-      await page.getByLabel('Original price per serving (₹)').fill('150');
-      await page.getByLabel('Your price per serving (₹)').fill('70');
+      await page.getByLabel('How many plates?').fill('12');
+      await page.getByLabel('Original price per plate (₹)').fill('150');
+      await page.getByLabel('Your price per plate (₹)').fill('70');
       await page.getByLabel('Area').fill('Sector 29, Gurugram');
       await page.getByLabel('Full pickup address').fill('Shop 12, Sector 29 market');
       await page.getByRole('button', { name: 'Use my current location' }).click(); await page.getByText('Set from your phone', { exact: false }).waitFor();
       for (const box of await page.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
-      await page.getByRole('button', { name: 'Post food' }).last().click();
+      await page.getByRole('button', { name: 'Post for sale' }).click();
       await page.waitForURL('**/dashboard?posted=1');
       await page.waitForTimeout(16_000); // the test NGO reserves it
     }
@@ -222,7 +221,7 @@ function auditScreen() {
   const ALERTS_ON = '/account?alerts=on';
   const PAGES = {
     visitor: ['/', '/language', '/signup', '/login', '/forgot', '/account', '/support', '/pricing', '/no-such-page'],
-    business: ['/dashboard', '/post', '/orders', '/account', '/get-verified', '/admin', '/', '/business/profile'],
+    business: ['/dashboard', '/post', '/post?kind=sale', '/post?kind=donation', '/orders', '/account', '/get-verified', '/admin', '/', '/business/profile'],
     ngo: (x) => ['/dashboard', '/discover', x.listing, '/orders', '/account', ALERTS_ON],
     buyer: (x) => ['/dashboard', '/discover', x.listing, '/orders', '/account', ALERTS_ON, '/discover?tab=places', '/b/test-owner-2', '/donate', '/recipes'],
   };

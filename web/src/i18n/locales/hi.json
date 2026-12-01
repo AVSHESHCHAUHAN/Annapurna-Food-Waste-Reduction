@@ -425,7 +425,9 @@
     "ngoOnly": "दान सिर्फ़ सत्यापित NGO को जाता है।",
     "wrongRole": "आपका खाता प्रकार यह नहीं कर सकता।",
     "notEnoughLeft": "अब इतना नहीं बचा है। कम सर्विंग चुनें।",
-    "alreadyClaimed": "इसके लिए आपका पिकअप पहले से है। पिकअप देखें।"
+    "alreadyClaimed": "इसके लिए आपका पिकअप पहले से है। पिकअप देखें।",
+    "reserveAmount": "{{amount}} बुक करें",
+    "claimAmount": "{{amount}} लें"
   },
   "post": {
     "title": "खाना डालें",
@@ -477,7 +479,7 @@
     "errors": {
       "titleShort": "बताएँ कौन सा खाना है।",
       "photosMissing": "कम से कम एक फ़ोटो जोड़ें।",
-      "quantityInvalid": "1 से 1000 के बीच सर्विंग लिखें।",
+      "quantityInvalid": "1 से 1000 के बीच संख्या लिखें।",
       "safeUntilPast": "यह समय निकल चुका है।",
       "safeUntilTooLate": "बना हुआ खाना ज़्यादा से ज़्यादा 24 घंटे तक दिया जा सकता है।",
       "pickupInvalid": "पिकअप का समय आगे का होना चाहिए और खाने लायक समय से पहले खत्म होना चाहिए।",
@@ -489,7 +491,9 @@
       "checklistIncomplete": "खाना डालने के लिए हर बात पर निशान लगाएँ।",
       "locationMissing": "पिकअप की जगह तय करें: अपनी अभी की जगह इस्तेमाल करें या Google Maps का लिंक चिपकाएँ।",
       "locationOutside": "पिकअप की जगह भारत में होनी चाहिए।",
-      "offerNoteMissing": "बताएँ कि कॉम्बो में क्या है।"
+      "offerNoteMissing": "बताएँ कि कॉम्बो में क्या है।",
+      "sizeInvalid": "हर पैक का आकार चुनें (जैसे 500 g या 1 L)।",
+      "cookedFuture": "पकाने का समय आगे का नहीं हो सकता।"
     },
     "subtitle": "पोस्ट करते ही आस-पास के NGO और खरीदार इसे देख लेंगे।",
     "sections": {
@@ -497,7 +501,8 @@
       "food": "खाने की जानकारी",
       "price": "कीमत",
       "time": "समय",
-      "pickup": "पिकअप की जगह"
+      "pickup": "पिकअप की जगह",
+      "amount": "कितना"
     },
     "kindHint": {
       "donation": "मुफ़्त, आस-पास के सत्यापित NGO के लिए।",
@@ -535,7 +540,34 @@
       "combo": "कॉम्बो: नीचे की कीमत में पूरा कॉम्बो मिलता है। असली कीमत = आम तौर पर इसकी कीमत।"
     },
     "offerNoteLabel": "कॉम्बो में क्या है?",
-    "offerNoteHint": "जैसे \"दाल मखनी + 2 रोटी + रायता\""
+    "offerNoteHint": "जैसे \"दाल मखनी + 2 रोटी + रायता\"",
+    "chooseSubtitle": "NGO को मुफ़्त दें, या छूट पर बेचें। दोनों के लिए अलग फ़ॉर्म है।",
+    "choose": {
+      "donation": "NGO को दान करें",
+      "donationBody": "मुफ़्त। सिर्फ़ पास के सत्यापित NGO ही ले सकते हैं।",
+      "sale": "छूट पर बेचें",
+      "saleBody": "कम से कम {{percent}}% छूट। पास का कोई भी बुक करके पिकअप पर पैसे दे सकता है।"
+    },
+    "titleDonation": "खाना दान करें",
+    "titleSale": "बचा खाना बेचें",
+    "subtitleDonation": "पास के सत्यापित NGO के लिए मुफ़्त। लगभग दो मिनट लगते हैं।",
+    "subtitleSale": "आपका दाम प्रति प्लेट, पीस या पैक है। खरीदार पिकअप पर पैसे देते हैं।",
+    "switchToSale": "बेचना है? बिक्री वाला फ़ॉर्म खोलें",
+    "switchToDonation": "मुफ़्त देना है? दान वाला फ़ॉर्म खोलें",
+    "unitLabel": "किसमें नापा जाता है?",
+    "sizeLabel": "हर पैक का आकार ({{unit}})",
+    "sizeHint": "जैसे 500 g, 1 kg, 250 ml या 1 L।",
+    "howMany": {
+      "plate": "कितनी प्लेट?",
+      "piece": "कितने पीस?",
+      "pack": "{{size}} के कितने पैक?"
+    },
+    "originalPer": "असली दाम प्रति {{per}} (₹)",
+    "pricePer": "आपका दाम प्रति {{per}} (₹)",
+    "feePreviewPer": "अन्नपूर्णा शुल्क {{fee}} प्रति {{per}}; आपको {{payout}} मिलेंगे।",
+    "allValue": "सब बिकने पर {{total}}।",
+    "submitDonation": "दान पोस्ट करें",
+    "submitSale": "बिक्री के लिए पोस्ट करें"
   },
   "orders": {
     "title": "आपके पिकअप",
@@ -573,7 +605,8 @@
       "servings": "सर्विंग",
       "total": "भुगतान",
       "area": "इलाका",
-      "items": "चीज़ें"
+      "items": "चीज़ें",
+      "quantity": "मात्रा"
     },
     "history": "पुराने पिकअप",
     "details": "पूरा देखें",
@@ -633,7 +666,8 @@
     "weekTotal_other": "{{count}} सर्विंग उठाई गईं",
     "weekEmpty": "हर दिन उठाई गई सर्विंग यहाँ दिखेंगी।",
     "weekDay_one": "{{day}}: {{count}} सर्विंग",
-    "weekDay_other": "{{day}}: {{count}} सर्विंग"
+    "weekDay_other": "{{day}}: {{count}} सर्विंग",
+    "leftOf": "{{amount}} बाकी ({{total}} में से)"
   },
   "support": {
     "title": "अन्नपूर्णा का सहयोग करें",
@@ -1200,5 +1234,63 @@
       "stars": "1 से 5 स्टार चुनें।",
       "notReserved": "यह पिकअप अब लौटाया नहीं जा सकता।"
     }
+  },
+  "units": {
+    "name": {
+      "plate": "प्लेट",
+      "piece": "पीस",
+      "g": "ग्राम (g)",
+      "kg": "किलो (kg)",
+      "ml": "मिलीलीटर (ml)",
+      "l": "लीटर (L)"
+    },
+    "short": {
+      "plate": "प्लेट",
+      "piece": "पीस",
+      "g": "g",
+      "kg": "kg",
+      "ml": "ml",
+      "l": "L"
+    },
+    "count": {
+      "serving_one": "{{count}} सर्विंग",
+      "serving_other": "{{count}} सर्विंग",
+      "plate_one": "{{count}} प्लेट",
+      "plate_other": "{{count}} प्लेट",
+      "piece_one": "{{count}} पीस",
+      "piece_other": "{{count}} पीस",
+      "item_one": "{{count}} चीज़",
+      "item_other": "{{count}} चीज़ें"
+    },
+    "packs": "{{count}} × {{size}}",
+    "left": "{{amount}} बाकी",
+    "per": {
+      "serving": "सर्विंग",
+      "plate": "प्लेट",
+      "piece": "पीस",
+      "item": "चीज़"
+    }
+  },
+  "time": {
+    "today": "आज",
+    "tomorrow": "कल",
+    "yesterday": "बीता कल",
+    "other": "दूसरा समय",
+    "day": "दिन",
+    "hour": "घंटा",
+    "minute": "मिनट",
+    "ampm": "सुबह/शाम (AM/PM)",
+    "am": "AM",
+    "pm": "PM",
+    "chosen": "चुना गया: {{time}}",
+    "justNow": "अभी",
+    "minutesAgo_one": "{{count}} मिनट पहले",
+    "minutesAgo_other": "{{count}} मिनट पहले",
+    "hoursAgo_one": "{{count}} घंटा पहले",
+    "hoursAgo_other": "{{count}} घंटे पहले",
+    "inHours_one": "{{count}} घंटे में",
+    "inHours_other": "{{count}} घंटे में",
+    "tonight11": "आज रात 11 बजे",
+    "untilSafe": "जब तक सुरक्षित है"
   }
 }

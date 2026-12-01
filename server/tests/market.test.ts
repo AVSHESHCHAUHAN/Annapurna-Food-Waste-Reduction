@@ -629,3 +629,53 @@ describe('one pickup in detail', () => {
     assert.equal((await request(t.app).get('/v1/claims/not-an-id').set('authorization', t.buyer.auth)).status, 404);
   });
 });
+
+describe('units and portion sizes', () => {
+  test('plates, pieces, and packs by weight or volume with a size; the price is per portion; impact follows the unit', async () => {
+    const t = await setup();
+    const packs = await t.post({ kind: 'sale', price: 40, originalPrice: 100, unit: 'g', portionSize: 500, quantity: 6 });
+    assert.equal(packs.status, 201, JSON.stringify(packs.body));
+    assert.equal(packs.body.unit, 'g');
+    assert.equal(packs.body.portionSize, 500);
+    const made = (await t.claim(t.buyer.auth, packs.body.id, 2)).body;
+    assert.equal(made.unit, 'g');
+    assert.equal(made.portionSize, 500);
+    assert.equal(made.total, 80, '2 portions × ₹40');
+    const done = await request(t.app).post(`/v1/claims/${made.id}/collect`).set('authorization', t.biz.auth).send({ code: made.pickupCode });
+    assert.equal(done.body.quantityKg, 1, '2 × 500 g = 1 kg');
+    const plates = await t.post({ unit: 'plate', quantity: 5 });
+    assert.equal(plates.status, 201);
+    assert.equal(plates.body.portionSize, undefined);
+    assert.equal((await t.post({ unit: 'l', portionSize: 1.5 })).status, 201, '1.5 L');
+  });
+
+  test('a size is required for weight and volume, within limits, and refused for plates and pieces; unknown units refused', async () => {
+    const t = await setup();
+    for (const bad of [
+      { unit: 'g' },
+      { unit: 'g', portionSize: 5 },
+      { unit: 'g', portionSize: 250.5 },
+      { unit: 'kg', portionSize: 51 },
+      { unit: 'kg', portionSize: 0.25 },
+      { unit: 'plate', portionSize: 2 },
+      { unit: 'tonne', portionSize: 1 },
+    ]) {
+      assert.equal((await t.post(bad)).status, 400, JSON.stringify(bad));
+    }
+    const old = await t.post();
+    assert.equal(old.body.unit, 'servings', 'a client from before units still posts servings');
+  });
+});
+
+describe('kilograms per unit (impact)', () => {
+  test('weight exact, a litre as a kilogram, a plate a meal, a piece a rough 100 g', async () => {
+    const { kgForPortions } = await import('../src/config/units.js');
+    assert.equal(kgForPortions('g', 250, 4), 1);
+    assert.equal(kgForPortions('kg', 1.5, 2), 3);
+    assert.equal(kgForPortions('ml', 500, 3), 1.5);
+    assert.equal(kgForPortions('l', 1, 2), 2);
+    assert.equal(kgForPortions('plate', undefined, 5), 2);
+    assert.equal(kgForPortions('servings', undefined, 5), 2);
+    assert.equal(kgForPortions('piece', undefined, 10), 1);
+  });
+});

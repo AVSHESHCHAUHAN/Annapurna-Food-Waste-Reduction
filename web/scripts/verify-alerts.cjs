@@ -183,19 +183,18 @@ async function devicesOf(page) {
     const bizCard = biz.locator('section', { has: biz.getByRole('heading', { name: 'Notifications' }) });
     await bizCard.getByText('My orders and pickups').waitFor({ timeout: 8000 }).catch(() => {});
     check('A business gets the Notifications card for its orders, without "Food posted near me"', (await bizCard.getByText('My orders and pickups').isVisible()) && (await bizCard.getByText('Food posted near me').count()) === 0);
-    await biz.goto(BASE + '/post');
-    await biz.getByLabel('Sale').check();
+    await biz.goto(BASE + '/post?kind=sale');
     await biz.getByLabel('What food is it?').fill('Veg thali boxes');
     await biz.locator('#post-photos').setInputFiles({ name: 'food.png', mimeType: 'image/png', buffer: PNG });
     await biz.locator('img[src^="data:image/jpeg"]').first().waitFor();
-    await biz.getByLabel('How many servings?').fill('6');
-    await biz.getByLabel('Original price per serving (₹)').fill('150');
-    await biz.getByLabel('Your price per serving (₹)').fill('70');
+    await biz.getByLabel('How many plates?').fill('6');
+    await biz.getByLabel('Original price per plate (₹)').fill('150');
+    await biz.getByLabel('Your price per plate (₹)').fill('70');
     await biz.getByLabel('Area').fill('Sector 15, Faridabad');
     await biz.getByLabel('Full pickup address').fill('Shop 4, Sector 15 market');
     await biz.getByRole('button', { name: 'Use my current location' }).click(); await biz.getByText('Set from your phone', { exact: false }).waitFor();
     for (const box of await biz.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
-    await biz.getByRole('button', { name: 'Post food' }).last().click();
+    await biz.getByRole('button', { name: 'Post for sale' }).click();
     await biz.waitForURL('**/dashboard?posted=1');
     check('The business posts as usual (alerts never hold it up)', true);
     // The server sends to the device's push service. Google's FCM answers

@@ -73,17 +73,17 @@ async function signUp(page, { type, name, business, email }) {
   const profileSaved = await biz.getByText('Saved. Your business page is up to date.').waitFor({ timeout: 8000 }).then(() => true, () => false);
   await biz.screenshot({ path: OUT + '/live-business-profile.png', fullPage: true });
   check('Business profile: a wrong GSTIN is refused at its field; the profile saves on the real server', gstinRefused && profileSaved, JSON.stringify({ gstinRefused, profileSaved }));
-  await biz.goto(BASE + '/post'); await biz.getByLabel('Sale').check();
+  await biz.goto(BASE + '/post?kind=sale');
   await biz.getByLabel('What food is it?').fill('Veg thali boxes');
   await biz.locator('#post-photos').setInputFiles({ name: 'food.png', mimeType: 'image/png', buffer: PNG });
   await biz.locator('img[src^="data:image/jpeg"]').first().waitFor();
-  await biz.getByLabel('How many servings?').fill('6');
-  await biz.getByLabel('Original price per serving (₹)').fill('150'); await biz.getByLabel('Your price per serving (₹)').fill('70');
+  await biz.getByLabel('How many plates?').fill('6');
+  await biz.getByLabel('Original price per plate (₹)').fill('150'); await biz.getByLabel('Your price per plate (₹)').fill('70');
   await biz.locator('label', { hasText: 'Healthy' }).click(); await biz.getByLabel('1+1').check();
   await biz.getByLabel('Area').fill('Sector 15, Faridabad'); await biz.getByLabel('Full pickup address').fill('Shop 4, Sector 15 market');
   await biz.getByRole('button', { name: 'Use my current location' }).click(); await biz.getByText('Set from your phone', { exact: false }).waitFor();
   for (const box of await biz.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
-  await biz.getByRole('button', { name: 'Post food' }).click(); await biz.waitForURL('**/dashboard?posted=1');
+  await biz.getByRole('button', { name: 'Post for sale' }).click(); await biz.waitForURL('**/dashboard?posted=1');
   await biz.getByText('Veg thali boxes').waitFor({ timeout: 8000 });
   const photoOk = await biz.locator('img[src*="/v1/media/photos/"]').first().evaluate((img) => img.complete && img.naturalWidth > 0).catch(() => false);
   check('Posted to the real server; the photo is served by the server', photoOk);
@@ -104,7 +104,7 @@ async function signUp(page, { type, name, business, email }) {
   await buyer.getByText('Veg thali boxes').first().click(); await buyer.waitForURL('**/listing/**');
   check('Exact address hidden before reserving', !(await buyer.getByText('Shop 4, Sector 15 market').count()));
   await buyer.getByRole('button', { name: 'More' }).click();
-  await buyer.getByRole('button', { name: /Reserve 2 servings/ }).click(); await buyer.waitForURL('**/orders?new=**');
+  await buyer.getByRole('button', { name: /Reserve 2 plates/ }).click(); await buyer.waitForURL('**/orders?new=**');
   await buyer.getByRole('link', { name: 'Get directions' }).waitFor({ timeout: 8000 });
   const code = (await buyer.locator('p.tracking-\\[0\\.3em\\]').first().innerText()).trim();
   check('Reserved: the buyer gets a code, the address and directions', /^\d{4}$/.test(code) && await buyer.getByText('Shop 4, Sector 15 market').isVisible(), code);
@@ -141,7 +141,7 @@ async function signUp(page, { type, name, business, email }) {
   check('Rating after the handover: sent once; the business page shows 4.0, 1 rating, the words and the first name only', ratedOnce && /4\.0/.test(reviewText) && /1 rating/.test(reviewText) && /Fresh and tasty thali/.test(reviewText) && /Priya/.test(reviewText) && !/Priya [A-Z]/.test(reviewText), reviewText);
   // Refusing at the counter: the buyer reserves again and refuses (too salty); the business sees why.
   await buyer.getByText('Veg thali boxes').first().click(); await buyer.waitForURL('**/listing/**');
-  await buyer.getByRole('button', { name: /Reserve 1 serving/ }).click(); await buyer.waitForURL('**/orders?new=**');
+  await buyer.getByRole('button', { name: /Reserve 1 plate/ }).click(); await buyer.waitForURL('**/orders?new=**');
   await buyer.getByRole('button', { name: 'Something wrong with the food? Refuse it' }).click();
   await buyer.getByRole('button', { name: 'Refuse the food' }).click();
   const needsReason = await buyer.getByText('Choose a reason.').isVisible();
@@ -155,7 +155,7 @@ async function signUp(page, { type, name, business, email }) {
   // The business's history: the handed-over pickup opens to its full record (never the buyer's code).
   await biz.goto(BASE + '/orders'); await biz.getByRole('heading', { name: 'History' }).waitFor({ timeout: 8000 });
   await biz.locator('section[aria-labelledby="history-title"] a', { hasText: 'Picked up' }).first().click(); await biz.waitForURL(/\/orders\/[^/?]+$/);
-  await biz.getByRole('heading', { name: 'Pickup details' }).waitFor({ timeout: 8000 });
+  await biz.getByRole('heading', { name: 'The record' }).waitFor({ timeout: 8000 });
   const bizRecord = (await biz.locator('main').innerText()).replace(/\s+/g, ' ');
   await biz.screenshot({ path: OUT + '/live-pickup-detail.png', fullPage: true });
   check('Pickup history (real server): the business opens a finished pickup: who, when picked up, total, the rating, never the code', /Collected by Priya/.test(bizRecord) && /Picked up/.test(bizRecord) && /₹140/.test(bizRecord) && /Their rating/.test(bizRecord) && !bizRecord.includes(code), bizRecord.slice(0, 400));

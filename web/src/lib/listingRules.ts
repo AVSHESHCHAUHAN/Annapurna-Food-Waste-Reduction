@@ -1,6 +1,7 @@
 import type { LatLng } from '../utils/geo';
 import { MIN_SALE_DISCOUNT } from './fees';
 import { inIndia } from './location';
+import { isSized, sizeOk, type PortionUnit } from './units';
 
 /**
  * What a listing must have before it can be posted (docs/SPEC.md §1). The
@@ -10,6 +11,8 @@ export type ListingField =
   | 'title'
   | 'photos'
   | 'quantity'
+  | 'portionSize'
+  | 'cookedAt'
   | 'availableUntil'
   | 'pickupUntil'
   | 'price'
@@ -27,6 +30,8 @@ export type ListingError =
   | 'titleShort'
   | 'photosMissing'
   | 'quantityInvalid'
+  | 'sizeInvalid'
+  | 'cookedFuture'
   | 'safeUntilPast'
   | 'safeUntilTooLate'
   | 'pickupInvalid'
@@ -44,6 +49,9 @@ export type ListingDraft = {
   title: string;
   photoCount: number;
   quantity: number;
+  /** One of PORTION_UNITS; weight and volume need a size per portion. */
+  unit?: PortionUnit;
+  portionSize?: number;
   cookedAt: string;
   availableUntil: string;
   pickupUntil: string;
@@ -68,9 +76,12 @@ export function validateListing(d: ListingDraft, now = Date.now()): ListingError
   if (d.title.trim().length < 3) errors.title = 'titleShort';
   if (d.photoCount < 1) errors.photos = 'photosMissing';
   if (!Number.isInteger(d.quantity) || d.quantity < 1 || d.quantity > 1000) errors.quantity = 'quantityInvalid';
+  if (isSized(d.unit) && !sizeOk(d.unit, d.portionSize ?? NaN)) errors.portionSize = 'sizeInvalid';
 
   const safe = Date.parse(d.availableUntil);
   const cooked = Date.parse(d.cookedAt);
+  // A few minutes of slack: "just now" is rounded to the next 5 minutes.
+  if (Number.isFinite(cooked) && cooked > now + 10 * 60_000) errors.cookedAt = 'cookedFuture';
   if (!Number.isFinite(safe) || safe <= now) errors.availableUntil = 'safeUntilPast';
   else if (Number.isFinite(cooked) && safe - cooked > MAX_HOURS_AFTER_COOKING * 3_600_000) errors.availableUntil = 'safeUntilTooLate';
 

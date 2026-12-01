@@ -1,5 +1,6 @@
 import { ENV } from '../../config/env';
-import { CO2_KG_PER_KG_FOOD, indianMonth, KG_PER_MEAL, lastSixMonths, round1 } from '../../lib/impact';
+import { CO2_KG_PER_KG_FOOD, indianMonth, lastSixMonths, round1 } from '../../lib/impact';
+import { kgForPortions } from '../../lib/units';
 import { currentSession, requireToken } from './currentSession';
 import { DEMO_MARKET_STORE } from './demoMarket';
 import { demoStore } from './demoStore';
@@ -38,7 +39,7 @@ const realImpact: ImpactApi = {
 export function createDemoImpact(now = () => new Date(), me = () => currentSession.session?.user): ImpactApi {
   const store = () => demoStore.load<{ listings: [string, Listing][]; claims: [string, Claim][] }>(DEMO_MARKET_STORE);
   const collected = () => (store()?.claims ?? []).map(([, c]) => c).filter((c) => c.status === 'collected' && c.collectedAt);
-  const kg = (claims: Claim[]) => claims.reduce((n, c) => n + c.quantity * KG_PER_MEAL, 0);
+  const kg = (claims: Claim[]) => claims.reduce((n, c) => n + kgForPortions(c.unit, c.portionSize, c.quantity), 0);
   return {
     async platform() {
       const done = collected();

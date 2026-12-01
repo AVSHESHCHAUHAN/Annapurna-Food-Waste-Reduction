@@ -200,6 +200,7 @@ const listingSchema = new Schema(
     itemKind: { type: String, enum: ITEM_KINDS },
     bestBefore: { type: String, match: /^\d{4}-\d{2}-\d{2}$/ },
     weightKg: { type: Number, min: 0 },
+    portionSize: { type: Number, min: 0 },
     temperature: { type: String, enum: ['hot', 'chilled', 'room'] },
     packed: Boolean,
     cookedAt: String,
@@ -232,6 +233,7 @@ const claimSchema = new Schema(
     fulfilment: { type: String, enum: FULFILMENTS, required: true },
     quantity: { type: Number, required: true, min: 1 },
     unit: { type: String, required: true },
+    portionSize: { type: Number, min: 0 },
     total: { type: Number, required: true, min: 0 },
     originalTotal: { type: Number, min: 0 },
     status: {

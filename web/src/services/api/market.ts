@@ -53,6 +53,10 @@ export type Listing = {
   /** Packaged food and groceries: the date printed on the pack (YYYY-MM-DD). */
   bestBefore?: string;
   weightKg?: number;
+  /** One of PORTION_UNITS (lib/units.ts); older listings say 'servings' or 'items'. */
+  unit?: string;
+  /** Weight and volume units: the size of one portion (500 → "500 g"). */
+  portionSize?: number;
   status: ListingStatus;
   createdAt: string;
 };
@@ -66,8 +70,9 @@ export type Claim = {
   listingId: string;
   listingTitle: string;
   kind: ListingKind;
-  /** 'items' for packaged food and groceries; servings otherwise. */
+  /** 'items' for packaged food and groceries; 'servings' for older cooked food; else a PORTION_UNIT. */
   unit?: string;
+  portionSize?: number;
   photo?: string;
   claimantId: string;
   claimantName: string;
@@ -168,6 +173,7 @@ export type ServerListing = Omit<Listing, 'ownerVerified' | 'foodType' | 'allerg
 type ServerClaim = {
   id: string;
   unit?: string;
+  portionSize?: number;
   listingId: string;
   listingTitle: string;
   listingKind: ListingKind;
@@ -220,6 +226,7 @@ export function fromServerClaim(c: ServerClaim): Claim {
     listingTitle: c.listingTitle,
     kind: c.listingKind,
     ...(c.unit ? { unit: c.unit } : {}),
+    ...(c.portionSize ? { portionSize: c.portionSize } : {}),
     photo: c.photo ? photoUrl(c.photo) : undefined,
     claimantId: c.claimantId,
     claimantName: c.claimantName,

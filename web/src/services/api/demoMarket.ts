@@ -124,7 +124,8 @@ export function createDemoMarket(delayMs = 250, me: () => User | undefined = () 
         listingId: current.id,
         listingTitle: current.title,
         kind: current.kind,
-        unit: current.itemKind === 'packaged' || current.itemKind === 'grocery' ? 'items' : 'servings',
+        unit: current.itemKind === 'packaged' || current.itemKind === 'grocery' ? 'items' : (current.unit ?? 'servings'),
+        ...(current.portionSize ? { portionSize: current.portionSize } : {}),
         photo: current.photos[0],
         claimantId: 'test-claimant',
         claimantName: current.kind === 'donation' ? 'Roti Bank Trust (test)' : 'Priya (test buyer)',
@@ -289,6 +290,9 @@ export function createDemoMarket(delayMs = 250, me: () => User | undefined = () 
         location: l.location,
         pickupUntil: l.pickupUntil,
         createdAt: new Date().toISOString(),
+        // Like the server: the claim keeps what one portion is.
+        unit: l.itemKind === 'packaged' || l.itemKind === 'grocery' ? 'items' : (l.unit ?? 'servings'),
+        ...(l.portionSize ? { portionSize: l.portionSize } : {}),
       };
       claims.set(id, claim);
       save();

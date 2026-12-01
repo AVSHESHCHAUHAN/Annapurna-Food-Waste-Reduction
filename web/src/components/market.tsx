@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { rupees } from '../lib/fees';
+import { isSized, sizeLabel, type SIZE_LIMITS } from '../lib/units';
 import { CheckBadgeIcon } from './icons';
 import { freshness, tickEvery, timeLeft } from '../lib/listingRules';
 import type { FoodType, ListingKind, NearbyListing } from '../services/api/market';
@@ -66,13 +67,17 @@ export function FreshnessBadge({ until }: { until: string }) {
   return <Badge tone={tone}>{t('market.safeFor', { time: left })}</Badge>;
 }
 
-export function Price({ price, originalPrice }: { price: number; originalPrice?: number }) {
+export function Price({ price, originalPrice, per }: { price: number; originalPrice?: number; per?: Portioned }) {
   const { t } = useTranslation();
+  const perLabel = usePer();
   if (price === 0) return <span className="font-bold text-donate">{t('market.free')}</span>;
   const off = originalPrice ? Math.round((1 - price / originalPrice) * 100) : 0;
   return (
     <span className="inline-flex flex-wrap items-baseline gap-2">
-      <span className="text-title font-extrabold">{rupees(price)}</span>
+      <span className="text-title font-extrabold">
+        {rupees(price)}
+        {per && <span className="text-caption font-semibold text-text-2"> / {perLabel(per)}</span>}
+      </span>
       {originalPrice ? <span className="text-caption text-text-2 line-through">{rupees(originalPrice)}</span> : null}
       {off > 0 ? <span className="text-caption font-bold text-sale">{t('market.off', { percent: off })}</span> : null}
     </span>
@@ -115,7 +120,7 @@ export function ListingCard({ listing }: { listing: NearbyListing }) {
           <span className="shrink-0">· {t('market.kmAway', { km: listing.distanceKm.toFixed(1) })}</span>
         </p>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Price price={listing.price} originalPrice={listing.originalPrice} />
+          <Price price={listing.price} originalPrice={listing.originalPrice} per={listing} />
           <span className="flex items-center gap-3">
             <FoodMark type={listing.foodType} />
             <span className="text-caption font-semibold">{leftLabel(listing)}</span>
@@ -135,11 +140,39 @@ export function OfferBadge({ offer, className = '' }: { offer: 'bogo' | 'combo';
 /** Sealed packaged food or dry groceries (from a home or a business), not cooked food. */
 export const isPacks = (l: { itemKind?: string }) => l.itemKind === 'packaged' || l.itemKind === 'grocery';
 
-/** "12 servings left" for cooked food, "10 items left" for packs. */
+/** What a listing or claim is counted in, old ones included. */
+export type Portioned = { unit?: string; portionSize?: number; itemKind?: string };
+type CountUnit = 'serving' | 'plate' | 'piece' | 'item';
+function unitOf(x: Portioned): CountUnit | keyof typeof SIZE_LIMITS {
+  if (isSized(x.unit)) return x.unit;
+  if (x.unit === 'plate' || x.unit === 'piece') return x.unit;
+  if (x.unit === 'items' || isPacks(x)) return 'item';
+  return 'serving';
+}
+
+/** "20 plates", "6 × 500 g", "3 items", "12 servings" (older listings). */
+export function useAmount() {
+  const { t } = useTranslation();
+  return (x: Portioned, count: number) => {
+    const u = unitOf(x);
+    return isSized(u) ? t('units.packs', { count, size: sizeLabel(u, x.portionSize ?? 1) }) : t(`units.count.${u}`, { count });
+  };
+}
+
+/** What one portion is, for "₹40 / plate", "₹60 / 500 g". */
+export function usePer() {
+  const { t } = useTranslation();
+  return (x: Portioned) => {
+    const u = unitOf(x);
+    return isSized(u) ? sizeLabel(u, x.portionSize ?? 1) : t(`units.per.${u}`);
+  };
+}
+
+/** "12 servings left", "4 × 500 g left". */
 export function useLeftLabel() {
   const { t } = useTranslation();
-  return (l: { itemKind?: string; remainingQuantity: number }) =>
-    isPacks(l) ? t('donate.itemsLeft', { count: l.remainingQuantity }) : t('market.servingsLeft', { count: l.remainingQuantity });
+  const amount = useAmount();
+  return (l: Portioned & { remainingQuantity: number }) => t('units.left', { amount: amount(l, l.remainingQuantity) });
 }
 
 /** "Best before 20 Dec", the date as printed on the pack (a calendar date, no time zone shift). */
