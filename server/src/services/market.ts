@@ -142,6 +142,88 @@ export async function postListing(deps: MarketDeps, user: StoredUser, input: Lis
   );
 }
 
+/** At most this many live donations per household (spam, and a fair share of NGOs' time). */
+export const HOME_LIVE_LIMIT = 5;
+/** A household's pickup window: at most this long from posting. */
+const HOME_PICKUP_DAYS = 7;
+const IST_MS = 330 * 60_000;
+
+export type HomeDonationInput = {
+  itemKind: 'packaged' | 'grocery';
+  title: string;
+  description?: string;
+  foodType: FoodType;
+  quantity: number;
+  weightKg: number;
+  bestBefore: string;
+  pickupUntil: string;
+  sealed: boolean;
+  area: string;
+  address: string;
+  location: Coordinates;
+  photos?: unknown;
+};
+
+/**
+ * A household gives sealed packaged food or dry groceries to verified NGOs:
+ * always free, never home-cooked. The printed best-before date must not have
+ * passed (India's calendar) and the pickup must end by then, within 7 days.
+ */
+export async function postHomeDonation(deps: MarketDeps, user: StoredUser, input: HomeDonationInput): Promise<Listing> {
+  refuse(user, 'post_home_donation');
+  const now = deps.now().getTime();
+  if (!input.sealed) throw ApiError.badRequest('Only sealed, unopened packs can be donated.', 'sealed');
+
+  const photos = boundedList(input.photos, 4, 'photos');
+  if (photos.length < 1 || !photos.every((p) => typeof p === 'string' && PHOTO_PATH.test(p))) {
+    throw ApiError.badRequest('Add 1 to 4 photos, uploaded first.', 'photos');
+  }
+
+  // The last moment of the best-before day, in India.
+  const bestBeforeEnd = Date.parse(`${input.bestBefore}T23:59:59.999Z`) - IST_MS;
+  if (!Number.isFinite(bestBeforeEnd) || bestBeforeEnd <= now) throw new ApiError('This is past its best-before date.', 400, 'bestBefore', 'past_best_before');
+  if (bestBeforeEnd > now + 2 * 366 * 86_400_000) throw ApiError.badRequest('Check the best-before date.', 'bestBefore');
+  const pickup = Date.parse(input.pickupUntil);
+  if (!(pickup > now) || pickup > now + HOME_PICKUP_DAYS * 86_400_000 || pickup > bestBeforeEnd) {
+    throw new ApiError('Pickup must end within 7 days, before the best-before date.', 400, 'pickupUntil', 'pickup_invalid');
+  }
+
+  const live = (await deps.repos.listings.listByOwner(user.id)).filter((l) => l.status === 'active' && Date.parse(l.availableUntil) > now);
+  if (live.length >= HOME_LIVE_LIMIT) throw new ApiError(`At most ${HOME_LIVE_LIMIT} donations at a time.`, 429, undefined, 'too_many_live');
+
+  const until = new Date(pickup).toISOString();
+  return deps.repos.listings.create(
+    // A person, not a shop: only their first name is shown on the listing.
+    { id: user.id, name: user.name.trim().split(/\s+/)[0] || user.name, accountType: user.accountType },
+    {
+      title: input.title,
+      description: input.description,
+      category: 'other',
+      quantity: input.quantity,
+      unit: 'items',
+      kind: 'donation',
+      price: 0,
+      location: input.location,
+      area: input.area,
+      fulfilment: 'pickup',
+      // The listing is offered until its pickup closes; the pack itself is good until bestBefore.
+      availableUntil: until,
+      pickupUntil: until,
+      imageUrl: photos[0] as string,
+      foodType: input.foodType,
+      allergens: [],
+      temperature: 'room',
+      packed: true,
+      cookedAt: new Date(now).toISOString(),
+      photos: photos as string[],
+      itemKind: input.itemKind,
+      bestBefore: input.bestBefore,
+      weightKg: input.weightKg,
+      pickupAddress: input.address,
+    }
+  );
+}
+
 /**
  * No-shows: cancels every open claim whose pickup deadline has passed and
  * gives its servings back. Each claim's own guarded status change goes first
@@ -235,10 +317,14 @@ export async function collect(deps: MarketDeps, owner: StoredUser, claimId: stri
   // the guarded update below still decides (right owner, right code, still open).
   const claim = await deps.repos.claims.findFor(owner.id, claimId);
   if (!claim) throw new ApiError("That code doesn't match.", 400, 'code', 'code_wrong');
+  // Packs and groceries carry their own weight (the donor's estimate); cooked food counts servings.
+  const listing = await deps.repos.listings.findById(claim.listingId);
+  const quantityKg =
+    listing?.weightKg && listing.quantity > 0 ? Math.round(((listing.weightKg * claim.quantity) / listing.quantity) * 1000) / 1000 : kgForServings(claim.quantity);
   const done = await deps.repos.claims.transition(
     claimId,
     { from: ['accepted'], ownerId: owner.id, pickupCode: code },
-    { status: 'collected', collectedAt: deps.now().toISOString(), quantityKg: kgForServings(claim.quantity) }
+    { status: 'collected', collectedAt: deps.now().toISOString(), quantityKg }
   );
   if (!done) throw new ApiError("That code doesn't match.", 400, 'code', 'code_wrong');
   return done;

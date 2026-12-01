@@ -12,7 +12,7 @@ import type { AccountType, User } from '../types/index.js';
  *  - anyone signed up as a buyer, and NGOs, may buy
  *  - admin is a flag, never an account type, never chosen at sign-up
  */
-export type Action = 'post_donation' | 'post_sale' | 'claim_donation' | 'buy_sale' | 'get_food_alerts' | 'edit_business_profile' | 'review_accounts';
+export type Action = 'post_donation' | 'post_sale' | 'post_home_donation' | 'claim_donation' | 'buy_sale' | 'get_food_alerts' | 'edit_business_profile' | 'review_accounts';
 
 export type Denial = 'not_signed_in' | 'wrong_role' | 'not_verified' | 'no_fssai' | 'not_admin';
 
@@ -23,6 +23,9 @@ type Rule =
 export const PERMISSIONS: Record<Action, Rule> = {
   post_donation: { roles: ['business'], verified: true },
   post_sale: { roles: ['business'], verified: true, fssai: true },
+  // Homes donate, never sell: sealed packaged food and dry groceries only, to verified NGOs.
+  // Nothing to verify about a household beyond its confirmed email (checked for every action).
+  post_home_donation: { roles: ['buyer'], verified: false },
   claim_donation: { roles: ['ngo'], verified: true },
   buy_sale: { roles: ['buyer', 'ngo'], verified: false },
   // Alerts about food posted nearby: the people who take food. What each

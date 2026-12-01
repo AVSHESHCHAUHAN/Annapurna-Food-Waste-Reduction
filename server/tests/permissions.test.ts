@@ -32,6 +32,7 @@ const ADMIN = person({ isAdmin: true });
 const ALLOWED: Record<Action, Subject[]> = {
   post_donation: [BUSINESS, BUSINESS_NO_FSSAI],
   post_sale: [BUSINESS],
+  post_home_donation: [BUYER, ADMIN],
   claim_donation: [NGO],
   buy_sale: [BUYER, NGO, NGO_UNVERIFIED, ADMIN],
   get_food_alerts: [BUYER, NGO, NGO_UNVERIFIED, ADMIN],

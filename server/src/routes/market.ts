@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import type { Repositories } from '../db/repositories.js';
 import { currentUser, requireAuth } from '../middleware/auth.js';
-import { cancelClaim, claimListing, collect, forOwner, postListing, RADII, withdrawListing, type MarketDeps } from '../services/market.js';
+import { cancelClaim, claimListing, collect, forOwner, postHomeDonation, postListing, RADII, withdrawListing, type MarketDeps } from '../services/market.js';
 import { ApiError } from '../utils/errors.js';
 import { haversineKm } from '../utils/geo.js';
 
@@ -44,6 +44,22 @@ const listingBody = z.object({
   tags: z.unknown(),
   offer: z.enum(['bogo', 'combo']).optional(),
   offerNote: z.string().trim().max(60).optional(),
+});
+
+const homeDonationBody = z.object({
+  itemKind: z.enum(['packaged', 'grocery']),
+  title: z.string().trim().min(3).max(80),
+  description: z.string().trim().max(300).optional(),
+  foodType: z.enum(['veg', 'egg', 'nonveg']),
+  quantity: z.number().int().min(1).max(100),
+  weightKg: z.number().min(0.1).max(100),
+  bestBefore: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter the date printed on the pack.'),
+  pickupUntil: iso,
+  sealed: z.boolean(),
+  area: z.string().trim().min(3).max(80),
+  address: z.string().trim().min(5).max(200),
+  location: z.object({ lat: z.number().min(6).max(37.5), lng: z.number().min(68).max(97.5) }, { invalid_type_error: 'Set the pickup point.' }),
+  photos: z.unknown(),
 });
 
 /**
@@ -101,6 +117,18 @@ export function listingRoutes(repos: Repositories, deps: MarketDeps): Router {
     try {
       const input = listingBody.parse(req.body);
       const listing = await postListing(deps, currentUser(req), input);
+      res.status(201).json(listing);
+      deps.onPosted?.(listing);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // A household's donation of sealed packaged food or groceries (never cooked, never for sale).
+  router.post('/home', async (req, res, next) => {
+    try {
+      const input = homeDonationBody.parse(req.body);
+      const listing = await postHomeDonation(deps, currentUser(req), input);
       res.status(201).json(listing);
       deps.onPosted?.(listing);
     } catch (err) {

@@ -176,7 +176,17 @@ export type Listing = {
   /** Sales only: a 1+1 deal, or a combo (what is in it: `offerNote`). The price is per deal. */
   offer?: Offer;
   offerNote?: string;
+  /** What kind of food. Missing means cooked (every listing before homes could donate). */
+  itemKind?: ItemKind;
+  /** Packaged food and groceries: the date printed on the pack (YYYY-MM-DD). */
+  bestBefore?: string;
+  /** Packaged food and groceries: roughly how much the whole listing weighs, for impact. */
+  weightKg?: number;
 };
+
+/** Cooked food (businesses), or sealed packaged food and dry groceries (anyone, never home-cooked). */
+export const ITEM_KINDS = ['cooked', 'packaged', 'grocery'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
 
 export const FOOD_TAGS = ['healthy', 'no_oil', 'low_oil', 'no_maida', 'no_cornflour', 'jain', 'no_onion_garlic', 'high_protein', 'sugar_free'] as const;
 export type FoodTag = (typeof FOOD_TAGS)[number];
