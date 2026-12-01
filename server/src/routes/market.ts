@@ -184,6 +184,20 @@ export function claimRoutes(repos: Repositories, deps: MarketDeps): Router {
     }
   });
 
+  // One pickup, either side. Rule 6: findFor is scoped to the signed-in person
+  // inside the repository, so a guessed id is a 404, never someone else's order.
+  // The business never sees the claimant's code (forOwner).
+  router.get('/:id', async (req, res, next) => {
+    try {
+      const me = currentUser(req).id;
+      const claim = await repos.claims.findFor(me, req.params.id);
+      if (!claim) throw ApiError.notFound('That pickup was not found.');
+      res.set('Cache-Control', 'no-store').json(claim.claimantId === me ? claim : forOwner(claim));
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.post('/:id/collect', async (req, res, next) => {
     try {
       const { code } = z.object({ code: z.string().trim().regex(/^\d{4}$/, 'Enter the 4-digit code.') }).parse(req.body);

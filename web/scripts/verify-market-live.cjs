@@ -147,10 +147,18 @@ async function signUp(page, { type, name, business, email }) {
   const needsReason = await buyer.getByText('Choose a reason.').isVisible();
   await buyer.getByLabel('Too salty').check(); await buyer.getByLabel('What was wrong? (optional)').fill('Very salty dal');
   await buyer.getByRole('button', { name: 'Refuse the food' }).click(); await buyer.getByText('You refused this food: Too salty').waitFor({ timeout: 8000 });
-  await biz.goto(BASE + '/orders'); await biz.getByText('Priya refused the food: Too salty').waitFor({ timeout: 8000 });
+  await biz.goto(BASE + '/orders'); await biz.locator('section[aria-labelledby="history-title"] a', { hasText: 'Refused' }).first().click();
+  await biz.waitForURL(/\/orders\/[^/?]+$/); await biz.getByText('Priya refused the food: Too salty').waitFor({ timeout: 8000 });
   const bizSees = await biz.getByText('“Very salty dal”').isVisible();
   await buyer.screenshot({ path: OUT + '/live-refused.png', fullPage: true });
   check('Refusing at pickup: a reason is required; the business sees the reason and the note (real server)', needsReason && bizSees, JSON.stringify({ needsReason, bizSees }));
+  // The business's history: the handed-over pickup opens to its full record (never the buyer's code).
+  await biz.goto(BASE + '/orders'); await biz.getByRole('heading', { name: 'History' }).waitFor({ timeout: 8000 });
+  await biz.locator('section[aria-labelledby="history-title"] a', { hasText: 'Picked up' }).first().click(); await biz.waitForURL(/\/orders\/[^/?]+$/);
+  await biz.getByRole('heading', { name: 'Pickup details' }).waitFor({ timeout: 8000 });
+  const bizRecord = (await biz.locator('main').innerText()).replace(/\s+/g, ' ');
+  await biz.screenshot({ path: OUT + '/live-pickup-detail.png', fullPage: true });
+  check('Pickup history (real server): the business opens a finished pickup: who, when picked up, total, the rating, never the code', /Collected by Priya/.test(bizRecord) && /Picked up/.test(bizRecord) && /₹140/.test(bizRecord) && /Their rating/.test(bizRecord) && !bizRecord.includes(code), bizRecord.slice(0, 400));
   await buyer.goto(BASE + '/support?amount=50');
   await buyer.waitForTimeout(800);
   // With no QR file and no bank details set up (this local server), the page

@@ -87,7 +87,10 @@ export type Claim = {
   location: LatLng;
   pickupUntil: string;
   createdAt: string;
+  /** Last change (for a cancelled pickup: when it was cancelled). */
+  updatedAt?: string;
   collectedAt?: string;
+  refusedAt?: string;
   /** Refused at pickup by the claimant, with why. */
   refusal?: { reason: RefusalReason; note?: string };
   /** The claimant's rating after collecting (once). */
@@ -111,6 +114,8 @@ export type MarketApi = {
   cancelListing(id: string): Promise<Listing>;
   claim(listingId: string, quantity: number): Promise<Claim>;
   myClaims(): Promise<Claim[]>;
+  /** One pickup, either side (the business never gets the code). */
+  claimById(claimId: string): Promise<Claim>;
   /** Business: claims on its own listings. */
   incoming(): Promise<Claim[]>;
   confirmPickup(claimId: string, code: string): Promise<Claim>;
@@ -178,6 +183,8 @@ type ServerClaim = {
   availableUntil: string;
   refusal?: Claim['refusal'];
   review?: Claim['review'];
+  updatedAt?: string;
+  refusedAt?: string;
   pickupUntil?: string;
   pickupAddress?: string;
   pickupLocation?: LatLng;
@@ -223,6 +230,8 @@ export function fromServerClaim(c: ServerClaim): Claim {
     originalTotal: c.originalTotal,
     status: c.status === 'collected' ? 'collected' : c.status === 'refused' ? 'refused' : c.status === 'cancelled' || c.status === 'rejected' ? 'cancelled' : 'reserved',
     ...(c.refusal ? { refusal: c.refusal } : {}),
+    ...(c.updatedAt ? { updatedAt: c.updatedAt } : {}),
+    ...(c.refusedAt ? { refusedAt: c.refusedAt } : {}),
     ...(c.review ? { review: c.review } : {}),
     pickupCode: c.pickupCode ?? '',
     area: c.area,
@@ -258,6 +267,7 @@ export const realMarket: MarketApi = {
   },
   cancelListing: async (id) => fromServerListing(await request<ServerListing>(`/v1/listings/${encodeURIComponent(id)}/cancel`, { ...(await auth()) })),
   claim: async (listingId, quantity) => fromServerClaim(await request<ServerClaim>('/v1/claims', { body: { listingId, quantity }, ...(await auth()) })),
+  claimById: async (id) => fromServerClaim(await request<ServerClaim>(`/v1/claims/${encodeURIComponent(id)}`, { method: 'GET', ...(await auth()) })),
   myClaims: async () => (await request<{ items: ServerClaim[] }>('/v1/claims/mine', { method: 'GET', ...(await auth()) })).items.map(fromServerClaim),
   incoming: async () => (await request<{ items: ServerClaim[] }>('/v1/claims/incoming', { method: 'GET', ...(await auth()) })).items.map(fromServerClaim),
   confirmPickup: async (id, code) =>

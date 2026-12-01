@@ -112,6 +112,15 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   const downNote = await n.getByText('Safety reason: the listing was taken down.').isVisible();
   await n.screenshot({ path: OUT + '/p6b-refused.png', fullPage: true });
   check('Refusing for a safety reason: warned first, then refused and the listing taken down', warned && downNote, JSON.stringify({ warned, downNote }));
+  // History: on the next visit the refused pickup is in History; one tap opens all of it.
+  await n.goto(BASE + '/orders'); await n.getByRole('heading', { name: 'History' }).waitFor({ timeout: 8000 });
+  await n.locator('section[aria-labelledby="history-title"] a').first().click(); await n.waitForURL(/\/orders\/[^/?]+$/);
+  await n.getByRole('heading', { name: 'Pickup details' }).waitFor();
+  const record = (await n.locator('section[aria-labelledby="record-title"]').innerText()).replace(/\s+/g, ' ');
+  await n.screenshot({ path: OUT + '/p6c-pickup-detail.png', fullPage: true });
+  check('Pickup history: the finished pickup is listed under History and opens a detail page with its full record', /Order number/.test(record) && /Refused/.test(record) && /Reserved/.test(record) && (await n.getByText('You refused this food: Smells off').isVisible()), record);
+  await n.goto(BASE + '/orders/no-such-pickup'); const missing = await n.getByText('This pickup was not found.', { exact: false }).waitFor({ timeout: 8000 }).then(() => true, () => false);
+  check('A pickup that is not yours (or does not exist) says so, with a way back', missing && (await n.getByRole('link', { name: '← All pickups' }).isVisible()));
   await n.goto(BASE + '/pricing'); check('Pricing page shows the fees', await n.getByText('10% of each sale (at least ₹5)', { exact: false }).isVisible());
   await n.goto(BASE + '/support'); await n.waitForTimeout(500);
   check('Support page (test site): sample QR and bank details, marked "do not pay"', await n.getByText('Sample details – do not pay').isVisible() && await n.getByRole('img', { name: 'Sample QR code (not a payment code)' }).isVisible() && await n.getByText('SAMPLE00000').isVisible());

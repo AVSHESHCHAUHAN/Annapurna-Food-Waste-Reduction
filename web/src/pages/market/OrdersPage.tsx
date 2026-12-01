@@ -4,7 +4,7 @@ import { Link, Navigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText } from '../../auth/useSubmit';
 import { Field, FormAlert } from '../../components/Field';
-import { CheckIcon, MapPinIcon, RefreshIcon } from '../../components/icons';
+import { CheckIcon, ChevronRightIcon, MapPinIcon, RefreshIcon } from '../../components/icons';
 import { ThanksDialog } from '../../components/ThanksDialog';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { needsThanks } from '../../lib/support';
@@ -49,7 +49,10 @@ export function OrdersPage() {
 
   const replaceDonated = useCallback((next: Claim) => setDonated((list) => list.map((c) => (c.id === next.id ? { ...c, ...next } : c))), []);
 
+  // A pickup changed on this screen stays where it is until the next visit (no jumping cards).
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const replace = useCallback((next: Claim) => {
+    setTouched((set) => new Set(set).add(next.id));
     setLoad((l) => (l.state === 'ready' ? { state: 'ready', data: l.data.map((c) => (c.id === next.id ? { ...c, ...next } : c)) } : l));
   }, []);
 
@@ -111,10 +114,33 @@ export function OrdersPage() {
           </div>
         )}
         {load.state === 'ready' &&
-          load.data.map((c) => (business ? <IncomingCard key={c.id} claim={c} onChange={replace} /> : <MyClaimCard key={c.id} claim={c} highlight={c.id === fresh} onChange={replace} />))}
+          load.data
+            .filter((c) => needsAction(c, business) || touched.has(c.id))
+            .map((c) => (business ? <IncomingCard key={c.id} claim={c} onChange={replace} /> : <MyClaimCard key={c.id} claim={c} highlight={c.id === fresh} onChange={replace} />))}
       </div>
+      {load.state === 'ready' && load.data.some((c) => !needsAction(c, business) && !touched.has(c.id)) && (
+        <section aria-labelledby="history-title" className="mt-8 grid gap-3">
+          <h2 id="history-title" className="text-h2 font-bold">
+            {t('orders.history')}
+          </h2>
+          <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {load.data
+              .filter((c) => !needsAction(c, business) && !touched.has(c.id))
+              .map((c) => (
+                <li key={c.id}>
+                  <HistoryRow claim={c} business={business} />
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
     </Page>
   );
+}
+
+/** Shown in full at the top: waiting to be picked up, or (for the person who collected) waiting for a rating. */
+export function needsAction(claim: Claim, business: boolean): boolean {
+  return claim.status === 'reserved' || (!business && claim.status === 'collected' && !claim.review);
 }
 
 /** Pickups already thanked for on this device (kept short). */
@@ -197,7 +223,7 @@ function Summary({ claim }: { claim: Claim }) {
   );
 }
 
-function MyClaimCard({ claim, highlight, onChange }: { claim: Claim; highlight: boolean; onChange: (c: Claim) => void }) {
+export function MyClaimCard({ claim, highlight, onChange, detail = false }: { claim: Claim; highlight: boolean; onChange: (c: Claim) => void; detail?: boolean }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const pickupLeft = useTimeLeft(claim.pickupUntil);
@@ -221,10 +247,11 @@ function MyClaimCard({ claim, highlight, onChange }: { claim: Claim; highlight: 
     <article className={`grid gap-3 rounded-card border-2 bg-card p-4 ${highlight ? 'border-primary' : 'border-border'}`}>
       <div className="flex gap-3">
         {claim.photo && <img src={claim.photo} alt="" className="size-16 shrink-0 rounded-control bg-muted object-cover" />}
-        <div className="min-w-0">
-          <h2 className="text-title font-bold">{claim.listingTitle}</h2>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-title font-bold break-words">{claim.listingTitle}</h2>
           <p className="text-caption text-text-2">{claim.ownerName}</p>
         </div>
+        {!detail && <DetailsLink id={claim.id} />}
       </div>
       <Summary claim={claim} />
       <Steps claim={claim} />
@@ -269,7 +296,7 @@ function MyClaimCard({ claim, highlight, onChange }: { claim: Claim; highlight: 
   );
 }
 
-function IncomingCard({ claim, onChange }: { claim: Claim; onChange: (c: Claim) => void }) {
+export function IncomingCard({ claim, onChange, detail = false }: { claim: Claim; onChange: (c: Claim) => void; detail?: boolean }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const [code, setCode] = useState('');
@@ -290,9 +317,12 @@ function IncomingCard({ claim, onChange }: { claim: Claim; onChange: (c: Claim) 
 
   return (
     <article className="grid gap-3 card p-4">
-      <div>
-        <h2 className="text-title font-bold">{claim.claimantName}</h2>
-        <p className="text-caption text-text-2">{claim.listingTitle}</p>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-title font-bold break-words">{claim.claimantName}</h2>
+          <p className="text-caption text-text-2">{claim.listingTitle}</p>
+        </div>
+        {!detail && <DetailsLink id={claim.id} />}
       </div>
       <Summary claim={claim} />
       <Steps claim={claim} />
@@ -462,5 +492,54 @@ function ReviewNote({ review, mine = false }: { review: NonNullable<Claim['revie
       </p>
       {review.comment && <p className="break-words">“{review.comment}”</p>}
     </div>
+  );
+}
+
+function DetailsLink({ id }: { id: string }) {
+  const { t } = useTranslation();
+  return (
+    <Link to={`/orders/${id}`} className="inline-flex min-h-touch shrink-0 items-center px-1 text-caption font-bold text-primary-ink underline underline-offset-4">
+      {t('orders.details')}
+    </Link>
+  );
+}
+
+export function StatusBadge({ claim }: { claim: Claim }) {
+  const { t } = useTranslation();
+  const map = {
+    reserved: ['primary', t('orders.status.reserved')],
+    collected: ['donate', t('orders.status.collected')],
+    cancelled: ['neutral', t('orders.status.cancelled')],
+    refused: ['urgent', t('quality.refused')],
+  } as const;
+  const [tone, label] = map[claim.status];
+  return <Badge tone={tone}>{label}</Badge>;
+}
+
+/** A finished pickup in the history: one tap opens everything about it. */
+function HistoryRow({ claim, business }: { claim: Claim; business: boolean }) {
+  const { t, i18n } = useTranslation();
+  const when = new Intl.DateTimeFormat(i18n.resolvedLanguage === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' }).format(
+    new Date(claim.collectedAt ?? claim.refusedAt ?? claim.updatedAt ?? claim.createdAt),
+  );
+  return (
+    <Link to={`/orders/${claim.id}`} className="relative flex items-center gap-3 card p-3 transition hover:bg-muted">
+      {claim.photo ? (
+        <img src={claim.photo} alt="" className="size-14 shrink-0 rounded-control bg-muted object-cover" />
+      ) : (
+        <span aria-hidden="true" className="size-14 shrink-0 rounded-control bg-muted" />
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold">{claim.listingTitle}</span>
+        <span className="block truncate text-caption text-text-2">
+          {business ? claim.claimantName : claim.ownerName} · {when} · {claim.total > 0 ? rupees(claim.total) : t('market.free')}
+        </span>
+        <span className="mt-1 flex flex-wrap items-center gap-2">
+          <StatusBadge claim={claim} />
+          {claim.review && <Stars value={claim.review.stars} size="text-caption" />}
+        </span>
+      </span>
+      <ChevronRightIcon className="size-5 shrink-0 text-text-2" />
+    </Link>
   );
 }
