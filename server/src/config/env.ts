@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { vapidPairMatches } from '../services/push/vapid.js';
+import { DEFAULT_PER_DAY, DEFAULT_PER_DAY_TOTAL } from './recipes.js';
 
 /**
  * Server configuration.
@@ -30,6 +31,15 @@ function required(name: string): string {
 
 function optional(name: string, fallback = ''): string {
   return process.env[name]?.trim() || fallback;
+}
+
+/** A whole number above zero, or the fallback when unset. A typo stops the server rather than silently lifting a limit. */
+function positiveInt(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < 1) throw new Error(`${name} must be a whole number above 0.`);
+  return value;
 }
 
 /** Development databases: `resqfood` holds the old demo data, including
@@ -225,6 +235,18 @@ export const env = {
   /** The model provider. This key must never reach the client. */
   aiProvider: optional('AI_PROVIDER', 'anthropic'),
   aiApiKey: optional('AI_API_KEY'),
+
+  /**
+   * The recipe helper (Claude). Off until ANTHROPIC_API_KEY is set in the App
+   * Service settings: never in git, never in the app, never logged.
+   * RECIPE_MODEL picks the model; the limits are per Indian calendar day.
+   */
+  recipes: {
+    apiKey: optional('ANTHROPIC_API_KEY'),
+    model: optional('RECIPE_MODEL', 'claude-opus-5-5'),
+    perDay: positiveInt('RECIPES_PER_DAY', DEFAULT_PER_DAY),
+    perDayTotal: positiveInt('RECIPES_PER_DAY_TOTAL', DEFAULT_PER_DAY_TOTAL),
+  },
 } as const;
 
 export function describeStartup(): string {
@@ -240,6 +262,7 @@ export function describeStartup(): string {
     `google   ${env.googleClientIds.length ? `${env.googleClientIds.length} client id(s)` : 'not configured'}`,
     `sms      ${env.smsApiKey ? 'configured' : 'not configured — OTP codes go to the console'}`,
     `ai       ${env.aiApiKey ? env.aiProvider : 'not configured'}`,
+    `recipes  ${env.recipes.apiKey ? `${env.recipes.model}, ${env.recipes.perDay}/person/day, ${env.recipes.perDayTotal}/day in all` : 'off (ANTHROPIC_API_KEY not set)'}`,
     `push     ${env.push ? 'on (VAPID keys set)' : 'off — no VAPID keys, so no food alerts'}`,
   ].join('\n         ');
 }

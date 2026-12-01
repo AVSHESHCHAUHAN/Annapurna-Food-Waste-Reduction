@@ -364,6 +364,24 @@ const pushSubscriptionSchema = new Schema(
 );
 pushSubscriptionSchema.index({ location: '2dsphere' });
 
+/* ------------------------------ Daily usage ------------------------------ */
+
+/**
+ * One counter per key per Indian day (recipe ideas: per person, and one for
+ * the whole server). The unique index is what makes `take` safe: when the
+ * guarded update finds no row under the limit, its upsert collides with the
+ * existing row instead of making a second one.
+ */
+const usageSchema = new Schema(
+  {
+    key: { type: String, required: true, maxlength: 100 },
+    day: { type: String, required: true, maxlength: 10 },
+    count: { type: Number, required: true, min: 0 },
+  },
+  { toJSON }
+);
+usageSchema.index({ key: 1, day: 1 }, { unique: true });
+
 /* --------------------------- Business profiles --------------------------- */
 
 /**
@@ -427,3 +445,4 @@ export const CodeModel = compile('Code', codeSchema);
 export const SessionModel = compile('Session', sessionSchema);
 export const PushSubscriptionModel = compile('PushSubscription', pushSubscriptionSchema);
 export const BusinessProfileModel = compile('BusinessProfile', businessProfileSchema);
+export const UsageModel = compile('Usage', usageSchema);

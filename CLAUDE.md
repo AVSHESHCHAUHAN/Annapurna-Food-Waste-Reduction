@@ -112,7 +112,7 @@ node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) ag
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 15 post/find/reserve/handover/thank-you/impact/business-profile/restaurant checks on a real local server
 node scripts/verify-alerts.cjs        # 16 notification checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 22 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 23 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -241,6 +241,23 @@ household (429 `too_many_live`). The listing shows the donor's **first name
 only**, "From a home", "Best before …", "items left"; no business link. The
 donor confirms the NGO's code on Pickups ("Pickups of your donations"). A
 collected pickup's `quantityKg` is the donor's weight × share taken.
+
+**Recipe ideas (2026-12-01):** `/recipes` (Account shortcut for everyone,
+card on the buyer/NGO home). A person lists what is left (cooked leftovers,
+vegetables, fruit, dairy, groceries; name, type, amount, use-by; 1–15 items,
+10 quick picks), a diet (any/veg/jain) and how many people; the server asks
+Claude (`services/recipes/claude.ts`, official SDK, `RECIPE_MODEL` default
+`claude-opus-5-5`, effort `low`, structured outputs, `fallbacks: "default"`)
+and checks the answer against a fixed shape (`cleanAnswer`). **Off until
+`ANTHROPIC_API_KEY` is set** (503 `recipes_off`; the page says "coming soon").
+Limits per Indian day, counted BEFORE the call by one guarded update each
+(`repos.usage.take`, unique (key, day)): `RECIPES_PER_DAY` per person (3,
+429 `daily_limit`) and `RECIPES_PER_DAY_TOTAL` for everyone (15, 503
+`busy_today`); a failed answer is given back to both. Items past their date
+are flagged in the app and never used in a recipe (prompt rule). Test mode
+sends nothing and shows a translated sample. Rules mirrored in
+`web/src/lib/recipes.ts` (`tests/recipe-lists.test.ts`). The legacy
+`/v1/ai/ask` (OpenAI, Expo app) is separate and unchanged.
 
 **Food alerts (2026-11-25):** Web Push for buyers and NGOs
 (`get_food_alerts`), turned on per device in the profile

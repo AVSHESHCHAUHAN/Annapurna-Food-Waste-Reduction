@@ -316,6 +316,19 @@ export type PushRepository = {
   removeForUser(userId: string): Promise<void>;
 };
 
+/**
+ * Daily counters for paid features (recipe ideas). `day` is an Indian calendar
+ * day, YYYY-MM-DD. `take` is ONE guarded update: parallel requests never get
+ * past the limit.
+ */
+export type UsageRepository = {
+  /** Counts one use if fewer than `limit` were counted today. */
+  take(key: string, day: string, limit: number): Promise<boolean>;
+  /** Gives one back (never below 0): the request failed on our side. */
+  giveBack(key: string, day: string): Promise<void>;
+  used(key: string, day: string): Promise<number>;
+};
+
 /** Counts for the admin's overview. Nothing personal: numbers only. */
 export type Overview = {
   accounts: { buyer: number; ngo: number; business: number };
@@ -390,6 +403,7 @@ export type Repositories = {
   claims: ClaimRepository;
   push: PushRepository;
   stats: StatsRepository;
+  usage: UsageRepository;
   /** What the server is actually running on, for the startup banner. */
   readonly kind: 'mongo' | 'memory';
 };

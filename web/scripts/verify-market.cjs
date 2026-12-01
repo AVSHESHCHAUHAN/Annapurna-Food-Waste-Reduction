@@ -152,6 +152,20 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   const handed = await d.getByText('Handed over').waitFor({ timeout: 8000 }).then(() => true, () => false);
   await d.screenshot({ path: OUT + '/h2-donor-pickups.png', fullPage: true });
   check('The donor confirms the NGO\'s pickup with the code, on Pickups', handed);
+  // Recipe ideas (test mode: nothing is sent; a sample shows the shape). The donor's tab is reused.
+  await d.goto(BASE + '/recipes'); await d.getByRole('heading', { name: 'Recipe ideas', level: 1 }).waitFor();
+  await d.getByRole('button', { name: 'Add to list' }).click();
+  const nameError = await d.getByText("Type the item's name.").isVisible();
+  await d.getByLabel('Item', { exact: true }).fill('Half a cabbage'); await d.getByLabel('Type').selectOption('vegetable');
+  const passed = new Date(Date.now() + 330 * 60_000 - 2 * 86_400_000).toISOString().slice(0, 10);
+  await d.getByLabel('Use by (optional)').fill(passed); await d.getByRole('button', { name: 'Add to list' }).click();
+  await d.getByRole('button', { name: '+ Leftover rice' }).click();
+  const listed = (await d.getByText('Half a cabbage', { exact: true }).isVisible()) && (await d.getByText('Date passed', { exact: true }).isVisible()) && (await d.getByText('Leftover rice', { exact: true }).isVisible());
+  for (let i = 0; i < 3; i++) { await d.getByRole('button', { name: 'Get recipe ideas' }).click(); await d.getByRole('heading', { name: 'Recipe ideas', level: 2 }).waitFor(); }
+  await d.screenshot({ path: OUT + '/r1-recipes.png', fullPage: true });
+  const sample = (await d.getByText('Test site: no AI is asked here.', { exact: false }).isVisible()) && (await d.getByText('Sample: vegetable fried rice').isVisible());
+  const limited = (await d.getByText('No recipe ideas left today.', { exact: false }).isVisible()) && (await d.getByRole('button', { name: 'Get recipe ideas' }).isDisabled());
+  check('Recipe ideas: a name is required, a passed date is flagged, quick add works, a sample answer, then the daily limit', nameError && listed && sample && limited, JSON.stringify({ nameError, listed, sample, limited }));
   check('No script errors', errors.length === 0, errors.join(' | '));
   await browser.close();
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.n}${r.ok ? '' : '\n      ' + r.d.slice(0, 600)}`);
