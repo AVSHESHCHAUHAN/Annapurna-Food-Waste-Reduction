@@ -92,9 +92,10 @@ describe('photos', () => {
     assert.equal(get.headers['cross-origin-resource-policy'], 'same-site');
   });
 
-  test('only businesses upload, only real images, and names cannot be guessed into other files', async () => {
+  test('businesses and households upload (NGOs do not), only real images, and names cannot be guessed into other files', async () => {
     const t = await setup();
-    assert.equal((await t.photo(t.buyer.auth)).status, 403);
+    assert.equal((await t.photo(t.ngo.auth)).status, 403);
+    assert.equal((await t.photo(t.buyer.auth)).status, 201, 'a household photographs its packs');
     const pdf = await request(t.app).post('/v1/media/photo').set('authorization', t.biz.auth).send({ image: `data:image/png;base64,${Buffer.from('%PDF-1.4').toString('base64')}` });
     assert.equal(pdf.status, 400);
     assert.equal((await request(t.app).get('/v1/media/photos/..%2F..%2Fsecret')).status, 404);
@@ -438,5 +439,80 @@ describe('food tags and offers', () => {
     assert.equal((await t.post({ offer: 'bogo' })).body.field, 'offer', 'not on a donation');
     assert.equal((await t.post({ ...sale, offer: 'free_lunch' })).status, 400);
     assert.equal((await t.post({ ...sale, offer: 'bogo', price: 200, originalPrice: 240 })).body.field, 'price', 'still at least 40% off');
+  });
+});
+
+describe('households donate sealed packaged food and groceries', () => {
+  const inDays = (d: number) => new Date(Date.now() + d * 86_400_000);
+  const ymd = (d: Date) => new Date(d.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+  async function donate(t: Awaited<ReturnType<typeof setup>>, auth: string, overrides: Record<string, unknown> = {}) {
+    const url = (await t.photo()).body.url;
+    return request(t.app)
+      .post('/v1/listings/home')
+      .set('authorization', auth)
+      .send({
+        itemKind: 'packaged',
+        title: 'Biscuits and juice packs',
+        foodType: 'veg',
+        quantity: 10,
+        weightKg: 2.5,
+        bestBefore: ymd(inDays(30)),
+        pickupUntil: inDays(2).toISOString(),
+        sealed: true,
+        area: 'Sector 15',
+        address: 'House 21, Sector 15',
+        location: HERE,
+        photos: [url],
+        ...overrides,
+      });
+  }
+
+  test('a person posts a free donation that only NGOs can claim; first name only; address private', async () => {
+    const t = await setup();
+    const home = await t.account('priya@example.com', 'buyer', { name: 'Priya Sharma' });
+    const res = await donate(t, home.auth);
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.kind, 'donation');
+    assert.equal(res.body.price, 0);
+    assert.equal(res.body.itemKind, 'packaged');
+    assert.equal(res.body.ownerName, 'Priya', 'never the full name');
+    assert.equal(JSON.stringify(res.body).includes('House 21'), false);
+    // Another buyer can't take it; a verified NGO can.
+    assert.equal((await t.claim(t.buyer.auth, res.body.id, 2)).status, 403);
+    const made = await t.claim(t.ngo.auth, res.body.id, 4);
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    // The donor confirms the handover with the NGO's code; kg follows the donor's weight (4 of 10 items of 2.5 kg = 1 kg).
+    const done = await request(t.app).post(`/v1/claims/${made.body.id}/collect`).set('authorization', home.auth).send({ code: made.body.pickupCode });
+    assert.equal(done.status, 200, JSON.stringify(done.body));
+    assert.equal((await t.repos.claims.findFor(t.ngo.id, made.body.id))?.quantityKg, 1);
+  });
+
+  test('refused: not sealed, past best-before, pickup after best-before or beyond 7 days, businesses and NGOs', async () => {
+    const t = await setup();
+    const home = await t.account('priya@example.com', 'buyer');
+    const cases: [Record<string, unknown>, string][] = [
+      [{ sealed: false }, 'sealed'],
+      [{ bestBefore: ymd(inDays(-1)) }, 'bestBefore'],
+      [{ bestBefore: ymd(inDays(1)), pickupUntil: inDays(3).toISOString() }, 'pickupUntil'],
+      [{ pickupUntil: inDays(8).toISOString() }, 'pickupUntil'],
+      [{ itemKind: 'cooked' }, 'itemKind'],
+      [{ quantity: 101 }, 'quantity'],
+    ];
+    for (const [change, field] of cases) {
+      const res = await donate(t, home.auth, change);
+      assert.equal(res.status, 400, `${field}: ${JSON.stringify(res.body)}`);
+      assert.equal(res.body.field, field);
+    }
+    assert.equal((await donate(t, t.biz.auth)).status, 403, 'businesses use the full form');
+    assert.equal((await donate(t, t.ngo.auth)).status, 403);
+  });
+
+  test('at most 5 live donations at a time per household', async () => {
+    const t = await setup();
+    const home = await t.account('priya@example.com', 'buyer');
+    for (let i = 0; i < 5; i += 1) assert.equal((await donate(t, home.auth)).status, 201);
+    const sixth = await donate(t, home.auth);
+    assert.equal(sixth.status, 429);
+    assert.equal(sixth.body.code, 'too_many_live');
   });
 });

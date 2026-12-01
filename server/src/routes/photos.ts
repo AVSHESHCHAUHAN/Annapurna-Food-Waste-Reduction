@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
+import { can } from '../config/permissions.js';
 import type { Repositories } from '../db/repositories.js';
 import { currentUser, requireAuth } from '../middleware/auth.js';
 import { sniffDocumentType, type DocumentStore } from '../services/documents/index.js';
@@ -33,7 +34,7 @@ export function photoRoutes(repos: Repositories, photos: DocumentStore, now: () 
   router.post('/photo', requireAuth(repos, now), uploads, async (req, res, next) => {
     try {
       const me = currentUser(req);
-      if (me.accountType !== 'business') throw new ApiError('Only businesses post food photos.', 403, undefined, 'wrong_role');
+      if (!can(me, 'upload_food_photo')) throw new ApiError('Only people who post food upload photos.', 403, undefined, 'wrong_role');
       const { image } = z.object({ image: z.string().min(16).max(2_200_000) }).parse(req.body);
       const comma = image.indexOf(',');
       if (!image.startsWith('data:') || comma < 0) throw ApiError.badRequest('That photo could not be read.', 'image');

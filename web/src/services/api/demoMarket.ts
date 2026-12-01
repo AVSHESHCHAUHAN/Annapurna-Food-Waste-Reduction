@@ -1,6 +1,6 @@
 import { haversineKm, offset, type LatLng } from '../../utils/geo';
 import { currentSession } from './currentSession';
-import type { Claim, Listing, MarketApi, NearbyListing, NewListing } from './market';
+import type { Claim, HomeDonation, Listing, MarketApi, NearbyListing, NewListing } from './market';
 import { demoStore } from './demoStore';
 import { AuthError, type User } from './types';
 
@@ -123,6 +123,7 @@ export function createDemoMarket(delayMs = 250, me: () => User | undefined = () 
         listingId: current.id,
         listingTitle: current.title,
         kind: current.kind,
+        unit: current.itemKind === 'packaged' || current.itemKind === 'grocery' ? 'items' : 'servings',
         photo: current.photos[0],
         claimantId: 'test-claimant',
         claimantName: current.kind === 'donation' ? 'Roti Bank Trust (test)' : 'Priya (test buyer)',
@@ -169,6 +170,49 @@ export function createDemoMarket(delayMs = 250, me: () => User | undefined = () 
       return [...listings.values()].filter((l) => l.ownerId === u.id).map(strip).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     },
 
+    async donateFromHome(input: HomeDonation) {
+      await wait();
+      const u = user();
+      // The server's rules (postHomeDonation): households only, sealed, at most 5 live.
+      if (u.accountType !== 'buyer') throw new AuthError('invalid', undefined, 'wrong_role');
+      const mine = [...listings.values()].filter((l) => l.ownerId === u.id && live(l));
+      if (mine.length >= 5) throw new AuthError('invalid', undefined, 'too_many_live');
+      const id = `mine-${crypto.randomUUID()}`;
+      const now = new Date().toISOString();
+      const listing: Listing & { address: string } = {
+        id,
+        ownerId: u.id,
+        ownerName: u.name.trim().split(/\s+/)[0] || u.name,
+        ownerType: 'buyer',
+        ownerVerified: false,
+        kind: 'donation',
+        title: input.title,
+        description: input.description,
+        foodType: input.foodType,
+        allergens: [],
+        temperature: 'room',
+        packed: true,
+        quantity: input.quantity,
+        remainingQuantity: input.quantity,
+        price: 0,
+        cookedAt: now,
+        availableUntil: input.pickupUntil,
+        pickupUntil: input.pickupUntil,
+        area: input.area,
+        address: input.address,
+        location: input.location,
+        photos: input.photos,
+        itemKind: input.itemKind,
+        bestBefore: input.bestBefore,
+        weightKg: input.weightKg,
+        status: 'active',
+        createdAt: now,
+      };
+      listings.set(id, listing);
+      save();
+      simulateClaim(listing);
+      return strip(listing);
+    },
     async create(input: NewListing) {
       await wait();
       const u = user();

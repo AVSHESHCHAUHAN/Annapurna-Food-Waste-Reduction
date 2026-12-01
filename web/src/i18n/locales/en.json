@@ -572,7 +572,8 @@
     "summary": {
       "servings": "Servings",
       "total": "To pay",
-      "area": "Area"
+      "area": "Area",
+      "items": "Items"
     }
   },
   "dashboard": {
@@ -972,5 +973,79 @@
     "show": "Show",
     "made": "How it's made",
     "declared": "Declared by each business."
+  },
+  "donate": {
+    "title": "Donate packaged food",
+    "subtitle": "Give unopened packs or dry groceries to NGOs near you. Free, and they collect.",
+    "rulesTitle": "What you can give",
+    "rules": {
+      "what": "Sealed, unopened packaged food (biscuits, juice, snacks, ready-to-eat packs) and dry groceries (rice, atta, dal, sugar, oil).",
+      "never": "Never home-cooked or opened food: we can't check how it was made or kept.",
+      "who": "Only verified NGOs can collect it, free. Your exact address is shared only with the NGO that reserves."
+    },
+    "sections": {
+      "what": "What are you giving?",
+      "when": "Dates",
+      "where": "Pickup from"
+    },
+    "kindLabel": "Kind",
+    "kinds": {
+      "packaged": "Packaged food",
+      "grocery": "Dry groceries"
+    },
+    "titleLabel": "What is it?",
+    "titleHint": {
+      "packaged": "e.g. \"Biscuits and juice packs\"",
+      "grocery": "e.g. \"Rice 5 kg and toor dal 2 kg\""
+    },
+    "descriptionLabel": "Anything to add? (optional)",
+    "photosLabel": "Photos (up to 4)",
+    "photosHint": "Show the packs, with the printed best-before date readable.",
+    "quantityLabel": "How many packs or items?",
+    "quantityHint": "Count each pack or bag.",
+    "weightLabel": "Total weight (kg, roughly)",
+    "weightHint": "An estimate is fine; it counts towards food saved.",
+    "bestBeforeLabel": "Best-before date (earliest pack)",
+    "bestBeforeHint": "As printed on the pack.",
+    "pickupLabel": "Can be picked up until",
+    "pickupHint": "Within 7 days, and before the best-before date.",
+    "addressLabel": "Full pickup address",
+    "checklistLabel": "Before you post",
+    "check": {
+      "sealed": "Every pack is sealed and unopened.",
+      "date": "Nothing is past its best-before date.",
+      "notCooked": "None of it is home-cooked or loose food.",
+      "honest": "The photos and details are true."
+    },
+    "submit": "Post donation",
+    "cancel": "Cancel",
+    "tooMany": "You already have {{count}} donations waiting. Wait until one is collected or ends.",
+    "failed": "Couldn't post. Try again.",
+    "posted": "Donation posted. NGOs nearby can see it now; you'll be told when one reserves.",
+    "errors": {
+      "titleShort": "Say what it is.",
+      "photosMissing": "Add at least one photo.",
+      "quantityInvalid": "Enter 1 to 100.",
+      "weightInvalid": "Enter a weight between 0.1 and 100 kg.",
+      "bestBeforePast": "This is past its best-before date: it can't be donated.",
+      "pickupInvalid": "Pick a time within 7 days, before the best-before date.",
+      "areaShort": "Enter your area.",
+      "addressShort": "Enter the full address.",
+      "locationMissing": "Set the pickup point.",
+      "locationOutside": "That point is outside India.",
+      "checklistIncomplete": "Tick every line."
+    },
+    "cta": {
+      "title": "Have unopened packs or groceries?",
+      "body": "Give them to an NGO near you, free. They come to collect.",
+      "button": "Donate packaged food"
+    },
+    "yourDonations": "Your donations",
+    "fromHome": "From a home",
+    "bestBefore": "Best before {{date}}",
+    "itemsLeft_one": "{{count}} item left",
+    "itemsLeft_other": "{{count}} items left",
+    "incomingTitle": "Pickups of your donations",
+    "sealedNote": "Sealed packs, declared by the donor."
   }
 }

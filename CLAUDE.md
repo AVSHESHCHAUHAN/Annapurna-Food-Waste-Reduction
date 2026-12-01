@@ -13,8 +13,8 @@ full plan is [`docs/PLAN.md`](docs/PLAN.md). Read it first.**
 
 | Role (`accountType`) | Does |
 |---|---|
-| Business (`business`) | Posts food: donations once verified, sales once verified **with an FSSAI number**. Homes donate after v1 |
-| Buyer (`buyer`) | Buys cheap surplus nearby. Stored as `consumer` by the first app; read as `buyer` |
+| Business (`business`) | Posts food: donations once verified, sales once verified **with an FSSAI number** |
+| Buyer (`buyer`) | Buys cheap surplus nearby; as a household, donates sealed packaged food and dry groceries (never cooked) to NGOs. Stored as `consumer` by the first app; read as `buyer` |
 | NGO (`ngo`) | Claims donations once verified; may also buy |
 | Volunteer | Picks up and delivers (v2) |
 | Admin (`isAdmin` flag) | Verifies, moderates, reports. Never chosen at sign-up: `npm run admin:grant -- email`, or on the live server `ADMIN_EMAILS` (applied at start and when a listed address proves its email) |
@@ -110,9 +110,9 @@ npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 28 phone checks + screenshots (production build; needs Playwright)
 node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
-node scripts/verify-market-live.cjs   # 14 post/find/reserve/handover/thank-you/impact/business-profile/restaurant checks on a real local server
+node scripts/verify-market-live.cjs   # 15 post/find/reserve/handover/thank-you/impact/business-profile/restaurant checks on a real local server
 node scripts/verify-alerts.cjs        # 16 notification checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 20 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 22 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -229,6 +229,18 @@ offers" (`lib/food.ts superOffers`): 1+1 and combos first, then 60%+ off.
 Layout lessons: a scrolling row inside a CSS grid needs `grid-cols-1`
 (minmax(0,1fr)) or the page widens; a card holding `sr-only` text must be
 `relative`, or the hidden text escapes a scrolling strip and widens the page.
+
+**Household donations (2026-12-01):** individuals (`buyer`,
+`post_home_donation`) give **sealed packaged food or dry groceries, never
+home-cooked**, free, to verified NGOs only: `POST /v1/listings/home`
+(`postHomeDonation`), page `/donate` (dashboard card, Account shortcut).
+Rules (server, mirrored in `web/src/lib/homeDonation.ts`): sealed, a photo,
+1–100 items, weight 0.1–100 kg, printed best-before not passed (India's
+calendar), pickup within 7 days and before best-before, at most 5 live per
+household (429 `too_many_live`). The listing shows the donor's **first name
+only**, "From a home", "Best before …", "items left"; no business link. The
+donor confirms the NGO's code on Pickups ("Pickups of your donations"). A
+collected pickup's `quantityKg` is the donor's weight × share taken.
 
 **Food alerts (2026-11-25):** Web Push for buyers and NGOs
 (`get_food_alerts`), turned on per device in the profile

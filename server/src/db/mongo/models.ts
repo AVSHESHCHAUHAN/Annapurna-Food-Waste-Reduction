@@ -9,7 +9,7 @@ import type {
   StorageLocation,
   VerificationStatus,
 } from '../../types/index.js';
-import { BUSINESS_FEATURES, BUSINESS_TYPES, CUISINES, FOOD_TAGS, OFFERS, PAYMENT_OPTIONS } from '../../types/index.js';
+import { BUSINESS_FEATURES, BUSINESS_TYPES, CUISINES, FOOD_TAGS, ITEM_KINDS, OFFERS, PAYMENT_OPTIONS } from '../../types/index.js';
 
 /**
  * The collections.
@@ -196,6 +196,9 @@ const listingSchema = new Schema(
     tags: { type: [String], enum: FOOD_TAGS, default: undefined },
     offer: { type: String, enum: OFFERS },
     offerNote: { type: String, maxlength: 60 },
+    itemKind: { type: String, enum: ITEM_KINDS },
+    bestBefore: { type: String, match: /^\d{4}-\d{2}-\d{2}$/ },
+    weightKg: { type: Number, min: 0 },
     temperature: { type: String, enum: ['hot', 'chilled', 'room'] },
     packed: Boolean,
     cookedAt: String,
