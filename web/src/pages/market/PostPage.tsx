@@ -1,12 +1,16 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { FOOD_TAGS, type FoodTag, type Offer } from '../../lib/food';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText } from '../../auth/useSubmit';
 import { Field, FormAlert } from '../../components/Field';
 import { PickupPoint, rememberPickup, savedPickup, type Pickup } from '../../components/PickupPoint';
 import { Page } from '../../components/Page';
+import { roundTime, TimeChoice, type QuickTime } from '../../components/TimeChoice';
+import { usePer } from '../../components/market';
+import { HandIcon, StoreIcon } from '../../components/icons';
+import { isSized, PORTION_UNITS, QUICK_SIZES, sizeLabel, type PortionUnit } from '../../lib/units';
 import { buttonClass } from '../../components/ui';
 import { MIN_SALE_DISCOUNT, rupees, saleSplit } from '../../lib/fees';
 import { shrinkImage } from '../../lib/images';
@@ -18,25 +22,26 @@ import { tapLinkClass } from '../auth/AuthCard';
 const ALLERGENS: Allergen[] = ['nuts', 'dairy', 'gluten', 'soy', 'seafood'];
 const CHECKS = ['hygiene', 'temperature', 'covered', 'honest'] as const;
 
-/** "2026-11-24T18:30" for <input type="datetime-local"> in the phone's own time zone. */
-function localInput(ms: number): string {
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-const toIso = (local: string) => (local ? new Date(local).toISOString() : '');
+const H = 3_600_000;
+const toIso = (ms: number) => new Date(ms).toISOString();
 
 export function PostPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { status, user } = useAuth();
   const errorText = useErrorText();
-  const now = Date.now();
-  const [kind, setKind] = useState<ListingKind>('donation');
+  const [params] = useSearchParams();
+  const kindParam = params.get('kind');
+  const kind: ListingKind | null = kindParam === 'donation' || kindParam === 'sale' ? kindParam : null;
+  // One "now" for the whole form, so the quick times keep their values while it is filled in.
+  const [now] = useState(() => Date.now());
+  const per = usePer();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [quantity, setQuantity] = useState('');
+  const [unit, setUnit] = useState<PortionUnit>('plate');
+  const [size, setSize] = useState('');
   const [foodType, setFoodType] = useState<FoodType>('veg');
   const [allergens, setAllergens] = useState<Allergen[]>([]);
   const [tags, setTags] = useState<FoodTag[]>([]);
@@ -44,16 +49,17 @@ export function PostPage() {
   const [offerNote, setOfferNote] = useState('');
   const [temperature, setTemperature] = useState<Temperature>('hot');
   const [packed, setPacked] = useState(true);
-  const [cookedAt, setCookedAt] = useState(localInput(now - 30 * 60_000));
-  const [availableUntil, setAvailableUntil] = useState(localInput(now + 4 * 3_600_000));
-  const [pickupUntil, setPickupUntil] = useState(localInput(now + 3 * 3_600_000));
+  const [cookedAt, setCookedAt] = useState(() => roundTime(now - 0.5 * H, 'down'));
+  const [availableUntil, setAvailableUntil] = useState(() => roundTime(now + 4 * H));
+  const [pickupUntil, setPickupUntil] = useState(() => roundTime(now + 3 * H));
   const [price, setPrice] = useState('');
   const [originalPrice, setOriginalPrice] = useState('');
   const [area, setArea] = useState('');
   const [address, setAddress] = useState('');
   const [pickup, setPickup] = useState<Pickup | null>(savedPickup);
   const [checks, setChecks] = useState<Record<(typeof CHECKS)[number], boolean>>({ hygiene: false, temperature: false, covered: false, honest: false });
-  const [errors, setErrors] = useState<ListingErrors>({});
+  // After the first attempt the form is checked as it changes, so a fixed field loses its message at once.
+  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AuthError | null>(null);
 
@@ -66,6 +72,9 @@ export function PostPage() {
   const canSell = verified && /^\d{14}$/.test(user.fssaiNumber ?? '');
   const total = Number(price) || 0;
   const split = saleSplit(total);
+  const sized = isSized(unit);
+  const portion = { unit, ...(sized && Number(size) > 0 ? { portionSize: Number(size) } : {}) };
+  const perLabel = sized && !(Number(size) > 0) ? t(`units.short.${unit}`) : per(portion);
 
   const addPhotos = async (files: FileList | null) => {
     if (!files) return;
@@ -81,30 +90,37 @@ export function PostPage() {
       }
     }
     setPhotos(next);
-    setErrors((e) => ({ ...e, photos: undefined }));
   };
 
+  const check = (): ListingErrors =>
+    kind
+      ? validateListing({
+          kind,
+          title,
+          photoCount: photos.length,
+          quantity: Number(quantity),
+          unit,
+          ...(sized ? { portionSize: Number(size) } : {}),
+          cookedAt: toIso(cookedAt),
+          availableUntil: toIso(availableUntil),
+          pickupUntil: toIso(pickupUntil),
+          price: Number(price) || 0,
+          originalPrice: Number(originalPrice) || 0,
+          area,
+          address,
+          location: pickup?.point ?? null,
+          checklistDone: CHECKS.every((c) => checks[c]),
+          ...(offer === 'none' ? {} : { offer, offerNote }),
+        })
+      : {};
+  const errors: ListingErrors = tried ? check() : {};
   const fieldError = (f: ListingField) => (errors[f] ? t(`post.errors.${errors[f]}`) : undefined);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const found = validateListing({
-      kind,
-      title,
-      photoCount: photos.length,
-      quantity: Number(quantity),
-      cookedAt: toIso(cookedAt),
-      availableUntil: toIso(availableUntil),
-      pickupUntil: toIso(pickupUntil),
-      price: Number(price) || 0,
-      originalPrice: Number(originalPrice) || 0,
-      area,
-      address,
-      location: pickup?.point ?? null,
-      checklistDone: CHECKS.every((c) => checks[c]),
-      ...(offer === 'none' ? {} : { offer, offerNote }),
-    });
-    setErrors(found);
+    if (!kind) return;
+    setTried(true);
+    const found = check();
     const first = (Object.keys(found) as ListingField[])[0];
     if (first) {
       document.getElementById(`post-${first}`)?.focus();
@@ -124,6 +140,8 @@ export function PostPage() {
         temperature,
         packed,
         quantity: Number(quantity),
+        unit,
+        ...(sized ? { portionSize: Number(size) } : {}),
         price: kind === 'sale' ? Number(price) : 0,
         originalPrice: kind === 'sale' ? Number(originalPrice) : undefined,
         cookedAt: toIso(cookedAt),
@@ -174,32 +192,57 @@ export function PostPage() {
     );
   }
 
-  return (
-    <Page width="narrow" title={t('post.title')} subtitle={t('post.subtitle')}>
-      <form noValidate onSubmit={(e) => void submit(e)} className="grid gap-5">
-        <section aria-labelledby="post-what" className={section}>
-          <h2 id="post-what" className="text-title font-bold">
-            {t('post.sections.what')}
-          </h2>
-          <fieldset>
-            <legend className="mb-2 font-semibold">{t('post.kindLabel')}</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {(['donation', 'sale'] as const).map((k) => {
-                const locked = k === 'sale' && !canSell;
-                return (
-                  <label key={k} className={`${radioCard} items-start ${locked ? 'cursor-not-allowed opacity-60' : ''}`}>
-                    <input type="radio" name="kind" value={k} checked={kind === k} disabled={locked} onChange={() => setKind(k)} className="mt-0.5 size-5 shrink-0 accent-primary" />
-                    <span className="grid min-w-0 gap-0.5">
-                      <span className="font-bold">{t(`market.kind.${k}`)}</span>
-                      <span className="text-caption text-text-2">{t(`post.kindHint.${k}`, { percent: Math.round(MIN_SALE_DISCOUNT * 100) })}</span>
-                      {locked && <span className="text-caption font-semibold text-warn">{t('post.needFssai')}</span>}
-                    </span>
-                  </label>
-                );
-              })}
+  // First: give it away or sell it. Two different forms, not one switch inside a long form.
+  if (!kind || (kind === 'sale' && !canSell)) {
+    return (
+      <Page width="narrow" title={t('post.title')} subtitle={t('post.chooseSubtitle')}>
+        <div className="grid gap-4">
+          <Choice to="/post?kind=donation" Icon={HandIcon} title={t('post.choose.donation')} body={t('post.choose.donationBody')} />
+          {canSell ? (
+            <Choice to="/post?kind=sale" Icon={StoreIcon} title={t('post.choose.sale')} body={t('post.choose.saleBody', { percent: Math.round(MIN_SALE_DISCOUNT * 100) })} />
+          ) : (
+            <div className="grid gap-2 card p-5 opacity-80">
+              <p className="text-title font-bold">{t('post.choose.sale')}</p>
+              <p className="font-semibold text-warn">{t('post.needFssai')}</p>
+              <Link to="/get-verified" className={`${tapLinkClass} text-caption`}>
+                {t('auth.account.getVerified')}
+              </Link>
             </div>
-          </fieldset>
+          )}
+        </div>
+      </Page>
+    );
+  }
 
+  const sale = kind === 'sale';
+  const quickCooked: QuickTime[] = [
+    { key: 'now', label: t('time.justNow'), at: roundTime(now, 'down') },
+    { key: '30m', label: t('time.minutesAgo', { count: 30 }), at: roundTime(now - 0.5 * H, 'down') },
+    { key: '1h', label: t('time.hoursAgo', { count: 1 }), at: roundTime(now - H, 'down') },
+    { key: '2h', label: t('time.hoursAgo', { count: 2 }), at: roundTime(now - 2 * H, 'down') },
+    { key: '4h', label: t('time.hoursAgo', { count: 4 }), at: roundTime(now - 4 * H, 'down') },
+  ];
+  const tonight = new Date(now);
+  tonight.setHours(23, 0, 0, 0);
+  const quickSafe: QuickTime[] = [
+    ...[2, 4, 6, 8].map((h) => ({ key: `${h}h`, label: t('time.inHours', { count: h }), at: roundTime(now + h * H) })),
+    ...(tonight.getTime() > now + H ? [{ key: 'tonight', label: t('time.tonight11'), at: tonight.getTime() }] : []),
+  ];
+  const quickPickup: QuickTime[] = [
+    ...[1, 2, 3].map((h) => ({ key: `${h}h`, label: t('time.inHours', { count: h }), at: roundTime(now + h * H) })),
+    { key: 'safe', label: t('time.untilSafe'), at: availableUntil },
+  ];
+  const howMany = unit === 'plate' || unit === 'piece' ? t(`post.howMany.${unit}`) : t('post.howMany.pack', { size: Number(size) > 0 ? sizeLabel(unit, Number(size)) : t(`units.short.${unit}`) });
+
+  return (
+    <Page width="narrow" title={sale ? t('post.titleSale') : t('post.titleDonation')} subtitle={sale ? t('post.subtitleSale') : t('post.subtitleDonation')}>
+      <p className="-mt-2 mb-4 text-caption">
+        <Link to={sale ? '/post?kind=donation' : canSell ? '/post?kind=sale' : '/post'} className={tapLinkClass}>
+          {sale ? t('post.switchToDonation') : t('post.switchToSale')}
+        </Link>
+      </p>
+      <form noValidate onSubmit={(e) => void submit(e)} className="grid gap-5">
+        <Section id="post-what" title={t('post.sections.what')}>
           <Field id="post-title" label={t('post.titleLabel')} value={title} onChange={(e) => setTitle(e.target.value)} error={fieldError('title')} maxLength={80} />
           <div className="grid gap-1">
             <label htmlFor="post-description" className="font-semibold">
@@ -214,7 +257,6 @@ export function PostPage() {
               className="w-full rounded-control border border-border-strong bg-card p-3 text-text focus-visible:border-primary"
             />
           </div>
-
           <div className="grid gap-2">
             <span id="post-photos-label" className="font-semibold">
               {t('post.photosLabel', { max: MAX_PHOTOS })}
@@ -247,14 +289,108 @@ export function PostPage() {
             )}
             {errors.photos && <p className="text-caption font-semibold text-danger">{fieldError('photos')}</p>}
           </div>
-        </section>
+        </Section>
 
-        <section aria-labelledby="post-food" className={section}>
-          <h2 id="post-food" className="text-title font-bold">
-            {t('post.sections.food')}
-          </h2>
-          <Field id="post-quantity" label={t('post.quantityLabel')} inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value.replace(/\D/g, ''))} error={fieldError('quantity')} />
+        <Section id="post-amount" title={t('post.sections.amount')}>
+          <fieldset>
+            <legend className="mb-2 font-semibold">{t('post.unitLabel')}</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {PORTION_UNITS.map((u) => (
+                <label key={u} className={segment}>
+                  <input
+                    type="radio"
+                    name="unit"
+                    checked={unit === u}
+                    onChange={() => {
+                      setUnit(u);
+                      setSize('');
+                    }}
+                    className="size-5 accent-primary"
+                  />
+                  <span className="text-caption leading-tight font-bold">{t(`units.name.${u}`)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {isSized(unit) && (
+            <div className="grid gap-2">
+              <Field
+                id="post-portionSize"
+                label={t('post.sizeLabel', { unit: t(`units.short.${unit}`) })}
+                hint={t('post.sizeHint')}
+                inputMode={unit === 'g' || unit === 'ml' ? 'numeric' : 'decimal'}
+                value={size}
+                onChange={(e) => setSize(e.target.value.replace(unit === 'g' || unit === 'ml' ? /\D/g : /[^\d.]/g, '').slice(0, 6))}
+                error={fieldError('portionSize')}
+              />
+              <div className="flex flex-wrap gap-2">
+                {QUICK_SIZES[unit].map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    aria-pressed={Number(size) === q}
+                    onClick={() => setSize(String(q))}
+                    className="min-h-touch rounded-full border-2 border-border bg-card px-4 text-caption font-bold aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-ink"
+                  >
+                    {sizeLabel(unit, q)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <Field id="post-quantity" label={howMany} inputMode="numeric" value={quantity} onChange={(e) => setQuantity(e.target.value.replace(/\D/g, '').slice(0, 4))} error={fieldError('quantity')} />
+        </Section>
 
+        {sale && (
+          <Section id="post-price-title" title={t('post.sections.price')}>
+            <fieldset>
+              <legend className="mb-2 font-semibold">{t('post.offerLabel')}</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {(['none', 'bogo', 'combo'] as const).map((o) => (
+                  <label key={o} className={segment}>
+                    <input type="radio" name="offer" checked={offer === o} onChange={() => setOffer(o)} className="size-5 accent-primary" />
+                    <span className="text-caption leading-tight font-bold">{o === 'none' ? t('post.offerNone') : t(`food.offers.${o}`)}</span>
+                  </label>
+                ))}
+              </div>
+              {offer !== 'none' && <p className="mt-2 text-caption text-text-2">{t(`post.offerHint.${offer}`)}</p>}
+            </fieldset>
+            {offer === 'combo' && (
+              <Field id="post-offerNote" label={t('post.offerNoteLabel')} hint={t('post.offerNoteHint')} value={offerNote} onChange={(e) => setOfferNote(e.target.value)} error={fieldError('offerNote')} maxLength={60} />
+            )}
+            <Field
+              id="post-originalPrice"
+              label={t('post.originalPer', { per: perLabel })}
+              inputMode="numeric"
+              value={originalPrice}
+              onChange={(e) => setOriginalPrice(e.target.value.replace(/\D/g, ''))}
+              error={fieldError('originalPrice')}
+            />
+            <Field
+              id="post-price"
+              label={t('post.pricePer', { per: perLabel })}
+              hint={t('post.priceHint')}
+              inputMode="numeric"
+              value={price}
+              onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))}
+              error={fieldError('price')}
+            />
+            {total > 0 && Number(originalPrice) > total && (
+              <p className="text-caption font-bold text-sale">{t('market.off', { percent: Math.round((1 - total / Number(originalPrice)) * 100) })}</p>
+            )}
+            {total > 0 && (
+              <p className="rounded-control bg-primary-soft p-3 text-caption font-semibold text-primary-ink">
+                {t('post.feePreviewPer', { fee: rupees(split.fee), payout: rupees(split.payout), per: perLabel })}
+                {Number(quantity) > 0 && <> {t('post.allValue', { total: rupees(total * Number(quantity)) })}</>}
+              </p>
+            )}
+            <Link to="/pricing" className={`${tapLinkClass} text-caption`}>
+              {t('pricing.link')}
+            </Link>
+          </Section>
+        )}
+
+        <Section id="post-food" title={t('post.sections.food')}>
           <fieldset>
             <legend className="mb-2 font-semibold">{t('post.foodTypeLabel')}</legend>
             <div className="grid grid-cols-3 gap-2">
@@ -331,54 +467,33 @@ export function PostPage() {
               </label>
             </div>
           </fieldset>
-        </section>
+        </Section>
 
-        {kind === 'sale' && (
-          <section aria-labelledby="post-price-title" className={section}>
-            <h2 id="post-price-title" className="text-title font-bold">
-              {t('post.sections.price')}
-            </h2>
-            <fieldset>
-              <legend className="mb-2 font-semibold">{t('post.offerLabel')}</legend>
-              <div className="grid grid-cols-3 gap-2">
-                {(['none', 'bogo', 'combo'] as const).map((o) => (
-                  <label key={o} className={segment}>
-                    <input type="radio" name="offer" checked={offer === o} onChange={() => setOffer(o)} className="size-5 accent-primary" />
-                    <span className="text-caption leading-tight font-bold">{o === 'none' ? t('post.offerNone') : t(`food.offers.${o}`)}</span>
-                  </label>
-                ))}
-              </div>
-              {offer !== 'none' && <p className="mt-2 text-caption text-text-2">{t(`post.offerHint.${offer}`)}</p>}
-            </fieldset>
-            {offer === 'combo' && (
-              <Field id="post-offerNote" label={t('post.offerNoteLabel')} hint={t('post.offerNoteHint')} value={offerNote} onChange={(e) => setOfferNote(e.target.value)} error={fieldError('offerNote')} maxLength={60} />
-            )}
-            <Field id="post-originalPrice" label={t('post.originalPriceLabel')} inputMode="numeric" value={originalPrice} onChange={(e) => setOriginalPrice(e.target.value.replace(/\D/g, ''))} error={fieldError('originalPrice')} />
-            <Field id="post-price" label={t('post.priceLabel')} hint={t('post.priceHint')} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} error={fieldError('price')} />
-            {total > 0 && <p className="rounded-control bg-primary-soft p-3 text-caption font-semibold text-primary-ink">{t('post.feePreview', { fee: rupees(split.fee), payout: rupees(split.payout) })}</p>}
-            <Link to="/pricing" className={`${tapLinkClass} text-caption`}>
-              {t('pricing.link')}
-            </Link>
-          </section>
-        )}
+        <Section id="post-time" title={t('post.sections.time')}>
+          <TimeChoice id="post-cookedAt" label={t('post.cookedAtLabel')} value={cookedAt} onChange={setCookedAt} quick={quickCooked} days={[-1, 0]} now={now} error={fieldError('cookedAt')} />
+          <TimeChoice
+            id="post-availableUntil"
+            label={t('post.safeUntilLabel')}
+            hint={t('post.safeUntilHint')}
+            value={availableUntil}
+            onChange={(ms) => {
+              setAvailableUntil(ms);
+              // Pickup can never end after the food stops being safe.
+              if (pickupUntil > ms) setPickupUntil(ms);
+            }}
+            quick={quickSafe}
+            days={[0, 1]}
+            now={now}
+            error={fieldError('availableUntil')}
+          />
+          <TimeChoice id="post-pickupUntil" label={t('post.pickupUntilLabel')} value={pickupUntil} onChange={setPickupUntil} quick={quickPickup} days={[0, 1]} now={now} error={fieldError('pickupUntil')} />
+        </Section>
 
-        <section aria-labelledby="post-time" className={section}>
-          <h2 id="post-time" className="text-title font-bold">
-            {t('post.sections.time')}
-          </h2>
-          <Field id="post-cookedAt" type="datetime-local" label={t('post.cookedAtLabel')} value={cookedAt} onChange={(e) => setCookedAt(e.target.value)} />
-          <Field id="post-availableUntil" type="datetime-local" label={t('post.safeUntilLabel')} hint={t('post.safeUntilHint')} value={availableUntil} onChange={(e) => setAvailableUntil(e.target.value)} error={fieldError('availableUntil')} />
-          <Field id="post-pickupUntil" type="datetime-local" label={t('post.pickupUntilLabel')} value={pickupUntil} onChange={(e) => setPickupUntil(e.target.value)} error={fieldError('pickupUntil')} />
-        </section>
-
-        <section aria-labelledby="post-place" className={section}>
-          <h2 id="post-place" className="text-title font-bold">
-            {t('post.sections.pickup')}
-          </h2>
+        <Section id="post-place" title={t('post.sections.pickup')}>
           <Field id="post-area" label={t('post.areaLabel')} hint={t('post.areaHint')} value={area} onChange={(e) => setArea(e.target.value)} error={fieldError('area')} maxLength={80} />
           <Field id="post-address" label={t('post.addressLabel')} hint={t('post.addressHint')} value={address} onChange={(e) => setAddress(e.target.value)} error={fieldError('address')} maxLength={200} />
           <PickupPoint value={pickup} onChange={setPickup} error={fieldError('location')} />
-        </section>
+        </Section>
 
         {/* The legend is floated so it sits inside the card like the other section titles. */}
         <fieldset className={section}>
@@ -396,9 +511,34 @@ export function PostPage() {
 
         {error && <FormAlert>{(error.serverCode && known[error.serverCode]) || errorText(error)}</FormAlert>}
         <button type="submit" disabled={busy} className={buttonClass.primary}>
-          {busy ? t('auth.busy') : t('post.submit')}
+          {busy ? t('auth.busy') : sale ? t('post.submitSale') : t('post.submitDonation')}
         </button>
       </form>
     </Page>
+  );
+}
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="grid gap-4 card p-4 sm:p-5">
+      <h2 id={id} className="text-title font-bold">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Choice({ to, Icon, title, body }: { to: string; Icon: typeof HandIcon; title: string; body: string }) {
+  return (
+    <Link to={to} className="relative flex items-start gap-4 card p-5 transition hover:bg-muted">
+      <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
+        <Icon className="size-6" />
+      </span>
+      <span className="grid gap-1">
+        <span className="text-title font-bold">{title}</span>
+        <span className="text-text-2">{body}</span>
+      </span>
+    </Link>
   );
 }

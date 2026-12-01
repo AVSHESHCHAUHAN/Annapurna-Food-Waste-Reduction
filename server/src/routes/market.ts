@@ -30,6 +30,9 @@ const listingBody = z.object({
   temperature: z.enum(['hot', 'chilled', 'room']),
   packed: z.boolean(),
   quantity: z.number().int().min(1).max(1000),
+  // Checked in postListing against config/units.ts.
+  unit: z.string().max(10).optional(),
+  portionSize: z.number().positive().max(100_000).optional(),
   price: z.number().int().min(0).max(100_000),
   originalPrice: z.number().int().min(1).max(100_000).optional(),
   cookedAt: iso,

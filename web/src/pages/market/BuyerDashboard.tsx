@@ -320,7 +320,7 @@ function DealCard({ listing }: { listing: NearbyListing }) {
         <p className="truncate text-caption text-text-2">
           {listing.ownerName} · {t('market.kmAway', { km: listing.distanceKm.toFixed(1) })}
         </p>
-        <Price price={listing.price} originalPrice={listing.originalPrice} />
+        <Price price={listing.price} originalPrice={listing.originalPrice} per={listing} />
         <p className="flex items-center justify-between gap-2 text-caption font-semibold">
           <span className="flex min-w-0 items-center gap-1">
             <ClockIcon className="size-4 shrink-0" />

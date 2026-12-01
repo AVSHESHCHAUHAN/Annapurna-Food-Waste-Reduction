@@ -5,7 +5,7 @@ import { useAuth } from '../../auth/context';
 import { FormAlert } from '../../components/Field';
 import { Page } from '../../components/Page';
 import { ClockIcon } from '../../components/icons';
-import { Badge, KindBadge, Price, useTimeLeft, type Loadable } from '../../components/market';
+import { Badge, KindBadge, Price, useAmount, useTimeLeft, type Loadable } from '../../components/market';
 import { buttonClass } from '../../components/ui';
 import { rupees, saleSplit } from '../../lib/fees';
 import { businessApi } from '../../services/api/business';
@@ -28,6 +28,7 @@ export function DashboardPage() {
  */
 function BusinessDashboard() {
   const { t } = useTranslation();
+  const amount = useAmount();
   const { status, user } = useAuth();
   const [params] = useSearchParams();
   const [load, setLoad] = useState<Loadable<{ listings: Listing[]; claims: Claim[] }>>({ state: 'loading' });
@@ -201,7 +202,7 @@ function BusinessDashboard() {
                     <img src={l.photos[0]} alt="" loading="lazy" className="size-12 shrink-0 rounded-control bg-muted object-cover" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{l.title}</p>
-                      <p className="text-caption text-text-2">{t('dashboard.left', { left: l.remainingQuantity, total: l.quantity })}</p>
+                      <p className="text-caption text-text-2">{t('dashboard.leftOf', { amount: amount(l, l.remainingQuantity), total: l.quantity })}</p>
                     </div>
                     <Badge tone="neutral">{t(`dashboard.status.${l.status}`)}</Badge>
                   </li>
@@ -280,6 +281,7 @@ function Figure({ value, label, big = false }: { value: string; label: string; b
 /** A live listing: photo first, then how much is left and how long it stays safe. */
 function LiveCard({ listing }: { listing: Listing }) {
   const { t } = useTranslation();
+  const amount = useAmount();
   const left = useTimeLeft(listing.availableUntil); // also re-draws the time bar every minute
   const total = Date.parse(listing.availableUntil) - Date.parse(listing.createdAt);
   const timeShare = total > 0 ? (Date.parse(listing.availableUntil) - Date.now()) / total : 0;
@@ -294,9 +296,9 @@ function LiveCard({ listing }: { listing: Listing }) {
       <div className="grid gap-3 p-4">
         <div>
           <h3 className="text-title font-bold">{listing.title}</h3>
-          <Price price={listing.price} originalPrice={listing.originalPrice} />
+          <Price price={listing.price} originalPrice={listing.originalPrice} per={listing} />
         </div>
-        <Bar share={listing.remainingQuantity / Math.max(1, listing.quantity)} label={t('dashboard.left', { left: listing.remainingQuantity, total: listing.quantity })} />
+        <Bar share={listing.remainingQuantity / Math.max(1, listing.quantity)} label={t('dashboard.leftOf', { amount: amount(listing, listing.remainingQuantity), total: listing.quantity })} />
         <Bar share={timeShare} label={t('market.safeFor', { time: left })} tone={timeShare < 0.25 ? 'urgent' : 'primary'} />
       </div>
     </article>
@@ -319,6 +321,7 @@ function Bar({ share, label, tone = 'primary' }: { share: number; label: string;
 /** Someone coming to collect: who, how much, by when. */
 function Pickup({ claim }: { claim: Claim }) {
   const { t, i18n } = useTranslation();
+  const amount = useAmount();
   const by = new Intl.DateTimeFormat(i18n.resolvedLanguage === 'hi' ? 'hi-IN' : 'en-IN', { hour: 'numeric', minute: '2-digit' }).format(
     new Date(claim.pickupUntil)
   );
@@ -332,7 +335,7 @@ function Pickup({ claim }: { claim: Claim }) {
       <div className="min-w-0 flex-1">
         <p className="truncate font-bold">{claim.claimantName}</p>
         <p className="truncate text-caption text-text-2">
-          {t('orders.servings', { count: claim.quantity })} · {claim.listingTitle}
+          {amount(claim, claim.quantity)} · {claim.listingTitle}
         </p>
         <p className="flex items-center gap-1 text-caption font-semibold text-warn">
           <ClockIcon className="size-4" />

@@ -4,7 +4,7 @@ import { Link, Navigate, useParams } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { FormAlert } from '../../components/Field';
 import { MapPinIcon } from '../../components/icons';
-import type { Loadable } from '../../components/market';
+import { useAmount, type Loadable } from '../../components/market';
 import { Page } from '../../components/Page';
 import { buttonClass } from '../../components/ui';
 import { rupees } from '../../lib/fees';
@@ -23,6 +23,7 @@ export function ClaimPage() {
   const { t, i18n } = useTranslation();
   const { status, user } = useAuth();
   const [load, setLoad] = useState<Loadable<Claim> | { state: 'missing' }>({ state: 'loading' });
+  const amount = useAmount();
 
   useEffect(() => {
     if (status !== 'signedIn') return;
@@ -103,7 +104,7 @@ export function ClaimPage() {
                 claim.claimantName
               )}
             </Row>
-            <Row label={claim.unit === 'items' ? t('orders.summary.items') : t('orders.summary.servings')}>{String(claim.quantity)}</Row>
+            <Row label={t('orders.summary.quantity')}>{amount(claim, claim.quantity)}</Row>
             <Row label={t('orders.summary.total')}>{claim.total > 0 ? rupees(claim.total) : t('market.free')}</Row>
             {saved > 0 && mine && <Row label={t('orders.detail.saved')}>{rupees(saved)}</Row>}
             <Row label={t('orders.detail.reservedAt')}>{dateTime(claim.createdAt)}</Row>

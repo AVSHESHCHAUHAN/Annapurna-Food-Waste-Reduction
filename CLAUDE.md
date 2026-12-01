@@ -112,7 +112,7 @@ node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) ag
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
 node scripts/verify-market-live.cjs   # 18 post/find/reserve/handover/thank-you/rating/refusal/history/impact/business-profile/restaurant checks on a real local server
 node scripts/verify-alerts.cjs        # 16 notification checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 26 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 29 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -241,6 +241,25 @@ household (429 `too_many_live`). The listing shows the donor's **first name
 only**, "From a home", "Best before …", "items left"; no business link. The
 donor confirms the NGO's code on Pickups ("Pickups of your donations"). A
 collected pickup's `quantityKg` is the donor's weight × share taken.
+
+**Post form, units, quick times (2026-12-01):** `/post` first asks
+"Donate to NGOs" or "Sell at a discount" (sale locked without FSSAI), then
+opens that form (`/post?kind=donation|sale`, different title, button and
+sections; price only on the sale form). Units in ONE place,
+`server/src/config/units.ts` (mirrored `web/src/lib/units.ts`,
+`tests/unit-lists.test.ts`): `plate`, `piece`, `g`, `kg`, `ml`, `l`; weight
+and volume need `portionSize` (g/ml whole 10–10000, kg/L one decimal
+0.1–50). A listing is `quantity` portions; the **price is per portion**;
+reserving stays whole portions (atomic `$inc` unchanged). Old listings keep
+`servings` / `items`. Claims copy `unit` + `portionSize`. Impact:
+`kgForPortions` (weight exact, 1 L = 1 kg, plate/serving `KG_PER_MEAL`,
+piece `KG_PER_PIECE` 0.1, a rough working figure). Display everywhere
+through `useAmount` / `usePer` / `useLeftLabel` (`components/market.tsx`):
+"20 plates", "6 × 500 g", "₹40 / 500 g". Times: `components/TimeChoice.tsx`,
+one-tap choices ("30 min ago", "In 4 hours", "Tonight 11 PM", "Until it
+stops being safe") or day + hour (1–12) + minutes (5-minute steps) + AM/PM;
+never a 24-hour field. The form re-checks as it changes after the first
+attempt, so fixed fields lose their errors at once.
 
 **Pickup history (2026-12-01):** Pickups shows in full only what needs
 action (`needsAction`: waiting to be picked up, or picked up and not yet

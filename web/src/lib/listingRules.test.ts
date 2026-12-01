@@ -82,3 +82,31 @@ describe('live countdown', () => {
     expect(tickEvery(0)).toBe(30_000);
   });
 });
+
+describe('units and times on the post form', () => {
+  const base = {
+    kind: 'donation' as const,
+    title: 'Dal rice',
+    photoCount: 1,
+    quantity: 5,
+    cookedAt: new Date(Date.now() - 3_600_000).toISOString(),
+    availableUntil: new Date(Date.now() + 4 * 3_600_000).toISOString(),
+    pickupUntil: new Date(Date.now() + 3 * 3_600_000).toISOString(),
+    price: 0,
+    originalPrice: 0,
+    area: 'Sector 15',
+    address: 'Shop 4, Sector 15',
+    location: { lat: 28.4, lng: 77.3 },
+    checklistDone: true,
+  };
+  it('weight and volume need a sensible size; plates do not', () => {
+    expect(validateListing({ ...base, unit: 'plate' })).toEqual({});
+    expect(validateListing({ ...base, unit: 'g' }).portionSize).toBe('sizeInvalid');
+    expect(validateListing({ ...base, unit: 'g', portionSize: 250.5 }).portionSize).toBe('sizeInvalid');
+    expect(validateListing({ ...base, unit: 'kg', portionSize: 1.5 })).toEqual({});
+    expect(validateListing({ ...base, unit: 'l', portionSize: 0.25 }).portionSize).toBe('sizeInvalid');
+  });
+  it('cooking time cannot be in the future', () => {
+    expect(validateListing({ ...base, cookedAt: new Date(Date.now() + 3_600_000).toISOString() }).cookedAt).toBe('cookedFuture');
+  });
+});

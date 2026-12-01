@@ -425,7 +425,9 @@
     "ngoOnly": "Donations go only to verified NGOs.",
     "wrongRole": "Your account type can't do this.",
     "notEnoughLeft": "Not that much is left any more. Choose fewer servings.",
-    "alreadyClaimed": "You already have a pickup for this. See Pickups."
+    "alreadyClaimed": "You already have a pickup for this. See Pickups.",
+    "reserveAmount": "Reserve {{amount}}",
+    "claimAmount": "Claim {{amount}}"
   },
   "post": {
     "title": "Post food",
@@ -477,7 +479,7 @@
     "errors": {
       "titleShort": "Say what the food is.",
       "photosMissing": "Add at least one photo.",
-      "quantityInvalid": "Enter servings between 1 and 1000.",
+      "quantityInvalid": "Enter a number between 1 and 1000.",
       "safeUntilPast": "This time has already passed.",
       "safeUntilTooLate": "Cooked food can be offered for at most 24 hours.",
       "pickupInvalid": "Pickup must end in the future and before the safe-until time.",
@@ -489,7 +491,9 @@
       "checklistIncomplete": "Tick every item to post.",
       "locationMissing": "Set the pickup point: use your current location or paste a Google Maps link.",
       "locationOutside": "The pickup point must be in India.",
-      "offerNoteMissing": "Say what is in the combo."
+      "offerNoteMissing": "Say what is in the combo.",
+      "sizeInvalid": "Choose the size of each pack (for example 500 g or 1 L).",
+      "cookedFuture": "Cooking time can't be in the future."
     },
     "subtitle": "Nearby NGOs and buyers see it as soon as you post.",
     "sections": {
@@ -497,7 +501,8 @@
       "food": "About the food",
       "price": "Price",
       "time": "Timing",
-      "pickup": "Pickup place"
+      "pickup": "Pickup place",
+      "amount": "How much"
     },
     "kindHint": {
       "donation": "Free, for verified NGOs nearby.",
@@ -535,7 +540,34 @@
       "combo": "Combo: the price below buys the whole combo. Original price = what it costs normally."
     },
     "offerNoteLabel": "What is in the combo?",
-    "offerNoteHint": "e.g. \"Dal makhani + 2 roti + raita\""
+    "offerNoteHint": "e.g. \"Dal makhani + 2 roti + raita\"",
+    "chooseSubtitle": "Give it to NGOs for free, or sell it at a discount. Each has its own form.",
+    "choose": {
+      "donation": "Donate to NGOs",
+      "donationBody": "Free. Only verified NGOs nearby can claim it.",
+      "sale": "Sell at a discount",
+      "saleBody": "At least {{percent}}% off. Anyone nearby can reserve and pay at pickup."
+    },
+    "titleDonation": "Donate food",
+    "titleSale": "Sell surplus food",
+    "subtitleDonation": "Free for verified NGOs nearby. Takes about two minutes.",
+    "subtitleSale": "Your price is per plate, piece or pack. Buyers pay you at pickup.",
+    "switchToSale": "Selling instead? Use the sale form",
+    "switchToDonation": "Giving it free? Use the donation form",
+    "unitLabel": "How is it measured?",
+    "sizeLabel": "Size of each pack ({{unit}})",
+    "sizeHint": "For example 500 g, 1 kg, 250 ml or 1 L.",
+    "howMany": {
+      "plate": "How many plates?",
+      "piece": "How many pieces?",
+      "pack": "How many packs of {{size}}?"
+    },
+    "originalPer": "Original price per {{per}} (₹)",
+    "pricePer": "Your price per {{per}} (₹)",
+    "feePreviewPer": "Annapurna fee {{fee}} per {{per}}; you receive {{payout}}.",
+    "allValue": "All of it sells for {{total}}.",
+    "submitDonation": "Post donation",
+    "submitSale": "Post for sale"
   },
   "orders": {
     "title": "Your pickups",
@@ -573,7 +605,8 @@
       "servings": "Servings",
       "total": "To pay",
       "area": "Area",
-      "items": "Items"
+      "items": "Items",
+      "quantity": "Quantity"
     },
     "history": "History",
     "details": "Details",
@@ -633,7 +666,8 @@
     "weekTotal_other": "{{count}} servings picked up",
     "weekEmpty": "Servings picked up each day show here.",
     "weekDay_one": "{{day}}: {{count}} serving",
-    "weekDay_other": "{{day}}: {{count}} servings"
+    "weekDay_other": "{{day}}: {{count}} servings",
+    "leftOf": "{{amount}} left (of {{total}})"
   },
   "support": {
     "title": "Support Annapurna",
@@ -1200,5 +1234,63 @@
       "stars": "Choose 1 to 5 stars.",
       "notReserved": "This pickup can no longer be refused."
     }
+  },
+  "units": {
+    "name": {
+      "plate": "Plates",
+      "piece": "Pieces",
+      "g": "Grams (g)",
+      "kg": "Kilograms (kg)",
+      "ml": "Millilitres (ml)",
+      "l": "Litres (L)"
+    },
+    "short": {
+      "plate": "plate",
+      "piece": "piece",
+      "g": "g",
+      "kg": "kg",
+      "ml": "ml",
+      "l": "L"
+    },
+    "count": {
+      "serving_one": "{{count}} serving",
+      "serving_other": "{{count}} servings",
+      "plate_one": "{{count}} plate",
+      "plate_other": "{{count}} plates",
+      "piece_one": "{{count}} piece",
+      "piece_other": "{{count}} pieces",
+      "item_one": "{{count}} item",
+      "item_other": "{{count}} items"
+    },
+    "packs": "{{count}} × {{size}}",
+    "left": "{{amount}} left",
+    "per": {
+      "serving": "serving",
+      "plate": "plate",
+      "piece": "piece",
+      "item": "item"
+    }
+  },
+  "time": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday",
+    "other": "Other time",
+    "day": "Day",
+    "hour": "Hour",
+    "minute": "Minutes",
+    "ampm": "AM or PM",
+    "am": "AM",
+    "pm": "PM",
+    "chosen": "Chosen: {{time}}",
+    "justNow": "Just now",
+    "minutesAgo_one": "{{count}} min ago",
+    "minutesAgo_other": "{{count}} min ago",
+    "hoursAgo_one": "{{count}} hour ago",
+    "hoursAgo_other": "{{count}} hours ago",
+    "inHours_one": "In {{count}} hour",
+    "inHours_other": "In {{count}} hours",
+    "tonight11": "Tonight 11 PM",
+    "untilSafe": "Until it stops being safe"
   }
 }

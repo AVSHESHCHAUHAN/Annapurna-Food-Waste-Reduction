@@ -8,7 +8,7 @@ import { CheckIcon, ChevronRightIcon, MapPinIcon, RefreshIcon } from '../../comp
 import { ThanksDialog } from '../../components/ThanksDialog';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { needsThanks } from '../../lib/support';
-import { Badge, QrCode, useTimeLeft, type Loadable } from '../../components/market';
+import { Badge, QrCode, useAmount, useTimeLeft, type Loadable } from '../../components/market';
 import { Page } from '../../components/Page';
 import { StarPicker, Stars } from '../../components/quality';
 import { MAX_COMMENT, MAX_NOTE, REFUSAL_REASONS, SAFETY_REASONS, type RefusalReason } from '../../lib/quality';
@@ -206,8 +206,9 @@ function Steps({ claim }: { claim: Claim }) {
 /** A line of facts at the top of a pickup, like an order summary. */
 function Summary({ claim }: { claim: Claim }) {
   const { t } = useTranslation();
+  const amount = useAmount();
   const items = [
-    { label: claim.unit === 'items' ? t('orders.summary.items') : t('orders.summary.servings'), value: String(claim.quantity) },
+    { label: t('orders.summary.quantity'), value: amount(claim, claim.quantity) },
     { label: t('orders.summary.total'), value: claim.total > 0 ? rupees(claim.total) : t('market.free') },
     { label: t('orders.summary.area'), value: claim.area },
   ];

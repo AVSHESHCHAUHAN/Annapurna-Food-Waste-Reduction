@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { kgForServings } from '../config/impact.js';
+import { PORTION_UNITS, SIZE_LIMITS, isSized, kgForPortions } from '../config/units.js';
 import { check, type Action } from '../config/permissions.js';
 import { DUPLICATE_OPEN_CLAIM, type Repositories } from '../db/repositories.js';
 import type { Allergen, Claim, Coordinates, FoodTag, FoodType, Listing, ListingKind, Offer, StoredUser, Temperature } from '../types/index.js';
@@ -50,6 +50,10 @@ export type ListingInput = {
   temperature: Temperature;
   packed: boolean;
   quantity: number;
+  /** One of PORTION_UNITS; missing = 'servings' (clients from before units). */
+  unit?: string;
+  /** Weight and volume units only: the size of one portion. */
+  portionSize?: number;
   price: number;
   originalPrice?: number;
   cookedAt: string;
@@ -107,6 +111,20 @@ export async function postListing(deps: MarketDeps, user: StoredUser, input: Lis
   if (input.offer && input.kind !== 'sale') throw ApiError.badRequest('Offers are for food on sale.', 'offer');
   if (input.offer === 'combo' && (!offerNote || offerNote.length < 3)) throw ApiError.badRequest('Say what is in the combo.', 'offerNote');
 
+  const unit = input.unit ?? 'servings';
+  if (input.unit !== undefined && !(PORTION_UNITS as readonly string[]).includes(input.unit)) throw ApiError.badRequest('Unknown unit.', 'unit');
+  let portionSize: number | undefined;
+  if (isSized(unit)) {
+    const [min, max] = SIZE_LIMITS[unit];
+    const size = input.portionSize;
+    // Whole grams and millilitres; kilograms and litres to one decimal (0.5 kg, 1.5 L).
+    const tidy = unit === 'g' || unit === 'ml' ? Number.isInteger(size) : typeof size === 'number' && Math.round(size * 10) === size * 10;
+    if (typeof size !== 'number' || !tidy || size < min || size > max) throw ApiError.badRequest('Say how big each portion is.', 'portionSize');
+    portionSize = size;
+  } else if (input.portionSize !== undefined) {
+    throw ApiError.badRequest('Plates and pieces have no size.', 'portionSize');
+  }
+
   if (input.kind === 'sale') {
     if (!(input.price > 0) || !input.originalPrice) throw ApiError.badRequest('A sale needs both prices.', 'price');
     if (input.price > input.originalPrice * (1 - MIN_SALE_DISCOUNT)) throw ApiError.badRequest('At least 40% off.', 'price');
@@ -121,7 +139,8 @@ export async function postListing(deps: MarketDeps, user: StoredUser, input: Lis
       description: input.description,
       category: 'other',
       quantity: input.quantity,
-      unit: 'servings',
+      unit,
+      ...(portionSize !== undefined ? { portionSize } : {}),
       kind: input.kind,
       price: input.kind === 'sale' ? input.price : 0,
       originalPrice: input.kind === 'sale' ? input.originalPrice : undefined,
@@ -278,6 +297,7 @@ export async function claimListing(deps: MarketDeps, user: StoredUser, listingId
       fulfilment: listing.fulfilment,
       quantity,
       unit: listing.unit,
+      ...(listing.portionSize !== undefined ? { portionSize: listing.portionSize } : {}),
       total: listing.price * quantity,
       ...(listing.kind === 'sale' && listing.originalPrice ? { originalTotal: listing.originalPrice * quantity } : {}),
       availableUntil: listing.availableUntil,
@@ -322,7 +342,9 @@ export async function collect(deps: MarketDeps, owner: StoredUser, claimId: stri
   // Packs and groceries carry their own weight (the donor's estimate); cooked food counts servings.
   const listing = await deps.repos.listings.findById(claim.listingId);
   const quantityKg =
-    listing?.weightKg && listing.quantity > 0 ? Math.round(((listing.weightKg * claim.quantity) / listing.quantity) * 1000) / 1000 : kgForServings(claim.quantity);
+    listing?.weightKg && listing.quantity > 0
+      ? Math.round(((listing.weightKg * claim.quantity) / listing.quantity) * 1000) / 1000
+      : kgForPortions(claim.unit, claim.portionSize, claim.quantity);
   const done = await deps.repos.claims.transition(
     claimId,
     { from: ['accepted'], ownerId: owner.id, pickupCode: code },

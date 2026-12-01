@@ -32,15 +32,33 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   await p.locator('article', { hasText: 'Meena Kitchen' }).getByRole('button', { name: 'Approve' }).click();
   await p.getByText('Meena Kitchen is verified.').waitFor();
   await p.getByRole('link', { name: 'Post food' }).click(); await p.waitForURL('**/post');
-  await p.getByRole('button', { name: 'Post food' }).click();
+  await p.getByRole('link', { name: /Sell at a discount/ }).waitFor();
+  const chooser = (await p.getByRole('link', { name: /Donate to NGOs/ }).isVisible()) && (await p.getByRole('link', { name: /Sell at a discount/ }).isVisible());
+  await p.screenshot({ path: OUT + '/p1b-post-choose.png', fullPage: true });
+  await p.getByRole('link', { name: /Sell at a discount/ }).click(); await p.waitForURL('**/post?kind=sale');
+  await p.getByRole('heading', { name: 'Sell surplus food' }).waitFor();
+  check('Posting starts with a choice: donate or sell, each with its own form', chooser && (await p.getByRole('heading', { name: 'Sell surplus food' }).isVisible()));
+  await p.getByRole('button', { name: 'Post for sale' }).click();
   check('Empty post: errors shown, including the pickup point (never guessed)', await p.getByText('Add at least one photo.').isVisible() && await p.getByText('Tick every item to post.').isVisible() && await p.getByText('Set the pickup point:', { exact: false }).isVisible());
-  await p.getByLabel('Sale').check();
   await p.getByLabel('What food is it?').fill('Paneer rice bowls');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   await p.locator('#post-photos').setInputFiles({ name: 'food.png', mimeType: 'image/png', buffer: png });
-  await p.getByLabel('How many servings?').fill('12');
-  await p.getByLabel('Original price per serving (₹)').fill('150'); await p.getByLabel('Your price per serving (₹)').fill('80');
-  check('Fee preview shown for a sale', await p.getByText('Annapurna fee ₹8 per serving; you receive ₹72.').isVisible());
+  // Sold in packs by weight: grams, a size per pack, the price per pack.
+  await p.getByLabel('Grams (g)').check();
+  await p.getByRole('button', { name: 'Post for sale' }).click();
+  const sizeAsked = await p.getByText('Choose the size of each pack', { exact: false }).isVisible();
+  await p.getByRole('button', { name: '500 g', exact: true }).click();
+  await p.getByLabel('How many packs of 500 g?').fill('12');
+  await p.getByLabel('Original price per 500 g (₹)').fill('150'); await p.getByLabel('Your price per 500 g (₹)').fill('80');
+  const cleared = (await p.getByText('Add at least one photo.').count()) === 0 && (await p.getByText('Choose the size of each pack', { exact: false }).count()) === 0;
+  check('Units: grams need a pack size; the amount and the price follow it ("packs of 500 g", "per 500 g"); fixed fields lose their errors at once', sizeAsked && cleared, JSON.stringify({ sizeAsked, cleared }));
+  check('Fee preview shown for a sale, per pack, with what all of it sells for', await p.getByText('Annapurna fee ₹8 per 500 g; you receive ₹72. All of it sells for ₹960.').isVisible());
+  // Times: one tap, shown on a 12-hour clock; any other time is set as day / hour / minutes / AM-PM.
+  await p.locator('#post-availableUntil').getByRole('button', { name: 'In 6 hours' }).click();
+  await p.locator('#post-pickupUntil').getByRole('button', { name: 'Other time' }).click();
+  const twelveHour = (await p.locator('#post-pickupUntil').getByRole('combobox', { name: 'Hour' }).locator('option').count()) === 12 && (await p.locator('#post-pickupUntil').getByRole('combobox', { name: 'AM or PM' }).isVisible());
+  const chosen = await p.locator('#post-availableUntil').getByText(/^Chosen: /).innerText();
+  check('Quick timings: "In 6 hours" in one tap, shown as a 12-hour time; a custom time uses a 12-hour clock', twelveHour && /\b(am|pm)\b/i.test(chosen) && (await p.locator('input[type="datetime-local"]').count()) === 0, chosen);
   await p.getByLabel('Area').fill('Sector 29, Gurugram'); await p.getByLabel('Full pickup address').fill('Shop 12, Sector 29 market');
   // A pasted Google Maps link sets the exact point; the check link opens that point.
   await p.getByLabel('Or paste a Google Maps link or coordinates').fill('https://www.google.com/maps/place/Shop/@28.45,77.02,15z/data=!3d28.4595!4d77.0266');
@@ -48,9 +66,11 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   check('Pickup point from a pasted Google Maps link, with a "Check on Google Maps" link to that exact spot', (await p.getByText('Set from the link you pasted.').isVisible()) && (await p.getByRole('link', { name: 'Check on Google Maps' }).getAttribute('href')) === 'https://www.google.com/maps/search/?api=1&query=28.459500,77.026600');
   for (const box of await p.locator('fieldset', { hasText: 'Food safety checklist' }).locator('input[type=checkbox]').all()) await box.check();
   await p.screenshot({ path: OUT + '/p2-post-form.png', fullPage: true });
-  await p.getByRole('button', { name: 'Post food' }).click(); await p.waitForURL('**/dashboard?posted=1');
+  await p.getByRole('button', { name: 'Post for sale' }).click(); await p.waitForURL('**/dashboard?posted=1');
   await p.getByText('Paneer rice bowls').waitFor({ timeout: 8000 }).catch(() => {});
-  check('Posted listing appears on the dashboard', await p.getByText('Paneer rice bowls').isVisible());
+  await p.getByText(/12 × 500 g left/).first().waitFor({ timeout: 8000 }).catch(() => {});
+  const dash = (await p.locator('main').innerText()).replace(/\s+/g, ' ');
+  check('Posted listing appears on the dashboard, counted in packs, priced per pack', await p.getByText('Paneer rice bowls').isVisible() && /12 × 500 g left/.test(dash) && /₹80 \/ 500 g/.test(dash), dash.slice(0, 400));
   await p.screenshot({ path: OUT + '/p3-dashboard.png', fullPage: true });
   // Simulated claim arrives after 15 s; confirm it with the shown test code
   await p.waitForTimeout(16_000); await p.getByRole('link', { name: 'Pickups', exact: true }).click(); await p.waitForURL('**/orders');
@@ -115,7 +135,7 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   // History: on the next visit the refused pickup is in History; one tap opens all of it.
   await n.goto(BASE + '/orders'); await n.getByRole('heading', { name: 'History' }).waitFor({ timeout: 8000 });
   await n.locator('section[aria-labelledby="history-title"] a').first().click(); await n.waitForURL(/\/orders\/[^/?]+$/);
-  await n.getByRole('heading', { name: 'Pickup details' }).waitFor();
+  await n.getByRole('heading', { name: 'The record' }).waitFor({ timeout: 8000 });
   const record = (await n.locator('section[aria-labelledby="record-title"]').innerText()).replace(/\s+/g, ' ');
   await n.screenshot({ path: OUT + '/p6c-pickup-detail.png', fullPage: true });
   check('Pickup history: the finished pickup is listed under History and opens a detail page with its full record', /Order number/.test(record) && /Refused/.test(record) && /Reserved/.test(record) && (await n.getByText('You refused this food: Smells off').isVisible()), record);

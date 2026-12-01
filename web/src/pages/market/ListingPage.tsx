@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { useAuth } from '../../auth/context';
 import { useErrorText } from '../../auth/useSubmit';
 import { FormAlert } from '../../components/Field';
-import { Badge, BestBefore, FoodMark, FreshnessBadge, isPacks, KindBadge, Price, Stepper, useLeftLabel, usePosition, useTimeLeft, type Loadable } from '../../components/market';
+import { Badge, BestBefore, FoodMark, FreshnessBadge, isPacks, KindBadge, Price, Stepper, useAmount, useLeftLabel, usePosition, useTimeLeft, type Loadable } from '../../components/market';
 import { Page } from '../../components/Page';
 import { RatingLine } from '../../components/quality';
 import { buttonClass } from '../../components/ui';
@@ -16,6 +16,7 @@ export function ListingPage() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
   const leftLabel = useLeftLabel();
+  const amount = useAmount();
   const navigate = useNavigate();
   const { status, user } = useAuth();
   const { center, state: where } = usePosition();
@@ -120,7 +121,7 @@ export function ListingPage() {
               <RatingLine rating={listing.ownerRating} />
             </p>
           )}
-          <Price price={listing.price} originalPrice={listing.originalPrice} />
+          <Price price={listing.price} originalPrice={listing.originalPrice} per={listing} />
           {listing.description && <p>{listing.description}</p>}
 
           <dl className="grid grid-cols-2 gap-3 card p-4">
@@ -192,7 +193,7 @@ export function ListingPage() {
               )}
               {error && <FormAlert>{claimError(error)}</FormAlert>}
               <button type="button" disabled={busy} onClick={() => void claim()} className={buttonClass.primary}>
-                {busy ? t('auth.busy') : donation ? t('listing.claim', { count: quantity }) : t('listing.reserve', { count: quantity })}
+                {busy ? t('auth.busy') : donation ? t('listing.claimAmount', { amount: amount(listing, quantity) }) : t('listing.reserveAmount', { amount: amount(listing, quantity) })}
               </button>
             </div>
           ) : donation && user?.accountType === 'ngo' ? (
