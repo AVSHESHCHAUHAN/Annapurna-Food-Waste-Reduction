@@ -248,3 +248,13 @@ export function SlidersIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function PotIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" />
+      <path d="M2 10h2M20 10h2M9 10V8a3 3 0 0 1 6 0v2" />
+      <path d="M9 3c0 1 1 1 1 2M14 3c0 1 1 1 1 2" />
+    </Svg>
+  );
+}

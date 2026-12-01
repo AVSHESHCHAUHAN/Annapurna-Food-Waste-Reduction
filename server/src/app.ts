@@ -22,6 +22,9 @@ import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/auth.js';
 import { inventoryRoutes } from './routes/inventory.js';
 import { aiRoutes } from './routes/ai.js';
+import { recipeRoutes } from './routes/recipes.js';
+import { claudeRecipes } from './services/recipes/claude.js';
+import type { RecipeModel } from './services/recipes/index.js';
 import { mediaRoutes } from './routes/media.js';
 import type { Repositories } from './db/repositories.js';
 
@@ -55,6 +58,10 @@ export type AppOptions = {
   trustProxyHops?: number;
   /** Sends Web Push messages. Defaults to web-push with the VAPID keys; null turns alerts off. Tests pass a fake. */
   pushSender?: PushSender | null;
+  /** Recipe ideas. Tests pass a fake; null switches them off. Default: Claude when ANTHROPIC_API_KEY is set. */
+  recipeModel?: RecipeModel | null;
+  /** Daily limits for recipe ideas (default from the environment). */
+  recipeLimits?: { perDay: number; perDayTotal: number };
   /** The VAPID public key the app subscribes with. Defaults to VAPID_PUBLIC_KEY. */
   pushPublicKey?: string | null;
 };
@@ -153,6 +160,10 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
   v1.use('/account', accountRoutes(repos, { repos, documents: verification.documents, now }, { attemptLimit: options.authRateLimit }));
   v1.use('/inventory', inventoryRoutes(repos));
   v1.use('/ai', aiRoutes(repos));
+  const recipeModel =
+    options.recipeModel !== undefined ? options.recipeModel : env.recipes.apiKey ? claudeRecipes({ apiKey: env.recipes.apiKey, model: env.recipes.model }) : null;
+  const recipeLimits = options.recipeLimits ?? { perDay: env.recipes.perDay, perDayTotal: env.recipes.perDayTotal };
+  v1.use('/recipes', recipeRoutes(repos, { repos, now, model: recipeModel, ...recipeLimits }));
   v1.use('/media', mediaRoutes(repos));
 
   app.use('/v1', v1);

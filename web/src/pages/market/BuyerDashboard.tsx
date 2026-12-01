@@ -182,6 +182,18 @@ export function BuyerDashboard() {
           </section>
         )}
 
+        <section aria-labelledby="recipes-cta" className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 id="recipes-cta" className="text-title font-bold">
+              {t('recipes.cta.title')}
+            </h2>
+            <p className="text-text-2">{t('recipes.cta.body')}</p>
+          </div>
+          <Link to="/recipes" className={`${buttonClass.secondary} shrink-0`}>
+            {t('recipes.cta.button')}
+          </Link>
+        </section>
+
         {waiting.length > 0 && (
           <section aria-labelledby="ready-title" className="grid gap-3">
             <SectionHead id="ready-title" title={t('buyerHome.readyTitle')} to="/orders" link={t('buyerHome.allOrders')} />

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from '../../config/env.js';
-import { ActivityModel, BusinessProfileModel, ClaimModel, CodeModel, FoodModel, ListingModel, PushSubscriptionModel, SessionModel, UserModel } from './models.js';
+import { ActivityModel, BusinessProfileModel, ClaimModel, CodeModel, FoodModel, ListingModel, PushSubscriptionModel, SessionModel, UsageModel, UserModel } from './models.js';
 import { publicBusiness } from '../../utils/business.js';
 import {
   DUPLICATE_OPEN_CLAIM,
@@ -19,6 +19,7 @@ import {
   type PushSubscriptionRecord,
   type MonthBucket,
   type StatsRepository,
+  type UsageRepository,
   type Repositories,
   type UserRepository,
 } from '../repositories.js';
@@ -81,7 +82,7 @@ export async function connectMongo(uri: string = env.mongodbUri, dbName: string 
 }
 
 /** Every model. The server, the seed import and the checks all use this list. */
-export const ALL_MODELS = [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel, CodeModel, SessionModel, PushSubscriptionModel, BusinessProfileModel];
+export const ALL_MODELS = [UserModel, FoodModel, ActivityModel, ListingModel, ClaimModel, CodeModel, SessionModel, PushSubscriptionModel, BusinessProfileModel, UsageModel];
 
 /** The slice of a Mongoose model ensureIndexes needs, so tests can pass fakes. */
 export type Indexable = {
@@ -1030,5 +1031,26 @@ export function createMongoRepositories(): Repositories {
     },
   };
 
-  return { users, businesses, codes, sessions, food, activity, listings, claims, push, stats, kind: 'mongo' };
+  const usage: UsageRepository = {
+    async take(key, day, limit) {
+      try {
+        // ONE guarded update. Under the limit: counted. At the limit: the
+        // filter misses, the upsert collides with the unique (key, day) row.
+        await UsageModel.updateOne({ key, day, count: { $lt: limit } }, { $inc: { count: 1 } }, { upsert: true });
+        return true;
+      } catch (err) {
+        if ((err as { code?: number }).code === 11000) return false;
+        throw err;
+      }
+    },
+    async giveBack(key, day) {
+      await UsageModel.updateOne({ key, day, count: { $gt: 0 } }, { $inc: { count: -1 } });
+    },
+    async used(key, day) {
+      const doc = await UsageModel.findOne({ key, day }).lean<Lean>();
+      return doc ? Number(doc.count) : 0;
+    },
+  };
+
+  return { users, businesses, codes, sessions, food, activity, listings, claims, push, stats, usage, kind: 'mongo' };
 }

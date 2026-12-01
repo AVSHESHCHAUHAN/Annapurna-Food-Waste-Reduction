@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
 import { createMemoryRepositories } from '../src/db/memory/index.js';
 import { connectMongo, createMongoRepositories, disconnectMongo } from '../src/db/mongo/index.js';
-import { BusinessProfileModel, ClaimModel, ListingModel, PushSubscriptionModel } from '../src/db/mongo/models.js';
+import { BusinessProfileModel, ClaimModel, ListingModel, PushSubscriptionModel, UsageModel } from '../src/db/mongo/models.js';
 import { env } from '../src/config/env.js';
 import { DUPLICATE_OPEN_CLAIM, type NewListing, type NewPushSubscription, type Repositories } from '../src/db/repositories.js';
 import { ApiError } from '../src/utils/errors.js';
@@ -87,13 +87,14 @@ async function clearTestDb() {
   await ClaimModel.deleteMany({});
   await PushSubscriptionModel.deleteMany({});
   await BusinessProfileModel.deleteMany({});
+  await UsageModel.deleteMany({});
 }
 
 before(async () => {
   if (!USE_MONGO) return;
   if (!env.mongodbUri) throw new Error('test:mongo needs MONGODB_URI in .env');
   await connectMongo(env.mongodbUri, TEST_DB);
-  for (const M of [ListingModel, ClaimModel, PushSubscriptionModel, BusinessProfileModel]) {
+  for (const M of [ListingModel, ClaimModel, PushSubscriptionModel, BusinessProfileModel, UsageModel]) {
     await M.createCollection().catch(() => {});
     await M.createIndexes();
   }
@@ -463,5 +464,23 @@ describe('push devices (food alerts)', () => {
     await repos.push.removeForUser(NGO1);
     assert.equal((await repos.push.listForUser(NGO1)).length, 0);
     assert.equal((await repos.push.listForUser(NGO2)).length, 1);
+  });
+});
+
+describe('daily usage (recipe ideas)', () => {
+  test('20 parallel takes against a limit of 3: exactly 3 counted', async () => {
+    const results = await Promise.all(Array.from({ length: 20 }, () => repos.usage.take('recipes:u1', '2026-12-01', 3)));
+    assert.equal(results.filter(Boolean).length, 3);
+    assert.equal(await repos.usage.used('recipes:u1', '2026-12-01'), 3);
+    assert.equal(await repos.usage.used('recipes:u1', '2026-12-02'), 0, 'a new day starts at 0');
+  });
+
+  test('giving back never goes below 0, and frees a slot', async () => {
+    await repos.usage.giveBack('recipes:u2', '2026-12-01');
+    assert.equal(await repos.usage.used('recipes:u2', '2026-12-01'), 0);
+    assert.equal(await repos.usage.take('recipes:u2', '2026-12-01', 1), true);
+    assert.equal(await repos.usage.take('recipes:u2', '2026-12-01', 1), false);
+    await repos.usage.giveBack('recipes:u2', '2026-12-01');
+    assert.equal(await repos.usage.take('recipes:u2', '2026-12-01', 1), true);
   });
 });

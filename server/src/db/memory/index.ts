@@ -19,6 +19,7 @@ import {
   type PushRepository,
   type PushSubscriptionRecord,
   type StatsRepository,
+  type UsageRepository,
   type FoodItemPatch,
   type FoodRepository,
   type NewFoodItem,
@@ -664,6 +665,25 @@ export function createMemoryRepositories(): Repositories {
     },
   };
 
+  const counts = new Map<string, number>();
+  const usageRepo: UsageRepository = {
+    async take(key, day, limit) {
+      const k = `${key}|${day}`;
+      const n = counts.get(k) ?? 0;
+      if (n >= limit) return false;
+      counts.set(k, n + 1);
+      return true;
+    },
+    async giveBack(key, day) {
+      const k = `${key}|${day}`;
+      const n = counts.get(k) ?? 0;
+      if (n > 0) counts.set(k, n - 1);
+    },
+    async used(key, day) {
+      return counts.get(`${key}|${day}`) ?? 0;
+    },
+  };
+
   return {
     users: userRepo,
     businesses: businessRepo,
@@ -675,6 +695,7 @@ export function createMemoryRepositories(): Repositories {
     claims: claimRepo,
     push: pushRepo,
     stats: statsRepo,
+    usage: usageRepo,
     kind: 'memory',
   };
 }
