@@ -110,9 +110,9 @@ npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 28 phone checks + screenshots (production build; needs Playwright)
 node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
-node scripts/verify-market-live.cjs   # 17 post/find/reserve/handover/thank-you/rating/refusal/impact/business-profile/restaurant checks on a real local server
+node scripts/verify-market-live.cjs   # 18 post/find/reserve/handover/thank-you/rating/refusal/history/impact/business-profile/restaurant checks on a real local server
 node scripts/verify-alerts.cjs        # 16 notification checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 24 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 26 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -241,6 +241,16 @@ household (429 `too_many_live`). The listing shows the donor's **first name
 only**, "From a home", "Best before …", "items left"; no business link. The
 donor confirms the NGO's code on Pickups ("Pickups of your donations"). A
 collected pickup's `quantityKg` is the donor's weight × share taken.
+
+**Pickup history (2026-12-01):** Pickups shows in full only what needs
+action (`needsAction`: waiting to be picked up, or picked up and not yet
+rated by the collector) plus anything changed on the screen just now; the
+rest is a compact **History** list. Every pickup opens `/orders/:id`
+(`ClaimPage`): the same card with its actions, then the full record (order
+number = last 8 of the id, type, who, quantity, total, saved, reserved /
+pick-up-by / picked-up / refused / cancelled times, address). Server:
+`GET /v1/claims/:id`, `findFor` scoped inside the repository (anyone else:
+404), the business never gets the code (`forOwner`), `no-store`.
 
 **Refusing at pickup + ratings (2026-12-01):** on Pickups the claimant can
 "Refuse it" at the counter (`POST /v1/claims/:id/refuse`, accepted claims

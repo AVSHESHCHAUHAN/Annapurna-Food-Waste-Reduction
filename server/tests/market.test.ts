@@ -612,3 +612,20 @@ describe('food quality: refusing at pickup, ratings', () => {
     assert.deepEqual(await t.repos.claims.ratingFor(t.biz.id), { average: 5, count: 1 });
   });
 });
+
+describe('one pickup in detail', () => {
+  test('the claimant sees it with the code; the business without the code; anyone else gets 404', async () => {
+    const t = await setup();
+    const listing = (await t.post({ kind: 'sale', price: 40, originalPrice: 100 })).body;
+    const made = (await t.claim(t.buyer.auth, listing.id, 2)).body;
+    const mine = await request(t.app).get(`/v1/claims/${made.id}`).set('authorization', t.buyer.auth);
+    assert.equal(mine.status, 200);
+    assert.equal(mine.body.pickupCode, made.pickupCode);
+    assert.equal(mine.headers['cache-control'], 'no-store');
+    const theirs = await request(t.app).get(`/v1/claims/${made.id}`).set('authorization', t.biz.auth);
+    assert.equal(theirs.status, 200);
+    assert.equal(theirs.body.pickupCode, undefined, 'the business types the code; it never receives it');
+    assert.equal((await request(t.app).get(`/v1/claims/${made.id}`).set('authorization', t.ngo.auth)).status, 404);
+    assert.equal((await request(t.app).get('/v1/claims/not-an-id').set('authorization', t.buyer.auth)).status, 404);
+  });
+});

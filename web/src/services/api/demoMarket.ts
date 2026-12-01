@@ -301,6 +301,15 @@ export function createDemoMarket(delayMs = 250, me: () => User | undefined = () 
       return [...claims.values()].filter((c) => c.claimantId === u.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((c) => ({ ...c }));
     },
 
+    async claimById(claimId) {
+      await wait();
+      const u = user();
+      const c = claims.get(claimId);
+      if (!c || (c.claimantId !== u.id && c.ownerId !== u.id)) throw new AuthError('invalid', undefined, 'not_found');
+      // Like the server: the business never receives the claimant's code.
+      return c.claimantId === u.id ? { ...c } : { ...c, pickupCode: '' };
+    },
+
     async incoming() {
       await wait();
       const u = user();
@@ -339,6 +348,7 @@ export function createDemoMarket(delayMs = 250, me: () => User | undefined = () 
       if (c.status !== 'reserved') throw new AuthError('invalid', undefined, 'not_reserved');
       // Win the claim's own change first, then give the stock back (CLAUDE.md).
       c.status = 'cancelled';
+      c.updatedAt = new Date().toISOString();
       const l = listings.get(c.listingId);
       if (l && l.status !== 'cancelled' && Date.parse(l.availableUntil) > Date.now()) {
         l.remainingQuantity += c.quantity;
@@ -356,6 +366,8 @@ export function createDemoMarket(delayMs = 250, me: () => User | undefined = () 
       if (reason === 'other' && !note?.trim()) throw new AuthError('invalid', 'note');
       // Like the server: refused food is not offered again; a safety reason takes the listing down.
       c.status = 'refused';
+      c.refusedAt = new Date().toISOString();
+      c.updatedAt = c.refusedAt;
       c.refusal = { reason, ...(note?.trim() ? { note: note.trim() } : {}) };
       if (SAFETY_REASONS.includes(reason)) {
         const l = listings.get(c.listingId);

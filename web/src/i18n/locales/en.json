@@ -574,6 +574,25 @@
       "total": "To pay",
       "area": "Area",
       "items": "Items"
+    },
+    "history": "History",
+    "details": "Details",
+    "backToAll": "All pickups",
+    "detail": {
+      "title": "Pickup details",
+      "notFound": "This pickup was not found. It may belong to another account.",
+      "record": "The record",
+      "number": "Order number",
+      "type": "Type",
+      "from": "From",
+      "to": "Collected by",
+      "saved": "You saved",
+      "reservedAt": "Reserved",
+      "pickupBy": "Pick up by",
+      "collectedAt": "Picked up",
+      "refusedAt": "Refused",
+      "cancelledAt": "Cancelled",
+      "seeFood": "See the food listing"
     }
   },
   "dashboard": {
