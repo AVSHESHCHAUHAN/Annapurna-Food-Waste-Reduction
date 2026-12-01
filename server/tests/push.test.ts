@@ -508,3 +508,12 @@ describe('order notifications', () => {
     }
   });
 });
+
+describe('refusal notice', () => {
+  test('the business hears the reason in its language, and whether the listing was taken down', async () => {
+    const { orderMessage } = await import('../src/services/push/messages.js');
+    const claim = { id: 'c1', quantity: 2, listingTitle: 'Dal', area: 'Sector 15', claimantName: 'Meena', ownerName: 'Sharma', refusal: { reason: 'smells_off' } } as never;
+    assert.equal(orderMessage('en', { kind: 'refused', claim, takenDown: true }).body, 'Meena refused Dal: smells off. The listing was taken down and other pickups cancelled.');
+    assert.match(orderMessage('hi', { kind: 'refused', claim, takenDown: false }).body, /बदबू आ रही है/);
+  });
+});

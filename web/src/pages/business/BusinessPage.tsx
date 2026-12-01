@@ -6,6 +6,7 @@ import { FormAlert } from '../../components/Field';
 import { CheckBadgeIcon, ClockIcon, MapPinIcon } from '../../components/icons';
 import { Badge, ListingCard, usePosition, type Loadable } from '../../components/market';
 import { Page } from '../../components/Page';
+import { RatingLine, ReviewList } from '../../components/quality';
 import { Avatar } from '../../components/SideNav';
 import { buttonClass } from '../../components/ui';
 import { isOpenNow, todaysHours, WEEKDAYS } from '../../lib/business';
@@ -108,8 +109,9 @@ export function BusinessPage() {
                 </p>
               </div>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
               <OpenStatus business={b} />
+              <RatingLine rating={b.rating} />
             </div>
             {b.features.length > 0 && (
               <ul className="mt-4 flex flex-wrap gap-2">
@@ -137,6 +139,14 @@ export function BusinessPage() {
                 ))}
               </ul>
             )}
+          </section>
+
+          <section aria-labelledby="business-reviews" className="grid gap-4 card p-5">
+            <h2 id="business-reviews" className="text-h2 font-bold">
+              {t('quality.reviewsTitle')}
+            </h2>
+            {b.rating.count > 0 && <RatingLine rating={b.rating} />}
+            <ReviewList reviews={b.reviews} />
           </section>
         </div>
 

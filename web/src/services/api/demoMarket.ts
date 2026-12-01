@@ -1,4 +1,5 @@
 import { haversineKm, offset, type LatLng } from '../../utils/geo';
+import { SAFETY_REASONS } from '../../lib/quality';
 import { currentSession } from './currentSession';
 import type { Claim, HomeDonation, Listing, MarketApi, NearbyListing, NewListing } from './market';
 import { demoStore } from './demoStore';
@@ -161,7 +162,11 @@ export function createDemoMarket(delayMs = 250, me: () => User | undefined = () 
       seed(center);
       const l = listings.get(id);
       if (!l) throw new AuthError('invalid', undefined, 'not_found');
-      return withDistance(l, center);
+      if (l.ownerType !== 'business') return withDistance(l, center);
+      // Like the server: the business's rating travels with its food.
+      const stars = [...claims.values()].filter((c) => c.ownerId === l.ownerId && c.review).map((c) => c.review?.stars ?? 0);
+      const ownerRating = stars.length ? { average: Math.round((stars.reduce((a, b) => a + b, 0) / stars.length) * 10) / 10, count: stars.length } : { average: 0, count: 0 };
+      return { ...withDistance(l, center), ownerRating };
     },
 
     async mine() {
@@ -339,6 +344,35 @@ export function createDemoMarket(delayMs = 250, me: () => User | undefined = () 
         l.remainingQuantity += c.quantity;
         if (l.status === 'reserved') l.status = 'active';
       }
+      save();
+      return { ...c };
+    },
+
+    async refuseClaim(claimId, reason, note) {
+      await wait();
+      const u = user();
+      const c = claims.get(claimId);
+      if (!c || c.claimantId !== u.id || c.status !== 'reserved') throw new AuthError('invalid', undefined, 'not_reserved');
+      if (reason === 'other' && !note?.trim()) throw new AuthError('invalid', 'note');
+      // Like the server: refused food is not offered again; a safety reason takes the listing down.
+      c.status = 'refused';
+      c.refusal = { reason, ...(note?.trim() ? { note: note.trim() } : {}) };
+      if (SAFETY_REASONS.includes(reason)) {
+        const l = listings.get(c.listingId);
+        if (l) l.status = 'cancelled';
+        for (const other of claims.values()) if (other.listingId === c.listingId && other.status === 'reserved') other.status = 'cancelled';
+      }
+      save();
+      return { ...c };
+    },
+
+    async reviewClaim(claimId, stars, comment) {
+      await wait();
+      const u = user();
+      const c = claims.get(claimId);
+      if (!c || c.claimantId !== u.id || c.status !== 'collected' || c.review) throw new AuthError('invalid', undefined, 'cannot_review');
+      if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new AuthError('invalid', 'stars');
+      c.review = { stars, ...(comment?.trim() ? { comment: comment.trim() } : {}), at: new Date().toISOString() };
       save();
       return { ...c };
     },

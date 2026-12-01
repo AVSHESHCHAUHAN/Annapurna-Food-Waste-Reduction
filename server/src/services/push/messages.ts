@@ -23,6 +23,16 @@ export const PUSH_TEXT = {
     expiredBody: 'Your reservation for {{title}} has ended.',
     reminderTitle: 'Pickup closes soon',
     reminderBody: 'Collect {{title}} in {{area}} within 30 minutes. Your code is in the app.',
+    refusedTitle: 'Food refused at pickup',
+    refusedBody: '{{name}} refused {{title}}: {{reason}}.',
+    refusedSafetyBody: '{{name}} refused {{title}}: {{reason}}. The listing was taken down and other pickups cancelled.',
+    reason_too_salty: 'too salty',
+    reason_too_spicy: 'too spicy',
+    reason_smells_off: 'smells off',
+    reason_looks_spoiled: 'looks spoiled',
+    reason_not_as_described: 'not as described',
+    reason_unsafe_packing: 'unsafe packing',
+    reason_other: 'other reason',
   },
   hi: {
     donation: 'आपके पास मुफ़्त खाना',
@@ -40,6 +50,16 @@ export const PUSH_TEXT = {
     expiredBody: '{{title}} की आपकी बुकिंग समाप्त हो गई।',
     reminderTitle: 'पिकअप का समय जल्द खत्म',
     reminderBody: '{{area}} से {{title}} 30 मिनट के अंदर लें। आपका कोड ऐप में है।',
+    refusedTitle: 'पिकअप पर खाना लौटाया गया',
+    refusedBody: '{{name}} ने {{title}} लौटा दिया: {{reason}}।',
+    refusedSafetyBody: '{{name}} ने {{title}} लौटा दिया: {{reason}}। लिस्टिंग हटा दी गई और बाकी पिकअप रद्द कर दिए गए।',
+    reason_too_salty: 'बहुत नमकीन',
+    reason_too_spicy: 'बहुत तीखा',
+    reason_smells_off: 'बदबू आ रही है',
+    reason_looks_spoiled: 'खराब दिख रहा है',
+    reason_not_as_described: 'जैसा बताया था वैसा नहीं',
+    reason_unsafe_packing: 'पैकिंग असुरक्षित',
+    reason_other: 'अन्य कारण',
   },
 } as const;
 
@@ -82,6 +102,8 @@ export function orderMessage(language: PushLanguage, event: OrderEvent): PushMes
         ? [text.claimantCancelledTitle, fill(text.claimantCancelledBody, { ...v, name: c.claimantName })]
         : event.kind === 'reminder'
           ? [text.reminderTitle, fill(text.reminderBody, v)]
+          : event.kind === 'refused'
+            ? [text.refusedTitle, fill(event.takenDown ? text.refusedSafetyBody : text.refusedBody, { ...v, name: c.claimantName, reason: text[`reason_${c.refusal?.reason ?? 'other'}`] })]
           : event.why === 'withdrawn'
             ? [text.withdrawnTitle, fill(text.withdrawnBody, { ...v, name: c.ownerName })]
             : [text.expiredTitle, fill(text.expiredBody, v)];

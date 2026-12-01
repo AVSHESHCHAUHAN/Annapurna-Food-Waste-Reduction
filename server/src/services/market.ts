@@ -26,7 +26,9 @@ export type OrderEvent =
   | { kind: 'reserved'; claim: Claim }
   | { kind: 'cancelledByClaimant'; claim: Claim }
   | { kind: 'cancelledForClaimant'; claim: Claim; why: 'withdrawn' | 'expired' }
-  | { kind: 'reminder'; claim: Claim };
+  | { kind: 'reminder'; claim: Claim }
+  /** The claimant refused the food at pickup; `takenDown` when it was a safety reason. */
+  | { kind: 'refused'; claim: Claim; takenDown: boolean };
 
 /** The "pickup closes soon" reminder goes this long before the deadline. */
 export const REMIND_BEFORE_MINUTES = 30;

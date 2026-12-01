@@ -516,3 +516,99 @@ describe('households donate sealed packaged food and groceries', () => {
     assert.equal(sixth.body.code, 'too_many_live');
   });
 });
+
+describe('food quality: refusing at pickup, ratings', () => {
+  async function reserved(t: Awaited<ReturnType<typeof setup>>, quantity = 3, overrides: Record<string, unknown> = {}) {
+    const listing = (await t.post({ kind: 'sale', price: 40, originalPrice: 100, ...overrides })).body;
+    const made = (await t.claim(t.buyer.auth, listing.id, quantity)).body;
+    assert.equal(made.status, 'accepted', JSON.stringify(made));
+    return { listing, made };
+  }
+  const refuse = (t: Awaited<ReturnType<typeof setup>>, auth: string, id: string, body: Record<string, unknown>) =>
+    request(t.app).post(`/v1/claims/${id}/refuse`).set('authorization', auth).send(body);
+  const review = (t: Awaited<ReturnType<typeof setup>>, auth: string, id: string, body: Record<string, unknown>) =>
+    request(t.app).post(`/v1/claims/${id}/review`).set('authorization', auth).send(body);
+
+  test('a taste refusal ends this pickup only: the stock is not offered again, the listing stays, the business sees why', async () => {
+    const t = await setup();
+    const { listing, made } = await reserved(t);
+    const res = await refuse(t, t.buyer.auth, made.id, { reason: 'too_salty', note: '  Far too much salt  ' });
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.status, 'refused');
+    assert.deepEqual(res.body.refusal, { reason: 'too_salty', note: 'Far too much salt' });
+    const after = await t.repos.listings.findById(listing.id);
+    assert.equal(after?.remainingQuantity, 7, 'the 3 refused servings are not put back');
+    const incoming = await request(t.app).get('/v1/claims/incoming').set('authorization', t.biz.auth);
+    assert.equal(incoming.body.items[0].refusal.reason, 'too_salty');
+    // Twice, or by someone else, or after the handover: refused.
+    assert.equal((await refuse(t, t.buyer.auth, made.id, { reason: 'too_salty' })).status, 409);
+  });
+
+  test('a safety refusal takes that listing down; other food from the same business stays', async () => {
+    const t = await setup();
+    const other = (await t.post({ kind: 'sale', price: 40, originalPrice: 100, title: 'Veg pulao' })).body;
+    const otherClaim = (await t.claim(t.ngo.auth, other.id, 1)).body;
+    const { listing, made } = await reserved(t, 1);
+    assert.equal((await refuse(t, t.buyer.auth, made.id, { reason: 'smells_off' })).status, 200);
+    assert.equal(await t.repos.listings.findById(listing.id).then((l) => l?.status === 'active'), false, 'taken down');
+    assert.equal((await t.repos.listings.findById(other.id))?.status, 'active');
+    assert.equal((await t.repos.claims.findFor(t.ngo.id, otherClaim.id))?.status, 'accepted');
+  });
+
+  test('a safety refusal cancels the other open pickups on the same food', async () => {
+    const t = await setup();
+    const listing = (await t.post({ kind: 'sale', price: 40, originalPrice: 100 })).body;
+    const a = (await t.claim(t.buyer.auth, listing.id, 1)).body;
+    const ngoClaim = (await t.claim(t.ngo.auth, listing.id, 1)).body;
+    assert.equal((await refuse(t, t.buyer.auth, a.id, { reason: 'looks_spoiled' })).status, 200);
+    assert.equal((await t.repos.claims.findFor(t.ngo.id, ngoClaim.id))?.status, 'cancelled');
+  });
+
+  test('who and what: only the claimant, only a reserved pickup, a known reason, "other" needs words', async () => {
+    const t = await setup();
+    const { made } = await reserved(t);
+    assert.equal((await refuse(t, t.biz.auth, made.id, { reason: 'too_salty' })).status, 409, 'not the business');
+    assert.equal((await refuse(t, t.ngo.auth, made.id, { reason: 'too_salty' })).status, 409, 'not someone else');
+    assert.equal((await refuse(t, t.buyer.auth, made.id, { reason: 'ugly' })).status, 400);
+    assert.equal((await refuse(t, t.buyer.auth, made.id, { reason: 'other' })).status, 400);
+    assert.equal((await refuse(t, t.buyer.auth, made.id, { reason: 'too_spicy', note: 'x'.repeat(301) })).status, 400);
+    await request(t.app).post(`/v1/claims/${made.id}/collect`).set('authorization', t.biz.auth).send({ code: made.pickupCode });
+    assert.equal((await refuse(t, t.buyer.auth, made.id, { reason: 'too_spicy' })).status, 409, 'not after the handover');
+  });
+
+  test('rating: once, only the claimant, only after collecting; the business average and first names are public', async () => {
+    const t = await setup();
+    const { listing, made } = await reserved(t);
+    assert.equal((await review(t, t.buyer.auth, made.id, { stars: 5 })).status, 409, 'not before collecting');
+    await request(t.app).post(`/v1/claims/${made.id}/collect`).set('authorization', t.biz.auth).send({ code: made.pickupCode });
+    assert.equal((await review(t, t.biz.auth, made.id, { stars: 5 })).status, 409, 'not the business itself');
+    assert.equal((await review(t, t.buyer.auth, made.id, { stars: 6 })).status, 400);
+    assert.equal((await review(t, t.buyer.auth, made.id, { stars: 2.5 })).status, 400);
+    const ok = await review(t, t.buyer.auth, made.id, { stars: 4, comment: 'Good dal' });
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
+    assert.equal(ok.body.review.stars, 4);
+    assert.equal((await review(t, t.buyer.auth, made.id, { stars: 1 })).status, 409, 'never edited');
+
+    const second = await reserved(t, 1);
+    await request(t.app).post(`/v1/claims/${second.made.id}/collect`).set('authorization', t.biz.auth).send({ code: second.made.pickupCode });
+    await review(t, t.buyer.auth, second.made.id, { stars: 3 });
+
+    const read = await request(t.app).get(`/v1/listings/${listing.id}`).set('authorization', t.ngo.auth);
+    assert.deepEqual(read.body.ownerRating, { average: 3.5, count: 2 });
+    const reviews = await t.repos.claims.recentReviews(t.biz.id, 5);
+    assert.equal(reviews.length, 2);
+    assert.deepEqual(Object.keys(reviews.find((r) => r.comment)!).sort(), ['at', 'by', 'comment', 'stars']);
+    assert.equal(reviews[0]!.by, 'buyer');
+  });
+
+  test('deleting an account removes their review words; the stars stay in the average', async () => {
+    const t = await setup();
+    const { made } = await reserved(t);
+    await request(t.app).post(`/v1/claims/${made.id}/collect`).set('authorization', t.biz.auth).send({ code: made.pickupCode });
+    await review(t, t.buyer.auth, made.id, { stars: 5, comment: 'Lovely, ask for Ravi' });
+    await t.repos.claims.forgetParty(t.buyer.id, 'Deleted account');
+    const [r] = await t.repos.claims.recentReviews(t.biz.id, 5);
+    assert.equal(r!.comment, undefined);
+    assert.deepEqual(await t.repos.claims.ratingFor(t.biz.id), { average: 5, count: 1 });
+  });
+});

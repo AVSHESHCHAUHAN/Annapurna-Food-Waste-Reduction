@@ -110,9 +110,9 @@ npm run preview                    # serves the production build on :8900
 node scripts/verify-phone.cjs      # 28 phone checks + screenshots (production build; needs Playwright)
 node scripts/verify-auth.cjs       # 22 sign-in checks (incl. delete account) against a real local server (see its header)
 node scripts/verify-verification.cjs  # 17 verification + admin-queue checks (see its header)
-node scripts/verify-market-live.cjs   # 15 post/find/reserve/handover/thank-you/impact/business-profile/restaurant checks on a real local server
+node scripts/verify-market-live.cjs   # 17 post/find/reserve/handover/thank-you/rating/refusal/impact/business-profile/restaurant checks on a real local server
 node scripts/verify-alerts.cjs        # 16 notification checks on a real local server, throwaway VAPID keys (see its header)
-node scripts/verify-market.cjs        # 23 marketplace checks in test mode (preview build)
+node scripts/verify-market.cjs        # 24 marketplace checks in test mode (preview build)
 node scripts/verify-quality.cjs       # every screen x role x phone/laptop x EN-light/HI-dark: spill, contrast, tap size, errors (test mode)
 
 # Legacy Expo app — no new features
@@ -241,6 +241,22 @@ household (429 `too_many_live`). The listing shows the donor's **first name
 only**, "From a home", "Best before …", "items left"; no business link. The
 donor confirms the NGO's code on Pickups ("Pickups of your donations"). A
 collected pickup's `quantityKg` is the donor's weight × share taken.
+
+**Refusing at pickup + ratings (2026-12-01):** on Pickups the claimant can
+"Refuse it" at the counter (`POST /v1/claims/:id/refuse`, accepted claims
+only, their own, ONE guarded `transition` to status `refused` with
+`refusal: {reason, note}`). Reasons in `server/src/config/quality.ts`
+(mirrored in `web/src/lib/quality.ts`, `tests/quality-lists.test.ts`);
+"other" needs a note. Refused stock is **never given back**. A safety reason
+(`SAFETY_REASONS`: smells off, looks spoiled, unsafe packing) also takes the
+listing down via `withdrawListing` (other open pickups cancelled, their
+claimants told). The business gets an order notification with the reason.
+After collecting, the claimant rates 1–5 stars + optional words, once
+(`POST /v1/claims/:id/review`, `claims.review`: guarded on `collected`,
+claimant, `review: null`). A business's rating (`ratingFor`, `$avg` in the
+database) shows on its listings and its page with the 5 newest reviews,
+**first name only** (`utils/reviews.ts`); deleting an account removes their
+review words, the stars stay. Households are not rated publicly.
 
 **Recipe ideas (2026-12-01):** `/recipes` (Account shortcut for everyone,
 card on the buyer/NGO home). A person lists what is left (cooked leftovers,

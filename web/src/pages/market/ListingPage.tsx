@@ -6,6 +6,7 @@ import { useErrorText } from '../../auth/useSubmit';
 import { FormAlert } from '../../components/Field';
 import { Badge, BestBefore, FoodMark, FreshnessBadge, isPacks, KindBadge, Price, Stepper, useLeftLabel, usePosition, useTimeLeft, type Loadable } from '../../components/market';
 import { Page } from '../../components/Page';
+import { RatingLine } from '../../components/quality';
 import { buttonClass } from '../../components/ui';
 import { rupees } from '../../lib/fees';
 import { marketApi, MARKET_ENABLED, type NearbyListing } from '../../services/api/market';
@@ -114,6 +115,11 @@ export function ListingPage() {
               </>
             )}
           </p>
+          {listing.ownerRating && listing.ownerRating.count > 0 && (
+            <p>
+              <RatingLine rating={listing.ownerRating} />
+            </p>
+          )}
           <Price price={listing.price} originalPrice={listing.originalPrice} />
           {listing.description && <p>{listing.description}</p>}
 

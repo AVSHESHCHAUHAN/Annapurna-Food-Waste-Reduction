@@ -5,6 +5,7 @@ import { createDemoMarket } from './demoMarket';
 import { request } from './http';
 import type { AccountType } from './types';
 import type { FoodTag, Offer } from '../../lib/food';
+import type { Rating, RefusalReason } from '../../lib/quality';
 
 export type ListingKind = 'donation' | 'sale';
 export type FoodType = 'veg' | 'egg' | 'nonveg';
@@ -18,6 +19,8 @@ export type Listing = {
   ownerName: string;
   ownerType: AccountType;
   ownerVerified: boolean;
+  /** The business's rating (listing detail only; households are not rated). */
+  ownerRating?: Rating;
   kind: ListingKind;
   title: string;
   description?: string;
@@ -56,7 +59,7 @@ export type Listing = {
 
 export type NearbyListing = Listing & { distanceKm: number };
 
-export type ClaimStatus = 'reserved' | 'collected' | 'cancelled';
+export type ClaimStatus = 'reserved' | 'collected' | 'cancelled' | 'refused';
 
 export type Claim = {
   id: string;
@@ -85,13 +88,17 @@ export type Claim = {
   pickupUntil: string;
   createdAt: string;
   collectedAt?: string;
+  /** Refused at pickup by the claimant, with why. */
+  refusal?: { reason: RefusalReason; note?: string };
+  /** The claimant's rating after collecting (once). */
+  review?: { stars: number; comment?: string; at: string };
   /** Test mode only: lets a business practise confirming a pickup. */
   demoCode?: string;
 };
 
 export type NewListing = Omit<
   Listing,
-  'id' | 'ownerId' | 'ownerName' | 'ownerType' | 'ownerVerified' | 'remainingQuantity' | 'status' | 'createdAt'
+  'id' | 'ownerId' | 'ownerName' | 'ownerType' | 'ownerVerified' | 'ownerRating' | 'remainingQuantity' | 'status' | 'createdAt'
 > & { address: string };
 
 export type MarketApi = {
@@ -108,6 +115,10 @@ export type MarketApi = {
   incoming(): Promise<Claim[]>;
   confirmPickup(claimId: string, code: string): Promise<Claim>;
   cancelClaim(claimId: string): Promise<Claim>;
+  /** The claimant refuses the food at the counter. A safety reason takes the listing down. */
+  refuseClaim(claimId: string, reason: RefusalReason, note?: string): Promise<Claim>;
+  /** The claimant rates a collected pickup, once. */
+  reviewClaim(claimId: string, stars: number, comment?: string): Promise<Claim>;
 };
 
 export type HomeDonation = {
@@ -163,8 +174,10 @@ type ServerClaim = {
   quantity: number;
   total: number;
   originalTotal?: number;
-  status: 'pending' | 'accepted' | 'collected' | 'cancelled' | 'rejected';
+  status: 'pending' | 'accepted' | 'collected' | 'cancelled' | 'rejected' | 'refused';
   availableUntil: string;
+  refusal?: Claim['refusal'];
+  review?: Claim['review'];
   pickupUntil?: string;
   pickupAddress?: string;
   pickupLocation?: LatLng;
@@ -208,7 +221,9 @@ export function fromServerClaim(c: ServerClaim): Claim {
     quantity: c.quantity,
     total: c.total,
     originalTotal: c.originalTotal,
-    status: c.status === 'collected' ? 'collected' : c.status === 'cancelled' || c.status === 'rejected' ? 'cancelled' : 'reserved',
+    status: c.status === 'collected' ? 'collected' : c.status === 'refused' ? 'refused' : c.status === 'cancelled' || c.status === 'rejected' ? 'cancelled' : 'reserved',
+    ...(c.refusal ? { refusal: c.refusal } : {}),
+    ...(c.review ? { review: c.review } : {}),
     pickupCode: c.pickupCode ?? '',
     area: c.area,
     address: c.pickupAddress ?? c.area,
@@ -248,6 +263,10 @@ export const realMarket: MarketApi = {
   confirmPickup: async (id, code) =>
     fromServerClaim(await request<ServerClaim>(`/v1/claims/${encodeURIComponent(id)}/collect`, { body: { code }, ...(await auth()) })),
   cancelClaim: async (id) => fromServerClaim(await request<ServerClaim>(`/v1/claims/${encodeURIComponent(id)}/cancel`, { ...(await auth()) })),
+  refuseClaim: async (id, reason, note) =>
+    fromServerClaim(await request<ServerClaim>(`/v1/claims/${encodeURIComponent(id)}/refuse`, { body: { reason, ...(note ? { note } : {}) }, ...(await auth()) })),
+  reviewClaim: async (id, stars, comment) =>
+    fromServerClaim(await request<ServerClaim>(`/v1/claims/${encodeURIComponent(id)}/review`, { body: { stars, ...(comment ? { comment } : {}) }, ...(await auth()) })),
 };
 
 /** On everywhere: test data in previews, the real server in production. */

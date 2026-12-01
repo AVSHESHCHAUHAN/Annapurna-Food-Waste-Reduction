@@ -5,7 +5,8 @@ import { currentSession, requireToken } from './currentSession';
 import { DEMO_MARKET_STORE } from './demoMarket';
 import { demoStore } from './demoStore';
 import { request } from './http';
-import { fromServerListing, type Listing, type NearbyListing, type ServerListing } from './market';
+import { fromServerListing, type Claim, type Listing, type NearbyListing, type ServerListing } from './market';
+import type { PublicReview, Rating } from '../../lib/quality';
 import { AuthError } from './types';
 
 /** Everything a business tells us (its own view; admins see the same). */
@@ -37,7 +38,7 @@ export type PublicBusiness = Pick<
   'name' | 'type' | 'cuisines' | 'area' | 'city' | 'hours' | 'holidays' | 'features' | 'payments' | 'zomatoUrl' | 'swiggyUrl' | 'location'
 > & { id: string; verified: boolean; distanceKm?: number };
 
-export type BusinessPage = PublicBusiness & { listings: NearbyListing[] };
+export type BusinessPage = PublicBusiness & { listings: NearbyListing[]; rating: Rating; reviews: PublicReview[] };
 
 export type BusinessApi = {
   /** This business's own profile, or null before it has one. */
@@ -101,7 +102,7 @@ const realBusiness: BusinessApi = {
       lat: String(center.lat),
       lng: String(center.lng),
     });
-    const body = await request<PublicBusiness & { listings: ServerListing[] }>(`/v1/businesses/${encodeURIComponent(id)}?${qs}`, { method: 'GET', ...(await auth()) });
+    const body = await request<PublicBusiness & { listings: ServerListing[]; rating: Rating; reviews: PublicReview[] }>(`/v1/businesses/${encodeURIComponent(id)}?${qs}`, { method: 'GET', ...(await auth()) });
     return {
       ...body,
       listings: body.listings.map((l) => ({
@@ -183,12 +184,29 @@ export function createDemoBusiness(me = () => currentSession.session?.user): Bus
       const strip = ({ address: _address, ...rest }: Listing & { address?: string }): Listing => rest;
       return {
         ...b,
+        ...demoStanding(id),
         listings: live.map((l) => ({
           ...strip(l),
           distanceKm: haversineKm(center, l.location),
         })),
       };
     },
+  };
+}
+
+/** Test mode: the same rating as the server would give, from this tab's rated pickups. */
+export function demoStanding(ownerId: string): { rating: Rating; reviews: PublicReview[] } {
+  const rated = (demoStore.load<{ claims: [string, Claim][] }>(DEMO_MARKET_STORE)?.claims ?? [])
+    .map(([, c]) => c)
+    .filter((c) => c.ownerId === ownerId && c.review)
+    .sort((a, b) => (b.review as NonNullable<Claim['review']>).at.localeCompare((a.review as NonNullable<Claim['review']>).at));
+  const stars = rated.map((c) => (c.review as NonNullable<Claim['review']>).stars);
+  return {
+    rating: stars.length ? { average: Math.round((stars.reduce((a, b) => a + b, 0) / stars.length) * 10) / 10, count: stars.length } : { average: 0, count: 0 },
+    reviews: rated.slice(0, 5).map((c) => {
+      const r = c.review as NonNullable<Claim['review']>;
+      return { stars: r.stars, ...(r.comment ? { comment: r.comment } : {}), at: r.at, by: c.claimantName.trim().split(/\s+/)[0] ?? '' };
+    }),
   };
 }
 

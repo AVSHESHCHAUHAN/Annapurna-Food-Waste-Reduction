@@ -484,3 +484,22 @@ describe('daily usage (recipe ideas)', () => {
     assert.equal(await repos.usage.take('recipes:u2', '2026-12-01', 1), true);
   });
 });
+
+describe('ratings', () => {
+  test('a rating is written once, only by the claimant, only after collecting; averages and first names', async () => {
+    const l = await repos.listings.create(OWNER, listingInput({ quantity: 10 }));
+    const c = await repos.claims.create({ ...claimInput(l, NGO1, 2), claimantName: 'Meena Gupta' });
+    const at = new Date().toISOString();
+    assert.equal(await repos.claims.review(c.id, NGO1, { stars: 5, at }), null, 'not before collecting');
+    await repos.claims.transition(c.id, { from: ['pending'] }, { status: 'accepted', pickupCode: '1234' });
+    await repos.claims.transition(c.id, { from: ['accepted'] }, { status: 'collected', collectedAt: at });
+    assert.equal(await repos.claims.review(c.id, OWNER_ID, { stars: 5, at }), null, 'not someone else');
+    const results = await Promise.all(Array.from({ length: 5 }, (_, i) => repos.claims.review(c.id, NGO1, { stars: i + 1, comment: 'ok', at })));
+    assert.equal(results.filter(Boolean).length, 1, 'parallel taps: one rating');
+    const rating = await repos.claims.ratingFor(OWNER_ID);
+    assert.equal(rating.count, 1);
+    const [r] = await repos.claims.recentReviews(OWNER_ID, 5);
+    assert.equal(r!.by, 'Meena');
+    assert.equal(r!.comment, 'ok');
+  });
+});

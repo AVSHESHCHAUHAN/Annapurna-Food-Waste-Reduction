@@ -1139,5 +1139,47 @@
       "network": "No connection. Check your internet and try again.",
       "invalid": "Something on the list is not right. Check the names and dates and try again."
     }
+  },
+  "quality": {
+    "starsLabel_one": "{{count}} out of 5 stars",
+    "starsLabel_other": "{{count}} out of 5 stars",
+    "ratings_one": "{{count}} rating",
+    "ratings_other": "{{count}} ratings",
+    "rateLabel": "Your rating",
+    "noReviews": "No reviews yet.",
+    "reviewsTitle": "Ratings and reviews",
+    "refused": "Refused",
+    "refuseOpen": "Something wrong with the food? Refuse it",
+    "refuseTitle": "Refuse this food",
+    "refuseHint": "Do this at the counter, before you take it. You will not pay, and the business sees why.",
+    "reasons": {
+      "too_salty": "Too salty",
+      "too_spicy": "Too spicy",
+      "smells_off": "Smells off",
+      "looks_spoiled": "Looks spoiled",
+      "not_as_described": "Not as described",
+      "unsafe_packing": "Unsafe packing",
+      "other": "Something else"
+    },
+    "safetyNote": "This is a safety problem: the food will be taken off Annapurna and nobody else will be sent to collect it.",
+    "noteLabel": "What was wrong? (optional)",
+    "noteRequired": "What was wrong?",
+    "refuseConfirm": "Refuse the food",
+    "keep": "Keep the pickup",
+    "youRefused": "You refused this food",
+    "theyRefused": "{{name}} refused the food",
+    "takenDown": "Safety reason: the listing was taken down.",
+    "rateTitle": "How was the food?",
+    "commentLabel": "A few words (optional)",
+    "commentHint": "Shown on the business's page with your first name.",
+    "rateSend": "Send rating",
+    "youRated": "You rated it",
+    "theyRated": "Their rating",
+    "errors": {
+      "reason": "Choose a reason.",
+      "note": "Say what was wrong.",
+      "stars": "Choose 1 to 5 stars.",
+      "notReserved": "This pickup can no longer be refused."
+    }
   }
 }

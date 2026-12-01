@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { ActivityEvent, BusinessProfile, Claim, ClaimStatus, FoodItem, Listing, StoredUser } from '../../types/index.js';
+import type { ActivityEvent, BusinessProfile, Claim, ClaimReview, ClaimStatus, FoodItem, Listing, StoredUser } from '../../types/index.js';
+import { publicReview } from '../../utils/reviews.js';
 import { ERASED_NAME, erasedEmail } from '../../types/index.js';
 import { kgForServings } from '../../config/impact.js';
 import { ApiError } from '../../utils/errors.js';
@@ -523,6 +524,24 @@ export function createMemoryRepositories(): Repositories {
       return true;
     },
 
+    async review(id, claimantId, review) {
+      const c = claims.get(id);
+      if (!c || c.claimantId !== claimantId || c.status !== 'collected' || c.review) return null;
+      c.review = { ...review };
+      c.updatedAt = new Date().toISOString();
+      return clone(c);
+    },
+    async ratingFor(ownerId) {
+      const stars = [...claims.values()].filter((c) => c.ownerId === ownerId && c.review).map((c) => (c.review as ClaimReview).stars);
+      return stars.length ? { average: Math.round((stars.reduce((a, b) => a + b, 0) / stars.length) * 10) / 10, count: stars.length } : { average: 0, count: 0 };
+    },
+    async recentReviews(ownerId, limit) {
+      return [...claims.values()]
+        .filter((c) => c.ownerId === ownerId && c.review)
+        .sort((a, b) => (b.review as ClaimReview).at.localeCompare((a.review as ClaimReview).at))
+        .slice(0, limit)
+        .map((c) => publicReview(c.review as ClaimReview, c.claimantName));
+    },
     async forgetParty(userId, placeholderName) {
       for (const c of claims.values()) {
         if (c.claimantId === userId) {
@@ -533,6 +552,7 @@ export function createMemoryRepositories(): Repositories {
           c.ownerName = placeholderName;
           delete c.ownerPhone;
         }
+        if (c.claimantId === userId && c.review) delete c.review.comment;
       }
     },
 

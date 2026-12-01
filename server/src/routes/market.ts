@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Repositories } from '../db/repositories.js';
 import { currentUser, requireAuth } from '../middleware/auth.js';
 import { cancelClaim, claimListing, collect, forOwner, postHomeDonation, postListing, RADII, withdrawListing, type MarketDeps } from '../services/market.js';
+import { refuseClaim, reviewClaim } from '../services/quality.js';
 import { ApiError } from '../utils/errors.js';
 import { haversineKm } from '../utils/geo.js';
 
@@ -107,7 +108,9 @@ export function listingRoutes(repos: Repositories, deps: MarketDeps): Router {
       const listing = await repos.listings.findById(req.params.id);
       if (!listing) throw ApiError.notFound('That food is no longer listed.');
       const viewer = point.safeParse(req.query);
-      res.json(forViewer({ ...listing, distanceKm: viewer.success ? haversineKm(viewer.data, listing.location) : undefined }, currentUser(req).id));
+      // A business's rating travels with its food; a household is not rated.
+      const ownerRating = listing.ownerType === 'business' ? await repos.claims.ratingFor(listing.ownerId) : undefined;
+      res.json({ ...forViewer({ ...listing, distanceKm: viewer.success ? haversineKm(viewer.data, listing.location) : undefined }, currentUser(req).id), ...(ownerRating ? { ownerRating } : {}) });
     } catch (err) {
       next(err);
     }
@@ -193,6 +196,24 @@ export function claimRoutes(repos: Repositories, deps: MarketDeps): Router {
   router.post('/:id/cancel', async (req, res, next) => {
     try {
       res.json(await cancelClaim(deps, currentUser(req), req.params.id));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // The claimant refuses the food at the counter, with a reason.
+  router.post('/:id/refuse', async (req, res, next) => {
+    try {
+      res.json(await refuseClaim(deps, currentUser(req), req.params.id, req.body));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // The claimant rates a collected pickup, once.
+  router.post('/:id/review', async (req, res, next) => {
+    try {
+      res.json(await reviewClaim(deps, currentUser(req), req.params.id, req.body));
     } catch (err) {
       next(err);
     }
