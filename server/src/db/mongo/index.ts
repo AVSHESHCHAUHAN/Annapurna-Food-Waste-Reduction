@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { env } from '../../config/env.js';
 import { ActivityModel, BusinessProfileModel, ClaimModel, CodeModel, FoodModel, ListingModel, PushSubscriptionModel, SessionModel, UsageModel, UserModel } from './models.js';
 import { publicBusiness } from '../../utils/business.js';
+import { publicReview } from '../../utils/reviews.js';
 import {
   DUPLICATE_OPEN_CLAIM,
   type ActivityRepository,
@@ -25,6 +26,7 @@ import {
 } from '../repositories.js';
 import type {
   AccountType,
+  ClaimReview,
   ActivityEvent,
   BusinessProfile,
   Claim,
@@ -358,6 +360,9 @@ function toClaim(doc: Lean): Claim {
     pickupUntil: doc.pickupUntil,
     remindedAt: doc.remindedAt ?? undefined,
     quantityKg: typeof doc.quantityKg === 'number' ? doc.quantityKg : undefined,
+    refusal: doc.refusal ? compact({ ...(doc.refusal as Record<string, unknown>) }) : undefined,
+    refusedAt: doc.refusedAt,
+    review: doc.review ? compact({ ...(doc.review as Record<string, unknown>) }) : undefined,
     createdAt: new Date(doc.createdAt as string).toISOString(),
     updatedAt: new Date(doc.updatedAt as string).toISOString(),
   } as unknown as Claim);
@@ -819,6 +824,37 @@ export function createMongoRepositories(): Repositories {
       if (!isObjectId(userId)) return;
       await ClaimModel.updateMany({ claimantId: userId }, { $set: { claimantName: placeholderName }, $unset: { claimantPhone: 1 } });
       await ClaimModel.updateMany({ ownerId: userId }, { $set: { ownerName: placeholderName }, $unset: { ownerPhone: 1 } });
+      // Their words go too; the stars stay in the business's average.
+      await ClaimModel.updateMany({ claimantId: userId, 'review.comment': { $exists: true } }, { $unset: { 'review.comment': 1 } });
+    },
+
+    async review(claimId, claimantId, review) {
+      if (!isObjectId(claimId) || !isObjectId(claimantId)) return null;
+      const doc = await ClaimModel.findOneAndUpdate(
+        { _id: claimId, claimantId, status: 'collected', review: null },
+        { $set: { review: compact(review as unknown as Record<string, unknown>) } },
+        { new: true }
+      ).lean<Lean>();
+      return doc ? toClaim(doc) : null;
+    },
+
+    async ratingFor(ownerId) {
+      if (!isObjectId(ownerId)) return { average: 0, count: 0 };
+      const [row] = await ClaimModel.aggregate<{ average: number; count: number }>([
+        { $match: { ownerId: new mongoose.Types.ObjectId(ownerId), 'review.stars': { $gte: 1 } } },
+        { $group: { _id: null, average: { $avg: '$review.stars' }, count: { $sum: 1 } } },
+      ]);
+      return row ? { average: Math.round(row.average * 10) / 10, count: row.count } : { average: 0, count: 0 };
+    },
+
+    async recentReviews(ownerId, limit) {
+      if (!isObjectId(ownerId)) return [];
+      const docs = await ClaimModel.find({ ownerId, 'review.stars': { $gte: 1 } })
+        .sort({ 'review.at': -1 })
+        .limit(limit)
+        .select({ review: 1, claimantName: 1 })
+        .lean<Lean[]>();
+      return docs.map((d) => publicReview(d.review as ClaimReview, String(d.claimantName)));
     },
 
     async expiredOpen(nowIso, limit = 100) {

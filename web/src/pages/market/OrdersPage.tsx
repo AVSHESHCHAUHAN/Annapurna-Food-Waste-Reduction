@@ -10,6 +10,8 @@ import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { needsThanks } from '../../lib/support';
 import { Badge, QrCode, useTimeLeft, type Loadable } from '../../components/market';
 import { Page } from '../../components/Page';
+import { StarPicker, Stars } from '../../components/quality';
+import { MAX_COMMENT, MAX_NOTE, REFUSAL_REASONS, SAFETY_REASONS, type RefusalReason } from '../../lib/quality';
 import { buttonClass } from '../../components/ui';
 import { rupees } from '../../lib/fees';
 import { marketApi, MARKET_ENABLED, type Claim } from '../../services/api/market';
@@ -69,7 +71,8 @@ export function OrdersPage() {
         </button>
       }
     >
-      {fresh && (
+      {/* Only while that pickup is still waiting: not after it was cancelled or refused. */}
+      {fresh && load.state === 'ready' && load.data.some((c) => c.id === fresh && c.status === 'reserved') && (
         <div className="mb-4">
           <FormAlert tone="info">{t('orders.created')}</FormAlert>
         </div>
@@ -137,10 +140,10 @@ function Steps({ claim }: { claim: Claim }) {
   type Step = { key: string; label: string; when: string; state: 'done' | 'now' | 'next' | 'stopped' };
   const collected = claim.status === 'collected';
   const steps: Step[] =
-    claim.status === 'cancelled'
+    claim.status === 'cancelled' || claim.status === 'refused'
       ? [
           { key: 'reserved', label: t('orders.status.reserved'), when: clock(claim.createdAt), state: 'done' },
-          { key: 'cancelled', label: t('orders.status.cancelled'), when: '', state: 'stopped' },
+          { key: 'stopped', label: claim.status === 'refused' ? t('quality.refused') : t('orders.status.cancelled'), when: '', state: 'stopped' },
         ]
       : [
           { key: 'reserved', label: t('orders.status.reserved'), when: clock(claim.createdAt), state: 'done' },
@@ -256,9 +259,12 @@ function MyClaimCard({ claim, highlight, onChange }: { claim: Claim; highlight: 
           <button type="button" disabled={busy} onClick={() => void cancel()} className={buttonClass.secondary}>
             {t('orders.cancel')}
           </button>
+          <RefusePanel claim={claim} onChange={onChange} />
         </>
       )}
+      {claim.status === 'refused' && claim.refusal && <RefusalNote claim={claim} mine />}
       {claim.status === 'collected' && <Badge tone="donate">{t('orders.thanks')}</Badge>}
+      {claim.status === 'collected' && (claim.review ? <ReviewNote review={claim.review} mine /> : <RatePanel claim={claim} onChange={onChange} />)}
     </article>
   );
 }
@@ -309,6 +315,152 @@ function IncomingCard({ claim, onChange }: { claim: Claim; onChange: (c: Claim) 
         </div>
       )}
       {claim.status === 'collected' && <Badge tone="donate">{t('orders.handedOver')}</Badge>}
+      {claim.status === 'refused' && claim.refusal && <RefusalNote claim={claim} />}
+      {claim.review && <ReviewNote review={claim.review} />}
     </article>
+  );
+}
+
+/**
+ * At the counter: "this is not right". A reason is required; a safety reason
+ * also takes the listing down for everyone (said before confirming).
+ */
+function RefusePanel({ claim, onChange }: { claim: Claim; onChange: (c: Claim) => void }) {
+  const { t } = useTranslation();
+  const errorText = useErrorText();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<RefusalReason | null>(null);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="min-h-touch text-caption font-bold text-danger underline underline-offset-4">
+        {t('quality.refuseOpen')}
+      </button>
+    );
+  }
+  const submit = async () => {
+    if (!reason) return setError(t('quality.errors.reason'));
+    if (reason === 'other' && !note.trim()) return setError(t('quality.errors.note'));
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await marketApi.refuseClaim(claim.id, reason, note.trim() || undefined));
+    } catch (err) {
+      setError(err instanceof AuthError && err.serverCode === 'not_reserved' ? t('quality.errors.notReserved') : errorText(err instanceof AuthError ? err : new AuthError('server')));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <fieldset className="grid gap-3 rounded-card border-2 border-danger p-4">
+      <legend className="px-1 font-bold">{t('quality.refuseTitle')}</legend>
+      <p className="text-caption text-text-2">{t('quality.refuseHint')}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {REFUSAL_REASONS.map((r) => (
+          <label key={r} className="flex min-h-touch cursor-pointer items-center gap-3 rounded-control border border-border px-3 has-[:checked]:border-danger">
+            <input type="radio" name={`refuse-${claim.id}`} checked={reason === r} onChange={() => setReason(r)} className="size-5 shrink-0 accent-primary" />
+            <span className="font-semibold">{t(`quality.reasons.${r}`)}</span>
+          </label>
+        ))}
+      </div>
+      {reason && SAFETY_REASONS.includes(reason) && <p className="rounded-control bg-urgent-soft p-3 text-caption font-semibold text-urgent">{t('quality.safetyNote')}</p>}
+      <div className="grid gap-1">
+        <label htmlFor={`refuse-note-${claim.id}`} className="font-semibold">
+          {reason === 'other' ? t('quality.noteRequired') : t('quality.noteLabel')}
+        </label>
+        <textarea
+          id={`refuse-note-${claim.id}`}
+          rows={2}
+          maxLength={MAX_NOTE}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          className="w-full rounded-control border border-border-strong bg-card p-3 text-text focus-visible:border-primary"
+        />
+      </div>
+      {error && <FormAlert>{error}</FormAlert>}
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button type="button" disabled={busy} onClick={() => void submit()} className={`${buttonClass.primary} bg-danger`}>
+          {busy ? t('auth.busy') : t('quality.refuseConfirm')}
+        </button>
+        <button type="button" disabled={busy} onClick={() => setOpen(false)} className={buttonClass.secondary}>
+          {t('quality.keep')}
+        </button>
+      </div>
+    </fieldset>
+  );
+}
+
+function RefusalNote({ claim, mine = false }: { claim: Claim; mine?: boolean }) {
+  const { t } = useTranslation();
+  const refusal = claim.refusal as NonNullable<Claim['refusal']>;
+  return (
+    <div role="note" className="grid gap-1 rounded-card bg-urgent-soft p-3 text-urgent">
+      <p className="font-bold">
+        {mine ? t('quality.youRefused') : t('quality.theyRefused', { name: claim.claimantName })}: {t(`quality.reasons.${refusal.reason}`)}
+      </p>
+      {refusal.note && <p className="break-words">“{refusal.note}”</p>}
+      {SAFETY_REASONS.includes(refusal.reason) && <p className="text-caption font-semibold">{t('quality.takenDown')}</p>}
+    </div>
+  );
+}
+
+/** After collecting: how was it? Once, never edited. */
+function RatePanel({ claim, onChange }: { claim: Claim; onChange: (c: Claim) => void }) {
+  const { t } = useTranslation();
+  const errorText = useErrorText();
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const send = async () => {
+    if (!stars) return setError(t('quality.errors.stars'));
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await marketApi.reviewClaim(claim.id, stars, comment.trim() || undefined));
+    } catch (err) {
+      setError(errorText(err instanceof AuthError ? err : new AuthError('server')));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="grid gap-3 rounded-card border border-border p-4">
+      <p className="font-bold">{t('quality.rateTitle')}</p>
+      <StarPicker name={`stars-${claim.id}`} value={stars} onChange={setStars} />
+      <div className="grid gap-1">
+        <label htmlFor={`comment-${claim.id}`} className="font-semibold">
+          {t('quality.commentLabel')}
+        </label>
+        <textarea
+          id={`comment-${claim.id}`}
+          rows={2}
+          maxLength={MAX_COMMENT}
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          className="w-full rounded-control border border-border-strong bg-card p-3 text-text focus-visible:border-primary"
+        />
+        <p className="text-caption text-text-2">{t('quality.commentHint')}</p>
+      </div>
+      {error && <FormAlert>{error}</FormAlert>}
+      <button type="button" disabled={busy} onClick={() => void send()} className={buttonClass.primary}>
+        {busy ? t('auth.busy') : t('quality.rateSend')}
+      </button>
+    </div>
+  );
+}
+
+function ReviewNote({ review, mine = false }: { review: NonNullable<Claim['review']>; mine?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div className="grid gap-1 rounded-card bg-muted p-3">
+      <p className="flex flex-wrap items-center gap-2 font-semibold">
+        {mine ? t('quality.youRated') : t('quality.theyRated')} <Stars value={review.stars} size="text-body" />
+      </p>
+      {review.comment && <p className="break-words">“{review.comment}”</p>}
+    </div>
   );
 }

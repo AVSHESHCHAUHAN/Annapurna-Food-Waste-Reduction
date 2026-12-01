@@ -127,6 +127,30 @@ async function signUp(page, { type, name, business, email }) {
   const again = await buyer.getByRole('dialog').count();
   const saved = await buyer.evaluate(() => localStorage.getItem('annapurna.thanked'));
   check('After the handover the buyer is thanked once (and not again after "Not now")', shown && again === 0, JSON.stringify({ shown, again, saved }));
+  // Rating the collected pickup: once; it shows on the business page with the first name only.
+  await buyer.goto(BASE + '/orders'); await buyer.getByText('How was the food?').waitFor({ timeout: 8000 });
+  await buyer.getByRole('radio', { name: '4 out of 5 stars' }).check({ force: true });
+  await buyer.getByLabel('A few words (optional)').fill('Fresh and tasty thali');
+  await buyer.getByRole('button', { name: 'Send rating' }).click(); await buyer.getByText('You rated it').waitFor({ timeout: 8000 });
+  const ratedOnce = (await buyer.getByText('How was the food?').count()) === 0;
+  await buyer.goto(BASE + '/discover?tab=places'); await buyer.getByPlaceholder('Search restaurants, area or city').fill('sharma');
+  await buyer.getByRole('link', { name: /Sharma Dhaba/ }).click(); await buyer.waitForURL('**/b/**');
+  await buyer.getByRole('heading', { name: 'Ratings and reviews' }).waitFor({ timeout: 8000 });
+  const reviewText = (await buyer.locator('section[aria-labelledby="business-reviews"]').innerText()).replace(/\s+/g, ' ');
+  await buyer.screenshot({ path: OUT + '/live-reviews.png', fullPage: true });
+  check('Rating after the handover: sent once; the business page shows 4.0, 1 rating, the words and the first name only', ratedOnce && /4\.0/.test(reviewText) && /1 rating/.test(reviewText) && /Fresh and tasty thali/.test(reviewText) && /Priya/.test(reviewText) && !/Priya [A-Z]/.test(reviewText), reviewText);
+  // Refusing at the counter: the buyer reserves again and refuses (too salty); the business sees why.
+  await buyer.getByText('Veg thali boxes').first().click(); await buyer.waitForURL('**/listing/**');
+  await buyer.getByRole('button', { name: /Reserve 1 serving/ }).click(); await buyer.waitForURL('**/orders?new=**');
+  await buyer.getByRole('button', { name: 'Something wrong with the food? Refuse it' }).click();
+  await buyer.getByRole('button', { name: 'Refuse the food' }).click();
+  const needsReason = await buyer.getByText('Choose a reason.').isVisible();
+  await buyer.getByLabel('Too salty').check(); await buyer.getByLabel('What was wrong? (optional)').fill('Very salty dal');
+  await buyer.getByRole('button', { name: 'Refuse the food' }).click(); await buyer.getByText('You refused this food: Too salty').waitFor({ timeout: 8000 });
+  await biz.goto(BASE + '/orders'); await biz.getByText('Priya refused the food: Too salty').waitFor({ timeout: 8000 });
+  const bizSees = await biz.getByText('“Very salty dal”').isVisible();
+  await buyer.screenshot({ path: OUT + '/live-refused.png', fullPage: true });
+  check('Refusing at pickup: a reason is required; the business sees the reason and the note (real server)', needsReason && bizSees, JSON.stringify({ needsReason, bizSees }));
   await buyer.goto(BASE + '/support?amount=50');
   await buyer.waitForTimeout(800);
   // With no QR file and no bank details set up (this local server), the page

@@ -104,6 +104,14 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   await n.getByRole('link', { name: 'Get directions' }).waitFor({ timeout: 8000 }).catch(() => {});
   check('Claim shows a QR code, 4-digit code, address and directions', await n.getByRole('img', { name: /Pickup QR code/ }).isVisible() && await n.getByRole('link', { name: 'Get directions' }).isVisible());
   await n.screenshot({ path: OUT + '/p6-pickup-code.png', fullPage: true });
+  // Refusing at the counter for a safety reason: said before confirming, and the listing goes.
+  await n.getByRole('button', { name: 'Something wrong with the food? Refuse it' }).click();
+  await n.getByLabel('Smells off').check();
+  const warned = await n.getByText('This is a safety problem', { exact: false }).isVisible();
+  await n.getByRole('button', { name: 'Refuse the food' }).click(); await n.getByText('You refused this food: Smells off').waitFor({ timeout: 8000 });
+  const downNote = await n.getByText('Safety reason: the listing was taken down.').isVisible();
+  await n.screenshot({ path: OUT + '/p6b-refused.png', fullPage: true });
+  check('Refusing for a safety reason: warned first, then refused and the listing taken down', warned && downNote, JSON.stringify({ warned, downNote }));
   await n.goto(BASE + '/pricing'); check('Pricing page shows the fees', await n.getByText('10% of each sale (at least ₹5)', { exact: false }).isVisible());
   await n.goto(BASE + '/support'); await n.waitForTimeout(500);
   check('Support page (test site): sample QR and bank details, marked "do not pay"', await n.getByText('Sample details – do not pay').isVisible() && await n.getByRole('img', { name: 'Sample QR code (not a payment code)' }).isVisible() && await n.getByText('SAMPLE00000').isVisible());

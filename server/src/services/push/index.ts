@@ -147,7 +147,7 @@ export async function notifyNearby(deps: PushDeps, listing: Listing): Promise<nu
 /** Tells the right person about their order, on every device where they turned order notifications on. */
 export async function notifyOrder(deps: PushDeps, event: OrderEvent): Promise<number> {
   if (!deps.sender) return 0;
-  const userId = event.kind === 'reserved' || event.kind === 'cancelledByClaimant' ? event.claim.ownerId : event.claim.claimantId;
+  const userId = event.kind === 'reserved' || event.kind === 'cancelledByClaimant' || event.kind === 'refused' ? event.claim.ownerId : event.claim.claimantId;
   const until = Date.parse(event.claim.pickupUntil ?? event.claim.availableUntil);
   const ttl = Math.max(60, Math.min(4 * 3600, Math.floor((until - deps.now().getTime()) / 1000)));
   let sent = 0;

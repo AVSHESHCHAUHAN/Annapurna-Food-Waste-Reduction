@@ -1,5 +1,8 @@
 import type {
   AccountType,
+  ClaimReview,
+  PublicReview,
+  Rating,
   BusinessProfile,
   ActivityEvent,
   Claim,
@@ -238,7 +241,7 @@ export type ClaimGuard = {
 };
 
 export type ClaimTransition = { status: ClaimStatus } & Partial<
-  Pick<Claim, 'claimantPhone' | 'ownerPhone' | 'pickupLocation' | 'pickupAddress' | 'pickupCode' | 'collectedAt' | 'quantityKg'>
+  Pick<Claim, 'claimantPhone' | 'ownerPhone' | 'pickupLocation' | 'pickupAddress' | 'pickupCode' | 'collectedAt' | 'quantityKg' | 'refusal' | 'refusedAt'>
 >;
 
 /** Thrown by `claims.create` when this person already has an open claim on
@@ -270,6 +273,15 @@ export type ClaimRepository = {
   markReminded(id: string, nowIso: string): Promise<boolean>;
   /** Account deletion: this person's name and phone leave every order they are on, either side. */
   forgetParty(userId: string, placeholderName: string): Promise<void>;
+  /**
+   * ONE guarded update: the claimant's rating, only on their own collected
+   * pickup and only if it has none yet. null otherwise (a second tap, someone else's claim).
+   */
+  review(id: string, claimantId: string, review: ClaimReview): Promise<Claim | null>;
+  /** Average stars and how many, over this business's rated pickups. Summed by the database. */
+  ratingFor(ownerId: string): Promise<Rating>;
+  /** The newest rated pickups of this business, first names only. */
+  recentReviews(ownerId: string, limit: number): Promise<PublicReview[]>;
 };
 
 /**

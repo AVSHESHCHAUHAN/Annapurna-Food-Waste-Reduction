@@ -1,3 +1,4 @@
+import { MAX_COMMENT, MAX_NOTE, REFUSAL_REASONS } from '../../config/quality.js';
 import mongoose, { Schema, model, type Model } from 'mongoose';
 import type {
   AccountType,
@@ -235,7 +236,7 @@ const claimSchema = new Schema(
     originalTotal: { type: Number, min: 0 },
     status: {
       type: String,
-      enum: ['pending', 'accepted', 'collected', 'cancelled', 'rejected'],
+      enum: ['pending', 'accepted', 'collected', 'cancelled', 'rejected', 'refused'],
       default: 'pending',
       index: true,
     },
@@ -263,9 +264,16 @@ const claimSchema = new Schema(
     collectedAt: String,
     remindedAt: { type: String, default: null },
     quantityKg: { type: Number, min: 0 },
+    // Refused at pickup by the claimant (status 'refused').
+    refusal: { _id: false, reason: { type: String, enum: REFUSAL_REASONS }, note: { type: String, maxlength: MAX_NOTE } },
+    refusedAt: String,
+    // The claimant's rating of a collected pickup: written once (claims.review).
+    review: { _id: false, stars: { type: Number, min: 1, max: 5 }, comment: { type: String, maxlength: MAX_COMMENT }, at: String },
   },
   { timestamps: true, toJSON }
 );
+// A business's rating is summed over its rated pickups.
+claimSchema.index({ ownerId: 1, 'review.at': -1 });
 
 // Second line of defence after the UI: one open claim per person per
 // listing, enforced by the database, so two taps cannot make two claims.

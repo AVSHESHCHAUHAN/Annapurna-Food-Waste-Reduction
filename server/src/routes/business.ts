@@ -6,6 +6,7 @@ import { requirePermission } from '../middleware/permissions.js';
 import { RADII } from '../services/market.js';
 import { BUSINESS_FEATURES, BUSINESS_TYPES, CUISINES, PAYMENT_OPTIONS, WEEKDAYS, type DayHours, type Weekday } from '../types/index.js';
 import { indianMobile, isClock, isGstin, isPin, isPlatformLink } from '../utils/business.js';
+import { businessStanding } from '../services/quality.js';
 import { ApiError } from '../utils/errors.js';
 import { forViewer } from './market.js';
 
@@ -164,7 +165,7 @@ export function businessDirectoryRoutes(repos: Repositories, deps: { now: () => 
       if (!business || (!verified && id !== me)) throw new ApiError('Business not found.', 404, undefined, 'not_found');
       const nowIso = deps.now().toISOString();
       const live = (await repos.listings.listByOwner(id)).filter((l) => l.status === 'active' && l.availableUntil > nowIso && l.remainingQuantity > 0);
-      res.json({ ...business, verified, listings: live.map((l) => forViewer(l, me)) });
+      res.json({ ...business, verified, ...(await businessStanding(repos, id)), listings: live.map((l) => forViewer(l, me)) });
     } catch (err) {
       next(err);
     }

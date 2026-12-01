@@ -1,3 +1,4 @@
+import type { RefusalReason } from '../config/quality.js';
 /**
  * The shapes the app already expects.
  *
@@ -196,7 +197,7 @@ export type Offer = (typeof OFFERS)[number];
 /** Distance belongs to the viewer, not the listing — added per request. */
 export type NearbyListing = Listing & { distanceKm: number };
 
-export type ClaimStatus = 'pending' | 'accepted' | 'collected' | 'cancelled' | 'rejected';
+export type ClaimStatus = 'pending' | 'accepted' | 'collected' | 'cancelled' | 'rejected' | 'refused';
 
 export type Claim = {
   id: string;
@@ -235,7 +236,19 @@ export type Claim = {
   quantityKg?: number;
   /** When the "pickup closes soon" reminder went out (once per claim). */
   remindedAt?: string;
+  /** The claimant refused the food at pickup (status 'refused'). */
+  refusal?: { reason: RefusalReason; note?: string };
+  refusedAt?: string;
+  /** The claimant's rating after a collected pickup: once, never edited. */
+  review?: ClaimReview;
 };
+
+export type ClaimReview = { stars: number; comment?: string; at: string };
+
+/** A business's standing, computed on read from its collected pickups. */
+export type Rating = { average: number; count: number };
+/** A review as the public sees it: the reviewer's first name only. */
+export type PublicReview = { stars: number; comment?: string; at: string; by: string };
 
 /**
  * A user record as stored — the only place the password hash exists.
