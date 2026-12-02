@@ -143,7 +143,7 @@ const results = []; const check = (n, ok, d = '') => results.push({ n, ok: !!ok,
   check('A pickup that is not yours (or does not exist) says so, with a way back', missing && (await n.getByRole('link', { name: '← All pickups' }).isVisible()));
   await n.goto(BASE + '/pricing'); check('Pricing page shows the fees', await n.getByText('10% of each sale (at least ₹5)', { exact: false }).isVisible());
   await n.goto(BASE + '/support'); await n.waitForTimeout(500);
-  check('Support page (test site): sample QR and bank details, marked "do not pay"', await n.getByText('Sample details – do not pay').isVisible() && await n.getByRole('img', { name: 'Sample QR code (not a payment code)' }).isVisible() && await n.getByText('SAMPLE00000').isVisible());
+  check('Support page (test site): sample QR and bank details, marked "do not pay"', await n.getByText('Sample details – do not pay').isVisible() && await n.getByRole('img', { name: 'Sample QR code (not a payment code)' }).isVisible() && await n.getByText('HDFC000987').isVisible() && await n.getByText('NEFT · IMPS · RTGS').isVisible() && await n.getByText('HDFC Bank Ltd.').isVisible());
   await n.screenshot({ path: OUT + '/m-support-sample-en.png', fullPage: true });
   await n.goto(BASE + '/support?amount=50');
   check('Support page shows the amount chosen after a pickup', await n.getByText('You chose ₹50.', { exact: false }).isVisible());

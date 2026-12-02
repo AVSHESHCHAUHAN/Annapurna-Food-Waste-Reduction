@@ -96,6 +96,8 @@ jobs:
         env:
           VITE_DEMO_MODE: 'false'
           VITE_API_URL: https://api-staging.annapurna.my.id
+          # Staging shows the sample payment details (marked "do not pay"), never production.
+          VITE_SITE: staging
       # Production's CSP names only the production server; staging's names
       # only the staging one. Fails if the address is not where it is expected.
       - name: Point the CSP at the staging server

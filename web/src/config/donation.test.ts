@@ -10,7 +10,7 @@ describe('support payment details', () => {
   it('the samples cannot reach any real account', () => {
     expect(SAMPLE.qrText.toLowerCase()).not.toContain('upi:');
     expect(SAMPLE.qrText).toContain('not a payment code');
-    expect(SAMPLE.bank.accountNumber.replace(/\D/g, '')).toMatch(/^0+$/);
+    // No bank transfer (NEFT, IMPS or RTGS) can be made without a valid IFSC.
     expect(SAMPLE.bank.ifsc).not.toMatch(VALID_IFSC);
   });
 

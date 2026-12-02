@@ -133,8 +133,11 @@ The server with no `MONGODB_URI` uses an in-memory store (refused in production)
 **Marketplace (2026-11-24):** discover, listing, post food, pickups (QR +
 4-digit code), business dashboard, support (UPI QR from
 `web/public/donate-qr.png`, bank details in `web/src/config/donation.ts`,
-filled only from the team's own papers; the test site shows samples that
-cannot move money, `donation.test.ts`), pricing. Previews run it on test data; production
+filled only from the team's own papers; the test site and staging
+(`ENV.SAMPLE_PAYMENTS`: `VITE_DEMO_MODE`, or `VITE_SITE=staging` set by
+`deploy-staging.yml`) show the team's draft details under "Sample details –
+do not pay", which cannot move money: the IFSC is not valid and the QR is
+plain text, `donation.test.ts`; production shows only `LIVE_BANK`), pricing. Previews run it on test data; production
 talks to the server's `/v1/listings`, `/v1/claims` and `/v1/media/photo(s)`
 (`services/market.ts`, `routes/market.ts`, `routes/photos.ts`). Claims are
 accepted at once (first come, first served); the pickup code and private

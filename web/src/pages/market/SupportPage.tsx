@@ -13,12 +13,12 @@ import { linkClass } from '../auth/AuthCard';
 /**
  * Support Annapurna by UPI or bank transfer.
  * Live site: our own QR file and the real bank details, or "coming soon".
- * Test site: clearly marked sample details that cannot move money.
+ * Test site and staging: clearly marked sample details that cannot move money.
  */
 export function SupportPage() {
   const { t } = useTranslation();
   const [qrMissing, setQrMissing] = useState(false);
-  const sample = ENV.DEMO_MODE;
+  const sample = ENV.SAMPLE_PAYMENTS;
   const [params] = useSearchParams();
   const chosen = parseAmount(params.get('amount'));
 
@@ -75,6 +75,7 @@ export function SupportPage() {
                   <Row label={t('support.bank.accountNumber')} value={bank.accountNumber} mono />
                   <Row label={t('support.bank.ifsc')} value={bank.ifsc} mono />
                   <Row label={t('support.bank.bankName')} value={bank.bankName} />
+                  <Row label={t('support.bank.methods')} value={bank.methods.join(' · ')} />
                 </dl>
               </section>
             )}
