@@ -18,7 +18,8 @@ import { linkClass } from '../auth/AuthCard';
 export function SupportPage() {
   const { t } = useTranslation();
   const [qrMissing, setQrMissing] = useState(false);
-  const sample = ENV.SAMPLE_PAYMENTS;
+  // Until the team's real details are in LIVE_BANK, every site shows the draft details as samples (decided 2026-12-02).
+  const sample = ENV.SAMPLE_PAYMENTS || !LIVE_BANK;
   const [params] = useSearchParams();
   const chosen = parseAmount(params.get('amount'));
 

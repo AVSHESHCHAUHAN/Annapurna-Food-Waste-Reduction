@@ -143,13 +143,13 @@ const check = (name, ok, detail = '') => results.push({ name, ok: !!ok, detail }
   check('Tapping play opens FSSAI\'s film in YouTube\'s privacy-enhanced player', film.startsWith('https://www.youtube-nocookie.com/embed/660RdeA9xCQ'), film);
   await ctx.close();
 
-  // 2c — the live site never shows sample payment details
+  // 2c — until real details exist, the live site shows the draft ones, always marked as samples (decided 2026-12-02)
   ctx = await phone(); page = await ctx.newPage();
   await page.goto(BASE + '/'); await page.waitForURL('**/language');
   await page.getByRole('button', { name: 'Continue' }).click(); await page.waitForURL(BASE + '/');
   await page.goto(BASE + '/support'); await page.getByRole('heading', { name: 'Support Annapurna' }).waitFor();
   await page.waitForTimeout(500);
-  check('Live site support page: "coming soon", no sample payment details', (await page.getByText('will appear here soon', { exact: false }).count()) > 0 && (await page.getByText('Sample', { exact: false }).count()) === 0);
+  check('Live site support page: the draft details, under "Sample details – do not pay"', (await page.getByText('Sample details – do not pay').isVisible()) && (await page.getByText('HDFC000987').isVisible()));
   await ctx.close();
 
   // 3 — Hindi phone
