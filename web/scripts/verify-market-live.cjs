@@ -48,6 +48,7 @@ async function signUp(page, { type, name, business, email }) {
   // This business is also the admin (ADMIN_EMAILS): admins start on the admin dashboard.
   await biz.waitForURL('**/admin');
   await biz.getByRole('heading', { name: 'Admin dashboard' }).waitFor({ timeout: 8000 }).catch(() => {});
+  await biz.getByRole('heading', { name: 'New accounts, last 7 days' }).waitFor({ timeout: 8000 }).catch(() => {});
   check('An admin lands on the admin dashboard, with the 7-day charts', (await biz.getByRole('heading', { name: 'Admin dashboard' }).isVisible()) && (await biz.getByRole('heading', { name: 'New accounts, last 7 days' }).isVisible()));
   await biz.screenshot({ path: OUT + '/live-admin-dashboard.png', fullPage: true });
   await biz.goto(BASE + '/get-verified'); await biz.getByLabel('FSSAI licence number (14 digits)').fill('12345678901234');

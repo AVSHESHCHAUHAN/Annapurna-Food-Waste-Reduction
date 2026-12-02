@@ -294,10 +294,15 @@ review words, the stars stay. Households are not rated publicly.
 card on the buyer/NGO home). A person lists what is left (cooked leftovers,
 vegetables, fruit, dairy, groceries; name, type, amount, use-by; 1–15 items,
 10 quick picks), a diet (any/veg/jain) and how many people; the server asks
-Claude (`services/recipes/claude.ts`, official SDK, `RECIPE_MODEL` default
-`claude-opus-5-5`, effort `low`, structured outputs, `fallbacks: "default"`)
-and checks the answer against a fixed shape (`cleanAnswer`). **Off until
-`ANTHROPIC_API_KEY` is set** (503 `recipes_off`; the page says "coming soon").
+**Google Gemini** (`services/recipes/gemini.ts`, official SDK `@google/genai`,
+`GEMINI_API_KEY`, `RECIPE_MODEL` default `gemini-3.8-flash`, JSON answer via
+`responseJsonSchema`; anything but finish `STOP` is a generic error) or
+**Claude** (`services/recipes/claude.ts`, `ANTHROPIC_API_KEY`, default
+`claude-opus-5-5`, effort `low`, structured outputs, `fallbacks: "default"`).
+`recipeConfig()` in `config/env.ts` picks: Gemini if its key is set, else
+Claude; `RECIPE_PROVIDER` decides when both are. Same prompt, same answer
+shape, checked by `cleanAnswer`. **Off until a key is set** (503
+`recipes_off`; the page says "coming soon").
 Limits per Indian day, counted BEFORE the call by one guarded update each
 (`repos.usage.take`, unique (key, day)): `RECIPES_PER_DAY` per person (3,
 429 `daily_limit`) and `RECIPES_PER_DAY_TOTAL` for everyone (15, 503
