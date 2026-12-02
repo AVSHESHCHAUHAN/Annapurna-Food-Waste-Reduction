@@ -682,14 +682,15 @@
       "accountName": "Account name",
       "accountNumber": "Account number",
       "ifsc": "IFSC",
-      "bankName": "Bank"
+      "bankName": "Bank",
+      "methods": "Transfer by"
     },
     "sample": {
       "badge": "Sample details – do not pay",
-      "note": "This is the test site, so these details are samples. The real QR code and bank details will appear here before launch.",
+      "note": "These are sample details for review, not for payments. The real QR code and bank details will appear here before launch.",
       "qrAlt": "Sample QR code (not a payment code)",
       "accountName": "Annapurna (sample)",
-      "bankName": "Sample Bank"
+      "bankName": "HDFC Bank Ltd."
     },
     "chosen": "You chose {{amount}}. Enter this amount in your UPI app or bank transfer."
   },

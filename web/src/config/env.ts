@@ -8,6 +8,11 @@ export const ENV = {
    * different site from the server, so its sign-in cookie can't reach them.
    */
   DEMO_MODE: import.meta.env.VITE_DEMO_MODE === 'true',
+  /**
+   * Sample payment details on the Support page (marked "do not pay"): the
+   * test-mode previews and staging. Production shows only real details.
+   */
+  SAMPLE_PAYMENTS: import.meta.env.VITE_DEMO_MODE === 'true' || import.meta.env.VITE_SITE === 'staging',
   /** Our server. Production: https://api.annapurna.my.id (set by the deploy). */
   API_URL: (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/+$/, ''),
 };
