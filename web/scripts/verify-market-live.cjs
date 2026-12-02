@@ -165,9 +165,9 @@ async function signUp(page, { type, name, business, email }) {
   // With no QR file and no bank details set up (this local server), the page
   // says they are coming rather than showing an amount with nowhere to pay.
   const chosenShown = await buyer.getByText('You chose ₹50.', { exact: false }).isVisible();
-  const comingSoon = await buyer.getByText('will appear here soon', { exact: false }).isVisible();
-  const noSampleOnLive = (await buyer.getByText('HDFC000987').count()) === 0 && (await buyer.getByText('Sample details – do not pay').count()) === 0;
-  check('Support page: the amount chosen, or "coming soon" while no payment details are set up; never the sample details on a live build', (chosenShown || comingSoon) && noSampleOnLive, (await buyer.locator('main').innerText()).replace(/\s+/g, ' '));
+  // No real details yet (LIVE_BANK is empty): the live site shows the draft ones, marked as samples.
+  const sampleMarked = (await buyer.getByText('HDFC000987').count()) === 1 && (await buyer.getByText('Sample details – do not pay').isVisible());
+  check('Support page: the amount chosen, and until real details exist the draft details under "Sample details – do not pay"', sampleMarked && chosenShown, (await buyer.locator('main').innerText()).replace(/\s+/g, ' '));
   // Impact, counted by the server from that handover (2 servings = 0.8 kg): the buyer's own line,
   // and the totals a visitor who is not signed in sees on the home page.
   await buyer.goto(BASE + '/');

@@ -137,7 +137,9 @@ filled only from the team's own papers; the test site and staging
 (`ENV.SAMPLE_PAYMENTS`: `VITE_DEMO_MODE`, or `VITE_SITE=staging` set by
 `deploy-staging.yml`) show the team's draft details under "Sample details –
 do not pay", which cannot move money: the IFSC is not valid and the QR is
-plain text, `donation.test.ts`; production shows only `LIVE_BANK`), pricing. Previews run it on test data; production
+plain text, `donation.test.ts`. Until `LIVE_BANK` is filled, production shows
+the same samples (decided 2026-12-02); once it is, production shows only
+the real details), pricing. Previews run it on test data; production
 talks to the server's `/v1/listings`, `/v1/claims` and `/v1/media/photo(s)`
 (`services/market.ts`, `routes/market.ts`, `routes/photos.ts`). Claims are
 accepted at once (first come, first served); the pickup code and private
