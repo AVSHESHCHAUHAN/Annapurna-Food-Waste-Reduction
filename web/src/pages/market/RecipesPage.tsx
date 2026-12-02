@@ -48,7 +48,7 @@ type Problem = 'daily' | 'busyToday' | 'busy' | 'off' | 'failed' | 'network' | '
 
 /**
  * Recipe ideas from what is left in the kitchen: leftovers, vegetables,
- * fruit, dairy, groceries. The server asks Claude; a daily limit applies.
+ * fruit, dairy, groceries. The server asks Gemini or Claude; a daily limit applies.
  */
 export function RecipesPage() {
   const { t, i18n } = useTranslation();

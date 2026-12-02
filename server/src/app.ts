@@ -24,6 +24,7 @@ import { inventoryRoutes } from './routes/inventory.js';
 import { aiRoutes } from './routes/ai.js';
 import { recipeRoutes } from './routes/recipes.js';
 import { claudeRecipes } from './services/recipes/claude.js';
+import { geminiRecipes } from './services/recipes/gemini.js';
 import type { RecipeModel } from './services/recipes/index.js';
 import { mediaRoutes } from './routes/media.js';
 import type { Repositories } from './db/repositories.js';
@@ -161,7 +162,13 @@ export function createApp(repos: Repositories, options: AppOptions = {}): Expres
   v1.use('/inventory', inventoryRoutes(repos));
   v1.use('/ai', aiRoutes(repos));
   const recipeModel =
-    options.recipeModel !== undefined ? options.recipeModel : env.recipes.apiKey ? claudeRecipes({ apiKey: env.recipes.apiKey, model: env.recipes.model }) : null;
+    options.recipeModel !== undefined
+      ? options.recipeModel
+      : env.recipes.provider === 'gemini'
+        ? geminiRecipes({ apiKey: env.recipes.apiKey, model: env.recipes.model })
+        : env.recipes.provider === 'anthropic'
+          ? claudeRecipes({ apiKey: env.recipes.apiKey, model: env.recipes.model })
+          : null;
   const recipeLimits = options.recipeLimits ?? { perDay: env.recipes.perDay, perDayTotal: env.recipes.perDayTotal };
   v1.use('/recipes', recipeRoutes(repos, { repos, now, model: recipeModel, ...recipeLimits }));
   v1.use('/media', mediaRoutes(repos));

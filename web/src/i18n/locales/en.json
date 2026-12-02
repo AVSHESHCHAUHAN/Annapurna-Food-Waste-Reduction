@@ -1162,7 +1162,7 @@
     "resultsTitle": "Recipe ideas",
     "warningsTitle": "Before you cook",
     "noRecipes": "No recipe could be made from this list. Add a few more items and try again.",
-    "disclaimer": "Suggested by AI (Claude). It cannot see or smell your food: check everything before you cook, and follow the label for allergies.",
+    "disclaimer": "Suggested by AI. It cannot see or smell your food: check everything before you cook, and follow the label for allergies.",
     "sampleNote": "Test site: no AI is asked here. This is a sample of how an answer looks; the real app suggests dishes from your list.",
     "sample": {
       "title": "Sample: vegetable fried rice",

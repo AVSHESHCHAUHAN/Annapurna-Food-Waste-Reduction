@@ -7,7 +7,9 @@ import { MemoryDocumentStore } from '../src/services/documents/index.js';
 import { MemoryMailer } from '../src/services/email/index.js';
 import { startSession } from '../src/services/sessions.js';
 import { cleanAnswer, indianDay, parseAsk, type RecipeAsk, type RecipeModel } from '../src/services/recipes/index.js';
-import { buildUserPrompt } from '../src/services/recipes/prompt.js';
+import { ANSWER_SCHEMA, buildUserPrompt } from '../src/services/recipes/prompt.js';
+import { geminiRecipes } from '../src/services/recipes/gemini.js';
+import { recipeConfig } from '../src/config/env.js';
 import { claudeRecipes } from '../src/services/recipes/claude.js';
 import type { AccountType } from '../src/types/index.js';
 import { defaultVerificationStatus } from '../src/utils/accounts.js';
@@ -264,5 +266,88 @@ describe('the call to Claude (no key needed: a fake network answers)', () => {
   test('the provider busy: 503 recipes_busy', async () => {
     const net = network(429, { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } });
     await assert.rejects(claudeRecipes({ apiKey: 'k', model: 'claude-opus-5-5', fetch: net.fake })(ASK, '2026-12-01'), { status: 503, code: 'recipes_busy' });
+  });
+});
+
+describe('the call to Gemini (no key needed: a fake network answers)', () => {
+  const ASK: RecipeAsk = { items: [{ name: 'Rice', kind: 'leftover' }], diet: 'veg', serves: 2, language: 'hi' };
+  function network(status: number, body: unknown) {
+    const sent: { url: string; headers: Headers; body: Record<string, unknown> }[] = [];
+    const fake = (async (url: string | URL | Request, init?: RequestInit) => {
+      sent.push({ url: String(url), headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    }) as typeof fetch;
+    return { sent, fake };
+  }
+  const reply = (text: string, finishReason = 'STOP', extra: Record<string, unknown> = {}) => ({
+    candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason }],
+    usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 300 },
+    ...extra,
+  });
+  const call = (net: ReturnType<typeof network>) => geminiRecipes({ apiKey: 'test-key', model: 'gemini-3.8-flash', fetch: net.fake })(ASK, '2026-12-01');
+
+  test('sends the fixed answer shape as JSON schema, the prompt, and the key only in its header', async () => {
+    const net = network(200, reply(JSON.stringify(ANSWER)));
+    const answer = await call(net);
+    assert.equal(answer.recipes[0]!.title, 'Tomato rice');
+    const [req] = net.sent;
+    assert.match(req!.url, /\/models\/gemini-3\.8-flash:generateContent$/);
+    assert.equal(req!.headers.get('x-goog-api-key'), 'test-key');
+    assert.doesNotMatch(req!.url + JSON.stringify(req!.body), /test-key/);
+    const config = req!.body.generationConfig as Record<string, unknown>;
+    assert.equal(config.responseMimeType, 'application/json');
+    assert.deepEqual(config.responseJsonSchema, JSON.parse(JSON.stringify(ANSWER_SCHEMA)));
+    assert.match(JSON.stringify(req!.body.systemInstruction), /Food safety comes first/);
+    assert.match(JSON.stringify(req!.body.contents), /Language: Hindi/);
+  });
+
+  test('cut off, blocked for safety, a blocked prompt, broken JSON or a refused key: one generic error', async () => {
+    const cases = [
+      network(200, reply('{"recipes": [', 'MAX_TOKENS')),
+      network(200, reply('', 'SAFETY')),
+      network(200, { promptFeedback: { blockReason: 'SAFETY' } }),
+      network(200, reply('not json')),
+      network(400, { error: { code: 400, message: 'API key not valid.', status: 'INVALID_ARGUMENT' } }),
+      network(403, { error: { code: 403, message: 'Permission denied', status: 'PERMISSION_DENIED' } }),
+    ];
+    for (const net of cases) {
+      await assert.rejects(call(net), (err: { status: number; code: string; message: string }) => {
+        assert.equal(err.status, 502);
+        assert.equal(err.code, 'recipes_failed');
+        assert.doesNotMatch(err.message, /key/i);
+        return true;
+      });
+    }
+  });
+
+  test('out of quota or busy: 503 recipes_busy, quickly', async () => {
+    const started = Date.now();
+    const net = network(429, { error: { code: 429, message: 'Resource has been exhausted', status: 'RESOURCE_EXHAUSTED' } });
+    await assert.rejects(call(net), { status: 503, code: 'recipes_busy' });
+    assert.ok(Date.now() - started < 5000, 'no long silent retries while a phone waits');
+  });
+});
+
+describe('which provider answers', () => {
+  const KEYS = ['GEMINI_API_KEY', 'ANTHROPIC_API_KEY', 'RECIPE_PROVIDER', 'RECIPE_MODEL'] as const;
+  function withEnv(values: Partial<Record<(typeof KEYS)[number], string>>, run: () => void) {
+    const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
+    for (const k of KEYS) delete process.env[k];
+    Object.assign(process.env, values);
+    try {
+      run();
+    } finally {
+      for (const k of KEYS) if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    }
+  }
+  test('no key: off; a Gemini key: Gemini; a Claude key: Claude; both: Gemini unless RECIPE_PROVIDER says otherwise', () => {
+    withEnv({}, () => assert.equal(recipeConfig().provider, null));
+    withEnv({ GEMINI_API_KEY: 'g' }, () => assert.deepEqual([recipeConfig().provider, recipeConfig().model, recipeConfig().apiKey], ['gemini', 'gemini-3.8-flash', 'g']));
+    withEnv({ ANTHROPIC_API_KEY: 'a' }, () => assert.deepEqual([recipeConfig().provider, recipeConfig().model], ['anthropic', 'claude-opus-5-5']));
+    withEnv({ GEMINI_API_KEY: 'g', ANTHROPIC_API_KEY: 'a' }, () => assert.equal(recipeConfig().provider, 'gemini'));
+    withEnv({ GEMINI_API_KEY: 'g', ANTHROPIC_API_KEY: 'a', RECIPE_PROVIDER: 'anthropic' }, () => assert.equal(recipeConfig().apiKey, 'a'));
+    withEnv({ GEMINI_API_KEY: 'g', RECIPE_MODEL: 'gemini-x' }, () => assert.equal(recipeConfig().model, 'gemini-x'));
+    withEnv({ RECIPE_PROVIDER: 'openai' }, () => assert.throws(() => recipeConfig()));
   });
 });

@@ -109,15 +109,15 @@ re-run `seed:generate` before importing.
 
 ## Where the AI bits live
 
-### Recipe ideas (the web app, Claude)
+### Recipe ideas (the web app: Gemini or Claude)
 
 | What | Where |
 |---|---|
 | **The prompt** | `src/services/recipes/prompt.ts` (and the answer's fixed shape, `ANSWER_SCHEMA`) |
-| **The call** | `src/services/recipes/claude.ts`: official SDK, effort `low`, structured outputs, fallback on a refusal |
+| **The call** | `src/services/recipes/gemini.ts` (Google Gemini, `@google/genai`, JSON schema answer) or `src/services/recipes/claude.ts` (Claude, effort `low`, structured outputs, fallback on a refusal) |
 | **Limits** | `src/services/recipes/index.ts`, counted in the `usages` collection by one guarded update, per Indian day |
 | **The route** | `GET /v1/recipes/status`, `POST /v1/recipes` (`get_recipes`: buyers, NGOs, businesses) |
-| **Settings** | `ANTHROPIC_API_KEY` (secret; unset = feature off), `RECIPE_MODEL` (default `claude-opus-5-5`), `RECIPES_PER_DAY` (3), `RECIPES_PER_DAY_TOTAL` (15) |
+| **Settings** | `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` (secret; neither = feature off), `RECIPE_PROVIDER` (`gemini`/`anthropic`, only needed with both keys), `RECIPE_MODEL` (default `gemini-3.8-flash` or `claude-opus-5-5`), `RECIPES_PER_DAY` (3), `RECIPES_PER_DAY_TOTAL` (15) |
 
 The app sends only the list (item name, type, amount, use-by date), the diet,
 how many people and the language. Nothing about the account. A failed answer
@@ -207,8 +207,10 @@ App Service settings (Configuration > Environment variables):
 | `VAPID_PUBLIC_KEY` | Food alerts: the public half of `npx web-push generate-vapid-keys` (browsers get it) |
 | `VAPID_PRIVATE_KEY` | secret — the private half of that same pair |
 | `VAPID_SUBJECT` | `https://app.annapurna.my.id` (the default), or `mailto:` an address push services may contact |
-| `ANTHROPIC_API_KEY` | secret — recipe ideas; without it they are off (`/v1/recipes` answers 503 `recipes_off`) |
-| `RECIPE_MODEL` | optional — default `claude-opus-5-5`; `claude-haiku-5-5` is far cheaper |
+| `GEMINI_API_KEY` | secret — recipe ideas with Google Gemini (key from Google AI Studio) |
+| `ANTHROPIC_API_KEY` | secret — recipe ideas with Claude instead. With neither key they are off (`/v1/recipes` answers 503 `recipes_off`) |
+| `RECIPE_PROVIDER` | optional — `gemini` or `anthropic`, only when both keys are set (default Gemini) |
+| `RECIPE_MODEL` | optional — default `gemini-3.8-flash` (Gemini) or `claude-opus-5-5` (Claude) |
 | `RECIPES_PER_DAY` / `RECIPES_PER_DAY_TOTAL` | optional — per person (3) and for everyone together (15), per Indian day |
 
 Without the two VAPID keys the server runs with food alerts off (`/v1/push/key`

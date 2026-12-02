@@ -33,6 +33,23 @@ function optional(name: string, fallback = ''): string {
   return process.env[name]?.trim() || fallback;
 }
 
+/** Which model answers recipe questions, or null when no key is set (feature off). */
+export function recipeConfig() {
+  const gemini = optional('GEMINI_API_KEY');
+  const anthropic = optional('ANTHROPIC_API_KEY');
+  const wanted = optional('RECIPE_PROVIDER');
+  if (wanted && wanted !== 'gemini' && wanted !== 'anthropic') throw new Error("RECIPE_PROVIDER must be 'gemini' or 'anthropic'.");
+  const provider: 'gemini' | 'anthropic' | null =
+    wanted === 'anthropic' && anthropic ? 'anthropic' : wanted === 'gemini' && gemini ? 'gemini' : gemini ? 'gemini' : anthropic ? 'anthropic' : null;
+  return {
+    provider,
+    apiKey: provider === 'gemini' ? gemini : provider === 'anthropic' ? anthropic : '',
+    model: optional('RECIPE_MODEL', provider === 'anthropic' ? 'claude-opus-5-5' : 'gemini-3.8-flash'),
+    perDay: positiveInt('RECIPES_PER_DAY', DEFAULT_PER_DAY),
+    perDayTotal: positiveInt('RECIPES_PER_DAY_TOTAL', DEFAULT_PER_DAY_TOTAL),
+  };
+}
+
 /** A whole number above zero, or the fallback when unset. A typo stops the server rather than silently lifting a limit. */
 function positiveInt(name: string, fallback: number): number {
   const raw = process.env[name]?.trim();
@@ -237,16 +254,14 @@ export const env = {
   aiApiKey: optional('AI_API_KEY'),
 
   /**
-   * The recipe helper (Claude). Off until ANTHROPIC_API_KEY is set in the App
-   * Service settings: never in git, never in the app, never logged.
-   * RECIPE_MODEL picks the model; the limits are per Indian calendar day.
+   * The recipe helper. Off until a key is set in the App Service settings:
+   * GEMINI_API_KEY (Google Gemini) or ANTHROPIC_API_KEY (Claude). Keys are
+   * never in git, never in the app, never logged. With both set,
+   * RECIPE_PROVIDER picks ('gemini' or 'anthropic'; default Gemini).
+   * RECIPE_MODEL overrides the provider's default model; the limits are per
+   * Indian calendar day.
    */
-  recipes: {
-    apiKey: optional('ANTHROPIC_API_KEY'),
-    model: optional('RECIPE_MODEL', 'claude-opus-5-5'),
-    perDay: positiveInt('RECIPES_PER_DAY', DEFAULT_PER_DAY),
-    perDayTotal: positiveInt('RECIPES_PER_DAY_TOTAL', DEFAULT_PER_DAY_TOTAL),
-  },
+  recipes: recipeConfig(),
 } as const;
 
 export function describeStartup(): string {
@@ -262,7 +277,7 @@ export function describeStartup(): string {
     `google   ${env.googleClientIds.length ? `${env.googleClientIds.length} client id(s)` : 'not configured'}`,
     `sms      ${env.smsApiKey ? 'configured' : 'not configured — OTP codes go to the console'}`,
     `ai       ${env.aiApiKey ? env.aiProvider : 'not configured'}`,
-    `recipes  ${env.recipes.apiKey ? `${env.recipes.model}, ${env.recipes.perDay}/person/day, ${env.recipes.perDayTotal}/day in all` : 'off (ANTHROPIC_API_KEY not set)'}`,
+    `recipes  ${env.recipes.provider ? `${env.recipes.provider} ${env.recipes.model}, ${env.recipes.perDay}/person/day, ${env.recipes.perDayTotal}/day in all` : 'off (no GEMINI_API_KEY or ANTHROPIC_API_KEY)'}`,
     `push     ${env.push ? 'on (VAPID keys set)' : 'off — no VAPID keys, so no food alerts'}`,
   ].join('\n         ');
 }
